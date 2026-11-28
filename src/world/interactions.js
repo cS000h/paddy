@@ -272,6 +272,16 @@ export function touchThing(scene, thing) {
       },
     });
   }
+  // 门边挂钩点一下取下或挂回；床尾木箱打开看旧物、家书（sim/plugins/gear.js）
+  if (thing.act === 'hook') {
+    const out = scene.send('hook.use', thing);
+    return out.ok && shell.toast(out.facts.find(f => f.type === 'hook.used').data.line);
+  }
+  if (thing.act === 'chest') {
+    const out = scene.send('chest.open', thing);
+    const f = out.ok && out.facts.find(x => x.type === 'chest.opened');
+    return f && shell.set({ modal: { kind: 'chest', line: f.data.line } });
+  }
   if (thing.act === 'market') {
     const out = scene.send('market.visit', thing, { shop: thing.shop });
     if (!out.ok) return;

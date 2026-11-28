@@ -2,6 +2,7 @@
 // 加一种小窗 = 在 VIEWS 里登记一个函数，再让 app 的 actions 认得它的按钮。
 // here 是操控的人此刻站的格子，问“够得着什么”时要带上。
 import { wardrobeView, clothView } from './wardrobe.js';
+import { chestView } from './chest.js';
 import { savesView } from './saves.js';
 import { marketView, teaView } from './market.js';
 import { weatherView, seedsView, fieldView } from './field.js';
@@ -23,6 +24,7 @@ import { actions, close, title, para } from './html.js';
 
 const VIEWS = {
   wardrobe: wardrobeView,
+  chest: chestView,
   cloth: clothView,
   saves: savesView,
   market: marketView,

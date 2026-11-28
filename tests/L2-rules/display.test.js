@@ -125,7 +125,7 @@ test('进院的石伯再搭话：隔天提一回屋里摆的樟木或换过的�
 
 test('旧档升上来：展陈位都空着', () => {
   const saved = JSON.parse(
-    readFileSync(new URL('../fixtures/save-v45.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../fixtures/save-v46.json', import.meta.url), 'utf8'),
   );
   const g = createGame({ saved, debug: true });
   assert.ok(g.ask('display').spots.every(s => s.item === null));

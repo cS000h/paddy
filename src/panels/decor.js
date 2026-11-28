@@ -37,7 +37,7 @@ function shownView(game) {
       .map(c => button('displayPut', `摆${c.name}`, { data: { spot: s.id, item: c.id } }));
     const take = s.item ? button('displayTake', '收回', { data: { spot: s.id } }) : '';
     const what = s.item ? `<small>摆着${esc(s.itemName)}</small>` : '<small>空着</small>';
-    return `<li${s.item ? ' class="chosen"' : ''}><b>${esc(s.name)}</b>${what}${take}${put.join('')}</li>`;
+    return `<li${s.item ? ' class="chosen"' : ''}><b>${esc(s.name)}</b>${what}<span class="decor-acts">${take}${put.join('')}</span></li>`;
   });
   const hint = can.length ? '' : para('攒下青瓷片、古钱、樟木块这些稀罕物，就能摆出来。', 'aside');
   return `<section class="decor-slot decor-show"><h3>摆件</h3>${hint}<ul>${rows.join('')}</ul></section>`;

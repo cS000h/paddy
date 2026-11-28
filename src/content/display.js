@@ -9,7 +9,7 @@
 // prettier-ignore
 export const SPOTS = Object.freeze({
   sill: { name: '窗台', on: 'sill', off: [-4, -4] },
-  shelf: { name: '书架顶上', on: 'bookshelf', off: [0, -26] },
+  shelf: { name: '书架顶上', on: 'bookshelf', off: [0, -23] },
   desk: { name: '书案一角', on: 'desk', off: [14, -8] },
 });
 export const SPOT_IDS = Object.freeze(Object.keys(SPOTS));

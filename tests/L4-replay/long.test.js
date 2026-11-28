@@ -61,6 +61,8 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   Object.assign(save.state.world.households.home.items, prizes);
   // 修院子的材料也难攒齐：家里放够修院角彩头台的（不用检定）
   Object.assign(save.state.world.households.home.items, { pebble: 4, straw: 8 });
+  // 能往屋里展陈位上摆的稀罕物（青瓷片、古钱）钓上来也难：家里放两样
+  Object.assign(save.state.world.households.home.items, { shard: 1, oldCoin: 1 });
   // 托阿满捎县城货要攒好些钱：家里放够
   save.state.world.households.home.coins += 400;
   // 心烦满了、憋着没挑毛病的样子也难碰上：一并放进去
@@ -74,7 +76,8 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   // 集日赶集比大瓜、托阿满捎货也难碰上：从集日早上开一局，身上带着瓜、家里放够钱
   const fair = structuredClone(createGame({ seed: 25 }).save());
   Object.assign(fair.state.world.clock, { day: 4, minute: 23 * 60 }); // 睡一觉就是第 5 日集日
-  fair.state.world.packs.hero.items.pumpkin = 3;
+  // 行囊里只带瓜：开局零碎多了，满了就领不了比瓜的彩头
+  fair.state.world.packs.hero.items = { pumpkin: 3 };
   fair.state.world.households.home.items.pumpkin = 30;
   fair.state.world.households.home.coins += 400;
   const market = createChaos(25, { debug: false, saved: fair }).run(1500);

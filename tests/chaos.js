@@ -343,6 +343,10 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   // 布摊：挑一样买（钱不够、已经有了，规则会拒绝）
   function cloth(at) {
     const ware = pick(game.ask('wardrobe', at).stall.wares);
+    if (chance(0.3)) {
+      const hat = pick(game.ask('gear').stall);
+      if (hat) return send('hat.buy', { id: hat.id, at });
+    }
     if (ware) send('wardrobe.buy', { kind: ware.kind, id: ware.id, at });
   }
 
@@ -380,6 +384,21 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     const out = send(s.owned ? 'decor.set' : 'decor.buy', { slot, style: s.id, at });
     // 置办了一样还没换回过：先换回原来那样一回（不抽随机数）
     if (!s.owned && out.ok && !tally['decor.set']?.ok) send('decor.set', { slot, style: d.on, at });
+    // 一样都还没置办成：挑最便宜、托得着人的那样，钱够就置办（不抽随机数；院里添置把钱花得快）
+    if (!tally['decor.buy']?.ok) {
+      const cheap = Object.entries(game.ask('decor'))
+        .flatMap(([k, x]) => x.styles.map(y => ({ slot: k, ...y })))
+        .filter(y => !y.owned && y.from && y.from !== 'town')
+        .sort((a, b) => a.price - b.price)[0];
+      if (cheap && cheap.price <= game.ask('home').coins)
+        send('decor.buy', { slot: cheap.slot, style: cheap.id, at });
+    }
+    // 展陈位：有稀罕物就摆上一处空着的，摆过了再收回一回（不抽随机数）
+    const show = game.ask('display');
+    const empty = show.spots.find(x => !x.item);
+    if (show.can.length && empty) send('display.put', { spot: empty.id, item: show.can[0].id, at });
+    const full = show.spots.find(x => x.item);
+    if (full && !tally['display.take']?.ok) send('display.take', { spot: full.id, at });
   }
 
   function useThing() {
@@ -397,6 +416,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     else if (t.act === 'tea') tea(at);
     else if (t.act === 'cloth') cloth(at);
     else if (t.act === 'wardrobe') dress(at);
+    else if (t.act === 'hook') send('hook.use', { at });
+    else if (t.act === 'chest') send('chest.open', { at });
     else if (t.act === 'shelf') shelf(at);
     else if (t.act === 'water') {
       // 抱着脏碗到了水缸边就洗（不抽随机数）
@@ -414,6 +435,10 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   function shelf(at) {
     const s = game.ask('shelf', at);
     if (s.buy.length && chance(0.15)) return send('book.buy', { id: pick(s.buy).id, at });
+    // 还没托成过：钱够买最便宜那本就托一回（不抽随机数）
+    const cheap = [...s.buy].sort((a, b) => a.coins - b.coins)[0];
+    if (!tally['book.buy']?.ok && cheap && cheap.coins <= game.ask('home').coins)
+      return send('book.buy', { id: cheap.id, at });
     if (chance(0.2)) return send('news.look', { at });
     if (chance(0.3) || !s.books.length) return send('book.skim', { at });
     return send('book.read', { id: pick(s.books).id, at });
@@ -713,6 +738,12 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
       return stall ? standBy(stall) : here();
     };
+    // 还没比成过大瓜：摊子没摆开（今天还没人上集市买卖过）就先去菜摊前看一眼，再比（不抽随机数）
+    if (crop && !tally['fair.weigh']?.ok) {
+      if (game.ask('fair.game', 'veg').reason)
+        return send('market.visit', { shop: 'stall.veg', at: at('veg') });
+      return send('fair.weigh', { item: crop.id, at: at('veg') });
+    }
     // 肉摊也摆着就顺手猜一把斤两
     if (!game.ask('fair.game', 'meat').reason && (!crop || chance(0.5)))
       return send('fair.guess', { choice: pick(['light', 'right', 'heavy']), at: at('meat') });
@@ -824,6 +855,14 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     // 有人问认不认性情、眼前挂着局面：有时先去应（局面一挂好几天，太勤了别的事就做不成）
     if ((game.ask('leaning').offer || game.ask('scenes').some(e => e.now)) && chance(0.1))
       return scene();
+    // 彩头还没摆成过：人在院里、身上有能摆的，站到屋前头一格摆一回（不抽随机数）
+    const keep = game
+      .ask('pack')
+      .items.find(x => x.id.startsWith('prize.') && PRIZE_TRACES[x.id.slice(6)]?.how === 'keep');
+    if (keep && !tally['prize.use']?.ok && hero().map === 'yard') {
+      const inside = layout('yard').stand.find(p => isHome(MAPS.yard, p.x, p.y));
+      if (inside) return send('prize.use', { item: keep.id, at: { ...inside, dir: 'up' } });
+    }
     // 集日早上在家、家里有上得了秤的菜、身上没带：揣一个出门比大瓜（不抽随机数，别的局不受影响）
     const scale = x => Object.hasOwn(FAIR_GAMES.veg.crops, kindOf(x.id));
     const crop = game.ask('home').items.find(scale);
@@ -833,6 +872,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       if (game.ask('hero').atHome) return send('pack.put', { item: crop.id, n: 1 });
     const veg = carried && pack.room > 0 && !game.ask('fair.game', 'veg').reason;
     if ((veg || !game.ask('fair.game', 'meat').reason) && chance(0.3)) return fairWeigh(carried);
+    // 集日身上带着瓜、还没比成过：去集上比一回（不抽随机数）
+    const fairDay = isFairDay(game.ask('clock').day);
+    if (fairDay && carried && pack.room > 0 && !tally['fair.weigh']?.ok) return fairWeigh(carried);
     const town = game.ask('town');
     const coins = game.ask('home').coins;
     const want = !town.away && town.room > 0 && town.offer.find(o => !o.had && o.coins <= coins);

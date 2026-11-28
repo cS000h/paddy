@@ -32,11 +32,24 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
-  45(state) {
+  46(state) {
     // 屋里的展陈位（窗台、书架顶、书案一角）：旧档都空着。
     const w = state.world;
-    w.meta.version = 46;
+    w.meta.version = 47;
     w.display = { on: {} };
+    return state;
+  },
+  45(state) {
+    // 门边挂钩和床头木箱：头上戴的家什还没有，谁都没披戴着；木箱还没打开过、没翻出过东西。
+    // 蓑衣还是衣箱里的衣裳，身上穿着的照旧穿着（挂回去换成原衣）。
+    const w = state.world;
+    w.meta.version = 46;
+    w.gear = {
+      hats: Object.fromEntries(Object.keys(w.households).map(id => [id, []])),
+      on: Object.fromEntries(Object.keys(w.packs).map(id => [id, { hat: null, under: null }])),
+      nudged: 0,
+    };
+    w.chests = Object.fromEntries(Object.keys(w.packs).map(id => [id, { opened: 0, found: [] }]));
     return state;
   },
   44(state) {
@@ -372,20 +385,6 @@ export const MIGRATIONS = {
       }
       w.catalog[id] = { items, haul: { day: 0, n: 0 } };
     }
-    return state;
-  },
-  19(state) {
-    // 走图翻找（sim/plugins/search.js）：每个有行囊的人一份——今天哪几处有动静、翻过哪几处、连着几处没翻到、
-    // 各样东西头一回找到是哪天、地上冒出来还没捡的、拾到的有主的东西还了没有。
-    // 旧档今天没有动静（要照清早的种子挑），过一夜就有了；路边哪儿都还能翻。
-    const w = state.world;
-    w.meta.version = 20;
-    w.search = Object.fromEntries(
-      Object.keys(w.packs).map(id => [
-        id,
-        { cues: [], done: [], miss: 0, found: {}, ground: [], lost: {} },
-      ]),
-    );
     return state;
   },
   ...EARLY,
