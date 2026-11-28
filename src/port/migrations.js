@@ -32,6 +32,30 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  44(state) {
+    // 院里添置（G-38）：旧档算已经安顿好，开局就有的木墩、长凳、腌菜坛、晒匾（成了晾晒架）都记作添好了；
+    // 修好的井边石台改叫水缸边青石台；修过的竹编鸡窝并进篱笆鸡窝（还没搭的就算搭好了）。
+    // 鸡窝多记两样：堆肥箱里沤着的那一批哪天填的、哪天晒过被子，旧档都没有。
+    const w = state.world;
+    w.meta.version = 45;
+    const y = w.yardFix;
+    const rename = m => {
+      if (m.well) m.stone = m.well;
+      delete m.well;
+      const coop = m.coop;
+      delete m.coop;
+      return coop;
+    };
+    const coop = rename(y.fixed);
+    rename(y.gifts);
+    for (const id of ['workbench', 'bench', 'pickle', 'drying']) y.fixed[id] ??= w.clock.day;
+    for (const h of Object.values(w.homesteads)) {
+      if (coop) h.coop = true;
+      h.heap = 0;
+      h.aired = 0;
+    }
+    return state;
+  },
   43(state) {
     // 书架：每人架上开局一本《稻乡旧历》；落脚单带了半旧诗册的，诗册也摆上（都还没读）。
     const w = state.world;
@@ -355,29 +379,6 @@ export const MIGRATIONS = {
         { cues: [], done: [], miss: 0, found: {}, ground: [], lost: {} },
       ]),
     );
-    return state;
-  },
-  18(state) {
-    // 钓鱼重做（sim/plugins/fishing.js）：每个有行囊的人一份钓鱼的记录——眼下这一竿、各种鱼钓过几条最长多少、
-    // 各处钓点惊没惊着。旧的钓鱼（outings 里的 fish，下竿时抽好的运气）不要了：没提的那一竿算收了，
-    // 今天钓过几竿的次数也一并去掉。以前钓的「鱼」照旧在行囊里，能吃能卖。
-    const w = state.world;
-    w.meta.version = 19;
-    w.fishing = Object.fromEntries(
-      Object.keys(w.packs).map(id => [id, { bout: null, records: {}, spots: {} }]),
-    );
-    for (const o of Object.values(w.outings)) {
-      delete o.fish;
-      delete o.counts.fish;
-    }
-    return state;
-  },
-  17(state) {
-    // 收成出彩（sim/plugins/quality.js）：每个有行囊的人记着连着几回没出极品、收到过哪几样极品。
-    // 以前收的菜都是寻常的，从零记起。
-    const w = state.world;
-    w.meta.version = 18;
-    w.quality = Object.fromEntries(Object.keys(w.packs).map(id => [id, { miss: {}, found: {} }]));
     return state;
   },
   ...EARLY,

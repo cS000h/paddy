@@ -275,10 +275,16 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
         p,
         `!!document.querySelector('${shelf}') || window.__dao.shell.get().modal?.kind === 'event'`,
       );
-      if (!(await p.locator(shelf).count())) {
+      // 小事落在橱柜跟前时，再点橱柜还是它：挑头一个选项办掉
+      for (let i = 0; i < 3 && !(await p.locator(shelf).count()); i++) {
+        if (await p.locator('[data-do="eventPick"]').count())
+          await p.locator('[data-do="eventPick"]').first().click();
         await p.evaluate(() => window.__dao.shell.set({ modal: null }));
         await tap(p, 11, 5);
-        await until(p, `!!document.querySelector('${shelf}')`);
+        await until(
+          p,
+          `!!document.querySelector('${shelf}') || window.__dao.shell.get().modal?.kind === 'event'`,
+        );
       }
       const before = await p.evaluate(() => window.__dao.game.ask('body').hunger);
       await p.locator('button[data-do="packPut"][data-item="rice"][data-n="1"]').click();
@@ -356,8 +362,9 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await performed(p);
       await tap(p, 1, 14);
       await until(p, () => window.__dao.world.scene().map.id === 'yard', 4000);
-      await tap(p, 4, 10);
-      await frames(p, 1200);
+      // 新档院里还没立木墩：去隔壁借桂嫂家的编竹篮
+      await tap(p, 29, 12);
+      await until(p, () => !!document.querySelector('[data-do="activity"][data-id="weave"]'), 8000);
       await p.locator('[data-do="activity"][data-id="weave"]').click();
       assert.ok(
         await p.evaluate(() =>

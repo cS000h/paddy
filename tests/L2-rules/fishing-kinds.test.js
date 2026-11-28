@@ -15,7 +15,8 @@ import {
 import { ITEMS } from '../../src/content/items.js';
 import { fishTable, thingTable, makeBout } from '../../src/sim/fishing-bout.js';
 import { gradeOf } from '../../src/sim/fishing-fight.js';
-import { newGame, must, carried, fishOnce, HOME, FISH_SPOT, FIELD, WORKBENCH } from '../helpers.js';
+import { newGame, furnished, must, carried, fishOnce } from '../helpers.js';
+import { HOME, FISH_SPOT, FIELD, WORKBENCH } from '../helpers.js';
 
 const NOON = { season: 0, dusk: false, weather: 'sunny', wet: false };
 const share = (table, ids) =>
@@ -34,7 +35,7 @@ const boutOf = (fish, spot = 'river') =>
 
 /** 改一份存档再开局。 */
 function edited(change, seed = 1) {
-  const save = JSON.parse(JSON.stringify(newGame(seed).save()));
+  const save = JSON.parse(JSON.stringify(furnished(newGame(seed)).save()));
   change(save.state.world);
   return createGame({ saved: save, debug: true });
 }

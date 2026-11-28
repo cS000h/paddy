@@ -21,7 +21,8 @@ export const guide = {
         'done',
     });
 
-    // on 可以是一件事，也可以是几件事里随便哪件（卖给铺子、卖给乡邻都算「卖一回东西」）
+    // on 可以是一件事，也可以是几件事里随便哪件（卖给铺子、卖给乡邻都算「卖一回东西」）；
+    // where 按事件名写那件事的数据要对得上哪几项（添置要添成了才算）
     for (const goal of GOALS)
       for (const on of [goal.on].flat())
         reactions.on(
@@ -29,6 +30,8 @@ export const guide = {
           (s, e, emit) => {
             const done = s.world.guide.done;
             if (done[goal.id]) return;
+            const want = goal.where?.[on];
+            if (want && Object.entries(want).some(([k, v]) => e.data[k] !== v)) return;
             done[goal.id] = s.world.clock.day;
             emit('guide.done', { id: goal.id, text: goal.text });
           },

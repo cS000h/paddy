@@ -109,6 +109,8 @@ export async function open(browser, port, options) {
   await page.goto(`http://127.0.0.1:${port}/?debug`);
   await page.waitForFunction(() => window.__dao?.world.scene()?.player, null, { timeout: 15000 });
   await page.locator('[data-do="originSettle"]').click();
+  // 落了脚有人迎门，听完跟着进院
+  await page.locator('[data-do="close"]').click();
   return { page, errors };
 }
 

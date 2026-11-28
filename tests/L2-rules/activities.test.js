@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newGame,
+  furnished,
   must,
   wait,
   stored,
@@ -23,7 +24,7 @@ import { createGame } from '../../src/port/game.js';
 const at = { x: 35, y: 17 };
 const bench = WORKBENCH;
 test('溪边采集每天两次，远处拒绝，拿来的食材能煮成饭', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   assert.equal(g.dispatch('gather', { id: 'forage' }).ok, false);
   must(g, 'gather', { id: 'forage', at });
   must(g, 'gather', { id: 'forage', at });
@@ -37,7 +38,7 @@ test('溪边采集每天两次，远处拒绝，拿来的食材能煮成饭', ()
   assert.equal(g.ask('outings', 'forage', at).options[0].left, 2);
 });
 test('林边捡柴、砍木回家劈柴；竹篾编篮；鸡窝按户喂养产蛋', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   must(g, 'gather', { id: 'sticks', at: WOOD });
   must(g, 'gather', { id: 'logs', at: WOOD });
   must(g, 'homestead', { id: 'split', at: bench });
@@ -48,6 +49,9 @@ test('林边捡柴、砍木回家劈柴；竹篾编篮；鸡窝按户喂养产�
   fetchBamboo(g);
   must(g, 'homestead', { id: 'weave', at: bench });
   assert.equal(carried(g, 'basket'), 1);
+  // 篱笆鸡窝要三根柴、两根竹篾：第二天再去砍一回竹
+  must(g, 'sleep');
+  fetchBamboo(g);
   const coop = COOP;
   must(g, 'homestead', { id: 'buildCoop', at: coop });
   must(g, 'homestead', { id: 'buyHen', at: coop });
@@ -62,7 +66,7 @@ test('林边捡柴、砍木回家劈柴；竹篾编篮；鸡窝按户喂养产�
   assert.equal(g.ask('homestead', 'coop').eggs, 0);
 });
 test('时令与雨后限制显示在同一份提示里；背篓、夜晚不能重复领取', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   travel(g, 'creek');
   travel(g, 'hill');
   assert.match(g.ask('outings', 'chestnut', near('hill', 'chestnut')).options[0].reason, /时节/);
@@ -83,7 +87,7 @@ test('时令与雨后限制显示在同一份提示里；背篓、夜晚不能�
 });
 
 test('腌菜确实扣三份菜和一份盐，雨后菌子可采', () => {
-  const g = newGame(22);
+  const g = furnished(newGame(22));
   growOne(g);
   must(g, 'farm.harvest', FIELD);
   must(g, 'homestead', { id: 'pickle', at: near('yard', 'pickle') });
@@ -109,7 +113,7 @@ test('腌菜确实扣三份菜和一份盐，雨后菌子可采', () => {
 });
 
 test('做完的事带着给玩家看的那段话：找到什么、劈柴、歇脚、钓没钓到、出锅', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   // 发一条必须成功的命令，拿它某一种事实里的那段话。
   const said = (type, input, ...facts) => {
     const out = g.dispatch(type, input);
@@ -130,7 +134,7 @@ test('做完的事带着给玩家看的那段话：找到什么、劈柴、歇�
   assert.match(said('cook', cook, 'meal.cooked'), /份白粥出锅了。/);
 });
 test('清早便条多三样：夜里刚熟的菜、鸡窝里的蛋、清早哪儿鱼口好', () => {
-  const g = newGame(3);
+  const g = furnished(newGame(3));
   growOne(g);
   const text = () =>
     g

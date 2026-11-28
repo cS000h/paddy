@@ -8,6 +8,15 @@ import { MAPS, walkable } from '../src/content/maps/index.js';
 /** 新开一局，写入检查总是开着。 */
 export const newGame = (seed = 1) => createGame({ seed, debug: true });
 
+/** 院里添好了旧档开局就有的几样（木墩、长凳、腌菜坛、晾晒架），像安顿了一阵的院子。新档院里是空的。 */
+export function furnished(game, more = []) {
+  const save = structuredClone(game.save());
+  const w = save.state.world;
+  for (const id of ['workbench', 'bench', 'pickle', 'drying', ...more])
+    w.yardFix.fixed[id] = w.clock.day;
+  return createGame({ saved: save, debug: true });
+}
+
 /** 站在菜地左上角那一格的正上方，面朝下。菜地是 x 6–17、y 19–25。 */
 export const FIELD = Object.freeze({
   x: 6,

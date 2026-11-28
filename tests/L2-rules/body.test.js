@@ -16,6 +16,7 @@ import {
   VAT,
   travel,
   BENCH,
+  furnished,
 } from '../helpers.js';
 import { createGame } from '../../src/port/game.js';
 import { NAP_LINES } from '../../src/content/body.js';
@@ -344,7 +345,7 @@ test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一�
 });
 
 test('有约的那天，坐下歇、躺下歇晌会误了午前的茶就不让歇；半夜不让在长凳上一直坐着回体力', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   must(g, 'talk', { to: 'shi' });
   must(g, 'invite', { to: 'shi' });
   must(g, 'sleep');
@@ -364,7 +365,7 @@ test('有约的那天，坐下歇、躺下歇晌会误了午前的茶就不让�
   assert.equal(g.ask('nap').why, meet);
 
   // 半夜：十一点坐下只坐得了一个钟头，按一个钟头折算；十二点以后不让坐
-  const saved = JSON.parse(JSON.stringify(newGame().save()));
+  const saved = JSON.parse(JSON.stringify(furnished(newGame()).save()));
   const w = saved.state.world;
   w.people[w.player.controls].energy = 20;
   const h = createGame({ saved, debug: true });

@@ -1,24 +1,42 @@
-// 手记里头几天的小目标。on 是听到哪件事算做到；hint 是还没做到时，手记里那一行底下的小字，
+// 手记里头几天的小目标（头五条照 G-38 迎门以后的顺序）。on 是听到哪件事算做到；hint 是还没做到时，手记里那一行底下的小字，
 // 手记合上时也显示在左上角的“下一步”里。{do} 由画面换成这台设备的说法（按空格，或点右下印章）。
 export const GOALS = Object.freeze([
   {
     id: 'till',
     on: 'plot.tilled',
-    text: '锄松一格地',
+    text: '去南边菜地锄松一格地',
     hint: '出院门往南过石板路就是菜地，对着地{do}',
+  },
+  {
+    id: 'sow',
+    on: 'plot.sown',
+    text: '润土，撒下一把青菜种',
+    hint: '先给松好的土浇水，再面朝润过的地{do}；水壶空了去井边打水',
+  },
+  {
+    id: 'cook',
+    on: 'meal.cooked',
+    text: '回院在东檐灶台做一顿热饭',
+    hint: '仓里有米有蛋有柴，走到灶前{do}，做好端进屋里坐着吃',
+  },
+  {
+    id: 'furnish',
+    on: ['yard.fixed', 'home.worked'],
+    where: { 'yard.fixed': { ok: true }, 'home.worked': { id: 'buildCoop' } },
+    text: '给空院添上头一件家什',
+    hint: '捡些枯枝、砍根原木，到桃树下那块打了桩的空地{do}，立起木墩或长凳',
+  },
+  {
+    id: 'meet',
+    on: 'person.talked',
+    text: '去村里走走，认认街坊',
+    hint: '隔壁是桂嫂，樟树下常有石伯，往东是杂货铺和渡口，走到跟前{do}',
   },
   {
     id: 'water',
     on: 'plot.watered',
     text: '润一格土',
     hint: '面朝干土{do}，水壶空了去井边打水',
-  },
-  { id: 'sow', on: 'plot.sown', text: '种下第一粒菜种', hint: '面朝润过的空地{do}' },
-  {
-    id: 'meet',
-    on: 'person.talked',
-    text: '和乡邻打个招呼',
-    hint: '石伯常在田边，桂嫂在东边自家门口，走到跟前{do}',
   },
   {
     id: 'forage',

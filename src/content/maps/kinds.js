@@ -55,6 +55,9 @@ export const OBJECTS = Object.freeze({
   coop: { foot: [0, 0, 0, 0], act: 'housework' },
   workbench: { foot: [0, 0, 0, 0], act: 'housework' },
   pickleJar: { foot: [0, 0, 0, 0], act: 'housework' },
+  dryingRack: { foot: [0, 0, 0, 0], act: 'housework' },
+  compostBox: { foot: [0, 0, 0, 0], act: 'housework' },
+  stoop: { act: 'housework' }, // 屋门前石阶：踩得上去，坐得下
   bookshelf: { foot: [0, 0, 0, 0], act: 'shelf' },
   stove: { foot: [0, 0, 0, 0], act: 'kitchen' },
   cupboard: { foot: [0, 0, 0, 0], act: 'store' },

@@ -20,3 +20,14 @@ export function syncRack(scene) {
   const clean = Object.values(scene.deps.game.ask('table').ware.clean).reduce((a, b) => a + b, 0);
   setLook(scene, rack, clean === 0 ? 'empty' : clean <= 3 ? 'some' : 'full');
 }
+
+/** 院里要先添置的物件（地图数据里写了 build 的）：还没添是一块打了桩的空地，添好了换回原样。 */
+export function syncBuilt(scene) {
+  if (scene.map.id !== 'yard') return;
+  const built = new Set(scene.deps.game.ask('yard.built'));
+  for (const s of scene.scenery) {
+    if (!s.build) continue;
+    s.base ??= s.look;
+    setLook(scene, s, built.has(s.build) ? s.base : 'site');
+  }
+}

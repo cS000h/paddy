@@ -140,16 +140,41 @@ export const HOMEWORK = {
     id: 'buildCoop',
     kind: 'craft',
     energy: 8,
-    label: '搭鸡窝',
+    label: '搭篱笆鸡窝',
     station: 'coop',
-    cost: { wood: 3 },
+    cost: { wood: 3, strip: 2 },
   },
   buyHen: { id: 'buyHen', kind: 'chore', energy: 0, label: '托桂嫂抱只鸡（6文）', station: 'coop' },
   feedHens: { id: 'feedHens', kind: 'chore', energy: 1, label: '撒粮喂鸡', station: 'coop' },
   eggs: { id: 'eggs', kind: 'chore', energy: 0, label: '捡鸡蛋', station: 'coop' },
   rest: { id: 'rest', kind: 'rest', energy: 0, label: '坐一会儿歇脚', station: 'rest' },
   stars: { id: 'stars', kind: 'sky', energy: 0, label: '在院里看天色', station: 'rest' },
+  // 院里添置以后才有的（G-38）：晾晒架晒被子，堆肥箱沤肥（填料、几天后翻出肥）
+  airQuilt: {
+    id: 'airQuilt',
+    kind: 'chore',
+    energy: 1,
+    label: '把被子搭出去晒',
+    station: 'drying',
+  },
+  compostIn: { id: 'compostIn', kind: 'chore', energy: 2, label: '填两把沤料', station: 'compost' },
+  compostOut: {
+    id: 'compostOut',
+    kind: 'chore',
+    energy: 2,
+    label: '翻出沤好的肥',
+    station: 'compost',
+  },
 };
+/** 堆肥箱：哪些东西能当沤料（菜叶、野菜、稻草），填 put 份，过 days 天翻出 give 份堆肥。 */
+export const COMPOST = Object.freeze({
+  rot: ['straw', 'shepherd', 'leaf', 'veg.qingcai', 'radish', 'cabbage', 'chive', 'longbean'],
+  put: 2,
+  days: 3,
+  give: 2,
+});
+/** 晒被子：几点到几点日头够，晒过的那一夜睡醒心情好多少。 */
+export const AIRING = Object.freeze({ from: 8 * 60, until: 16 * 60, mood: 2 });
 export const GREENS = ['veg.qingcai', 'radish', 'cabbage', 'chive', 'longbean', 'cucumber'];
 // 沿溪找食材：各季能找到什么、各占几份。写成 [平常, 近来下过雨] 的，雨后机会不一样。
 // 顺序就是抽签的顺序，改了顺序，同一个种子抽到的东西也会变。
