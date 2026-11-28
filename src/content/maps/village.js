@@ -23,7 +23,7 @@ export const cottage = {
   objects: [
     ['bed', 3, 6],
     ['rug', 4, 8],
-    ['chest', 3, 8],
+    ['chest', 3, 8, { label: '床尾旧木箱' }],
     ['roomWindow', 5, 4],
     ['roomWindow', 11, 4],
     ['sill', 11, 4],
@@ -42,7 +42,7 @@ export const cottage = {
     ],
     ['stool', 8, 7, { look: 'room' }],
     ['stool', 11, 7, { look: 'room' }],
-    ['hook', 10, 11],
+    ['hook', 10, 11, { label: '门边挂钩' }],
     ['stool', 11, 11, { look: 'room' }],
     ['desk', 12, 11],
     ['route', 8, 12, { to: 'yard', arrival: 'hero.bed', label: '回小院', look: 'door' }],

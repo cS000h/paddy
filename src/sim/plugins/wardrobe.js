@@ -42,6 +42,7 @@ function clothOptions({ ask, person, at }) {
 
 export const wardrobe = {
   id: 'sim.wardrobe',
+  provides: ['wardrobe'],
   requires: ['schema', 'commands', 'reactions', 'compute', 'queries', 'core', 'people', 'store'],
   writes: ['wardrobe'],
   install(ctx) {
@@ -192,6 +193,24 @@ export const wardrobe = {
       const worn = env.w.wardrobe.worn[env.who];
       if (worn) result.value = outfitLook(result.value, worn.coat, worn.hair);
     });
+
+    ctx.provide(
+      'wardrobe',
+      Object.freeze({
+        /** 身上这一件衣裳换成衣箱里有的另一件（门边挂钩披蓑衣、挂回去用，sim/plugins/gear.js）。 */
+        dress: ctx.own((w, who, coat) => {
+          if (owns(w, who, 'coat', coat)) w.wardrobe.worn[who].coat = coat;
+        }),
+        owns: (w, who, kind, id) => owns(w, who, kind, id),
+        /** 白得一样（木箱底翻出红头绳）：已经有了就不给，返回给没给。 */
+        grant: ctx.own((w, who, kind, id) => {
+          if (!boxOf(w, who) || owns(w, who, kind, id)) return false;
+          boxOf(w, who)[kind].push(id);
+          return true;
+        }),
+        nearStall: (w, at) => nearStall(w, at),
+      }),
+    );
 
     queries.define('wardrobe', (w, at) => {
       const who = people.who(w);

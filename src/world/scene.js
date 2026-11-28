@@ -311,7 +311,7 @@ export class VillageScene extends Phaser.Scene {
         changeMap(this, MAPS[d.to]);
         return;
       }
-      if (f.type === 'wardrobe.worn') {
+      if (f.type === 'wardrobe.worn' || f.type === 'hook.used') {
         const p = this.player;
         p.look = this.deps.game.ask('hero').look;
         ensurePerson(this, p.look);

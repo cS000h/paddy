@@ -31,3 +31,10 @@ export function syncBuilt(scene) {
     setLook(scene, s, built.has(s.build) ? s.base : 'site');
   }
 }
+
+/** 门边挂钩：挂着蓑衣、斗笠的样子跟着规则（查询 gear 的 hook）换；木箱平常合着。 */
+export function syncHook(scene) {
+  const hook = scene.scenery.find(x => x.kind === 'hook');
+  if (!hook) return;
+  setLook(scene, hook, scene.deps.game.ask('gear').hook);
+}
