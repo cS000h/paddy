@@ -3,7 +3,7 @@
 // 规则在 sim/plugins/decor.js，画在 art/furniture.js。
 //   object 对应小屋地图上的哪个物件；styles 第一样 default 是原样（不花钱、不用买）
 //   from 托谁做 / 在哪买：shi 石伯、gui 桂嫂、qiao 小乔、peddler 货郎老陈；town 是县城货，等阿满捎（第 7 步），现在买不到
-//   line 换上时的旁白（稿里每处还有一句乡邻串门时的夸奖，等串门那步再接）
+//   line 换上时的旁白；稿里每处那句乡邻串门时的夸奖在 content/display.js 的 DECOR_PRAISE
 export const DECOR_MAKERS = Object.freeze({
   shi: '石伯',
   gui: '桂嫂',
