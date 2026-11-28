@@ -32,6 +32,19 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  45(state) {
+    // 门边挂钩和床头木箱：头上戴的家什还没有，谁都没披戴着；木箱还没打开过、没翻出过东西。
+    // 蓑衣还是衣箱里的衣裳，身上穿着的照旧穿着（挂回去换成原衣）。
+    const w = state.world;
+    w.meta.version = 46;
+    w.gear = {
+      hats: Object.fromEntries(Object.keys(w.households).map(id => [id, []])),
+      on: Object.fromEntries(Object.keys(w.packs).map(id => [id, { hat: null, under: null }])),
+      nudged: 0,
+    };
+    w.chests = Object.fromEntries(Object.keys(w.packs).map(id => [id, { opened: 0, found: [] }]));
+    return state;
+  },
   44(state) {
     // 院里添置（G-38）：旧档算已经安顿好，开局就有的木墩、长凳、腌菜坛、晒匾（成了晾晒架）都记作添好了；
     // 修好的井边石台改叫水缸边青石台；修过的竹编鸡窝并进篱笆鸡窝（还没搭的就算搭好了）。

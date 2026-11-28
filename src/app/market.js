@@ -19,6 +19,13 @@ export function marketActions({ shell, run, here, world }) {
     clothBuy({ kind, id }) {
       if (run('wardrobe.buy', { kind, id, at: here() }).ok) world.perform('trade');
     },
+    // 斗笠、草帽（规则在 sim/plugins/gear.js）
+    hatBuy({ id }) {
+      const out = run('hat.buy', { id, at: here() });
+      if (!out.ok) return;
+      world.perform('trade');
+      shell.toast(out.facts.find(f => f.type === 'hat.bought').data.line);
+    },
     // 集日摊子上的小玩意：猜斤两、比大瓜（规则在 sim/plugins/fair-games.js）；结果那句留在小窗里
     fairPlay({ kind, choice, item }) {
       const type = kind === 'guess' ? 'fair.guess' : 'fair.weigh';

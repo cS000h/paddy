@@ -56,6 +56,7 @@ import { fairMatch } from './plugins/fair-match.js';
 import { passers } from './plugins/passers.js';
 import { wardrobe } from './plugins/wardrobe.js';
 import { attire } from './plugins/attire.js';
+import { gear } from './plugins/gear.js';
 import { purse } from './plugins/purse.js';
 import { witness } from './plugins/witness.js';
 import { stress } from './plugins/stress.js';
@@ -135,6 +136,7 @@ export const PLUGINS = Object.freeze([
   reading,
   wardrobe,
   attire,
+  gear,
   interactions,
 ]);
 

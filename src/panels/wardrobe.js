@@ -90,10 +90,24 @@ export function clothView(m, game) {
       ),
     });
   };
-  const kind = m.tab === 'hair' ? 'hair' : 'coat';
+  const kind = ['hair', 'hat'].includes(m.tab) ? m.tab : 'coat';
   const tab = (id, name) => button('clothTab', name, { chosen: id === kind, data: { tab: id } });
+  // 斗笠、草帽挂在门边挂钩上（sim/plugins/gear.js）
+  const hat = h =>
+    itemRow({
+      name: h.name,
+      notes: [`${h.price}文 · 挂在门边`],
+      acts: button('hatBuy', h.owned ? '已有' : '买下', {
+        data: { id: h.id },
+        disabled: h.owned || coins < h.price,
+      }),
+    });
+  const rows =
+    kind === 'hat'
+      ? game.ask('gear').stall.map(hat)
+      : box.stall.wares.filter(w => w.kind === kind).map(row);
   return `${title('布摊', `${box.stall.fair ? '今日赶集 · ' : ''}手头 ${coins} 文`)}
-    <div class="cloth-tabs">${tab('coat', '挑成衣')}${tab('hair', '学梳头')}</div>
-    ${itemList(box.stall.wares.filter(w => w.kind === kind).map(row), '今天还没摆出来。')}
+    <div class="cloth-tabs">${tab('coat', '挑成衣')}${tab('hair', '学梳头')}${tab('hat', '斗笠草帽')}</div>
+    ${itemList(rows, '今天还没摆出来。')}
     ${actions(close('收好，接着走', false))}`;
 }

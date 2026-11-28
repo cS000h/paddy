@@ -343,6 +343,10 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   // 布摊：挑一样买（钱不够、已经有了，规则会拒绝）
   function cloth(at) {
     const ware = pick(game.ask('wardrobe', at).stall.wares);
+    if (chance(0.3)) {
+      const hat = pick(game.ask('gear').stall);
+      if (hat) return send('hat.buy', { id: hat.id, at });
+    }
     if (ware) send('wardrobe.buy', { kind: ware.kind, id: ware.id, at });
   }
 
@@ -397,6 +401,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     else if (t.act === 'tea') tea(at);
     else if (t.act === 'cloth') cloth(at);
     else if (t.act === 'wardrobe') dress(at);
+    else if (t.act === 'hook') send('hook.use', { at });
+    else if (t.act === 'chest') send('chest.open', { at });
     else if (t.act === 'shelf') shelf(at);
     else if (t.act === 'water') {
       // 抱着脏碗到了水缸边就洗（不抽随机数）
