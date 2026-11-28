@@ -31,7 +31,7 @@ const where = (g, id) => g.ask('residents').find(p => p.id === id);
 const GATE = Object.freeze({ x: 8, y: 14, dir: 'down' });
 const RIVER = Object.freeze({ x: 17, y: 18 });
 
-test('数据对得上：六处的材料、进院的人、回礼都指得上', () => {
+test('数据对得上：九处的材料、进院的人、回礼都指得上', () => {
   for (const id of FIX_IDS) {
     const d = YARD_FIX[id];
     for (const item of Object.keys(d.cost)) assert.ok(ITEMS[item], `${id} 的 ${item}`);
@@ -128,13 +128,13 @@ test('钱胖子被识破来赔不是，留下鸡蛋；被冤枉了来讨说法�
   assert.equal(visitGame('win', 'caught', 'he').ask('match.visit'), null);
 });
 
-test('修院子：材料不够修不了；够了修好，用掉材料、花力气，画面上多一处；老鲁不在不能请', () => {
+test('添置：材料不够添不了；够了添好，用掉材料、花力气，画面上多一处；老鲁不在不能请', () => {
   const g = staged(newGame(1), w => Object.assign(w.people.hero, { map: 'yard', ...HOME }));
   const at = HOME;
-  const row = g.ask('yard.fix', at).find(r => r.id === 'well');
+  const row = g.ask('yard.fix', at).find(r => r.id === 'stone');
   assert.match(row.reason, /鹅卵石不够/);
-  assert.match(refused(g, 'yard.fix', { id: 'well', at }), /鹅卵石不够/);
-  assert.match(refused(g, 'yard.fix', { id: 'well', help: true, at }), /老鲁/);
+  assert.match(refused(g, 'yard.fix', { id: 'stone', at }), /鹅卵石不够/);
+  assert.match(refused(g, 'yard.fix', { id: 'stone', help: true, at }), /老鲁/);
   const rich = staged(g, w => {
     w.packs.hero.items.pebble = 3;
     w.packs.hero.items.strip = 1;
@@ -144,25 +144,25 @@ test('修院子：材料不够修不了；够了修好，用掉材料、花力�
   // 自己动手看持家：没修成材料还在，再试
   let fixed;
   for (let i = 0; i < 8 && !fixed?.ok; i++) {
-    fixed = act(rich, 'yard.fix', { id: 'well', at }).facts.find(f => f.type === 'yard.fixed').data;
+    fixed = act(rich, 'yard.fix', { id: 'stone', at }).facts.find(
+      f => f.type === 'yard.fixed',
+    ).data;
     if (!fixed.ok) assert.equal(carried(rich, 'pebble'), 3, '没修成不扣材料');
   }
   assert.equal(fixed.ok, true);
-  assert.equal(fixed.line, YARD_FIX.well.done);
-  assert.ok(fixed.notes.some(n => n.startsWith('桂嫂')));
+  assert.equal(fixed.line, YARD_FIX.stone.done);
+  assert.ok(fixed.notes.some(n => n.startsWith('老周')));
   assert.equal(carried(rich, 'pebble'), 0);
   assert.equal(carried(rich, 'shard'), 1, '青瓷片只有彩头台用');
   assert.ok(rich.ask('hero').energy < energy);
   assert.deepEqual(
     rich.ask('yard.fixes', 'yard').map(f => f.id),
-    ['well'],
+    ['stone'],
   );
-  assert.match(refused(rich, 'yard.fix', { id: 'well', at }), /已经修好/);
-  // 彩头台有青瓷片就嵌一圈边
-  const plat = staged(rich, w => {
-    w.packs.hero.items.pebble = 1;
-    w.packs.hero.items.straw = 3;
-  });
+  assert.match(refused(rich, 'yard.fix', { id: 'stone', at }), /已经添好/);
+  // 彩头台只能挣：赢过一回比鱼才支得起，有青瓷片就嵌一圈边
+  assert.match(refused(rich, 'yard.fix', { id: 'platform', at }), /还没挣到/);
+  const plat = staged(rich, w => (w.match.wins = 1));
   must(plat, 'yard.fix', { id: 'platform', at });
   assert.equal(
     plat.ask('yard.fixes', 'yard').find(f => f.id === 'platform').art,
@@ -170,9 +170,9 @@ test('修院子：材料不够修不了；够了修好，用掉材料、花力�
   );
 });
 
-test('修好的井边：晴天清早桂嫂来借水洗菜，说上话捎来一条村里的事，一天一回', () => {
+test('添好的水缸边青石台：晴天清早桂嫂来借水洗菜，说上话捎来一条村里的事，一天一回', () => {
   const g = staged(sleepTo(newGame(1), 2), w => {
-    w.yardFix.fixed.well = 1;
+    w.yardFix.fixed.stone = 1;
     w.weather.now = 'sunny';
     w.bonds.known.gui = 10; // 认识了才先提村里的事
     w.bonds.talked.gui = 1;
@@ -192,14 +192,14 @@ test('修好的井边：晴天清早桂嫂来借水洗菜，说上话捎来一�
         until: 30,
       },
     ];
-    Object.assign(w.people.hero, { map: 'yard', x: 16, y: 18, dir: 'right' });
+    Object.assign(w.people.hero, { map: 'yard', x: 13, y: 10, dir: 'up' });
   });
   const gui = where(g, 'gui');
-  assert.equal(gui.doing, YARD_GUESTS.well[0].doing);
-  assert.deepEqual([gui.x, gui.y], [17, 18]);
+  assert.equal(gui.doing, YARD_GUESTS.stone[0].doing);
+  assert.deepEqual([gui.x, gui.y], [13, 9]);
   const hello = g.ask('resident.greeting', 'gui');
-  assert.ok(JSON.stringify(hello).includes('借你一桶凉水'), JSON.stringify(hello));
-  const out = act(g, 'talk', { to: 'gui', reply: true, at: { x: 16, y: 18 } });
+  assert.ok(JSON.stringify(hello).includes('借你一瓢凉水'), JSON.stringify(hello));
+  const out = act(g, 'talk', { to: 'gui', reply: true, at: { x: 13, y: 10 } });
   const guest = out.facts.find(f => f.type === 'yard.guest').data;
   assert.ok(
     guest.notes.some(n => n.startsWith('听来一件事')),
@@ -208,14 +208,14 @@ test('修好的井边：晴天清早桂嫂来借水洗菜，说上话捎来一�
   assert.ok(g.ask('heard').some(x => x.who === 'aman' && x.to === 'shi'));
 });
 
-test('修好的檐下长凳：雨天午前有人进院躲雨，说上话留下一把野菜', () => {
+test('添好的灶边柴棚：雨天午前有人进院躲雨，说上话留下一把野菜', () => {
   const g = staged(sleepTo(newGame(1), 2), w => {
-    w.yardFix.fixed.bench = 1;
+    w.yardFix.fixed.shed = 1;
     w.weather.now = 'rain';
     Object.assign(w.people.hero, { map: 'yard', x: 11, y: 12, dir: 'left' });
   });
   wait(g, 9 * 60 + 10 - g.ask('clock').minute);
-  const guest = g.ask('residents').find(p => p.doing === YARD_GUESTS.bench[0].doing);
+  const guest = g.ask('residents').find(p => p.doing === YARD_GUESTS.shed[1].doing);
   assert.ok(guest, '有人躲雨');
   const before = carried(g, 'shepherd');
   const out = act(g, 'talk', { to: guest.id, at: { x: 11, y: 12 } });

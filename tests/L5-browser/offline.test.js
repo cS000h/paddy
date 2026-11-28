@@ -59,6 +59,7 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     await page.goto(url);
     await ready(page);
     await page.locator('[data-do="originSettle"]').tap();
+    await page.locator('[data-do="close"]').tap();
     await page.evaluate(() => window.__dao.intents.emit('tap', { x: 10 * 16 + 8, y: 8 * 16 + 8 }));
     await frames(page);
     await page.locator('[data-do="recipes"]').tap();
@@ -109,6 +110,7 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     assert.equal(await page.evaluate(() => window.__dao.game.save().version), saved.version);
     if (await page.locator('[data-do="originSettle"]').count()) {
       await page.locator('[data-do="originSettle"]').tap();
+      await page.locator('[data-do="close"]').tap();
     }
     await openSaves(page);
     assert.equal(await page.locator('[data-do="exportBackup"]').count(), 1);
@@ -154,6 +156,7 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     await p.goto(url);
     await ready(p);
     await p.locator('[data-do="originSettle"]').tap();
+    await p.locator('[data-do="close"]').tap();
     await openSaves(p);
     assert.match(await p.locator('.sheet').textContent(), /没有开放|没有写入成功/);
     const downloading = p.waitForEvent('download');

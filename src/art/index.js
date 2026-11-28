@@ -14,6 +14,7 @@ import {
   bush,
 } from './trees.js';
 import { wildProps, wildLooks } from './wild.js';
+import { yardBuildProps, yardBuildLooks, benchSite } from './yard-build.js';
 import { stove } from './kitchen.js';
 import { roomMakers, roomLooks } from './room.js';
 import * as props from './props.js';
@@ -42,6 +43,7 @@ export { Grid };
 const MAP_MAKERS = {
   ...indoors,
   ...wildProps,
+  ...yardBuildProps,
   'house.hero': () => house('hero', 11),
   'house.gui': () => house('gui', 23),
   'fence.h': seed => props.fenceH(seed),
@@ -102,10 +104,16 @@ const OBJECT_LOOKS = {
   iou: { crossed: () => traces.iou('crossed') },
   cashBox: { closed: () => traces.cashBox('closed'), open: () => traces.cashBox('open') },
   ...wildLooks,
+  ...yardBuildLooks,
   ...indoorLooks,
   ...roomLooks,
   ...DECOR_LOOKS,
-  table: { ...indoorLooks.table, bench: () => village.bench(), ...DECOR_LOOKS.table },
+  table: {
+    ...indoorLooks.table,
+    bench: () => village.bench(),
+    site: benchSite,
+    ...DECOR_LOOKS.table,
+  },
   jars: { ...roomLooks.jars, ...DECOR_LOOKS.jars },
   trellis: {
     rear: seed => village.trellis(seed, 'rear'),

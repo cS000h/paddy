@@ -52,16 +52,22 @@ const objects = [
   ['house.gui', 30, 9],
   ...fenceTop,
   ['gate.arch', 7, 14],
-  // 东檐用火用水，树下编筐，走中间的石板回屋。
+  // 三个角（G-38）：东檐炊事（灶、水缸起步，添腌菜坛、柴棚），西侧树下闲居（桃树起步，添木墩、
+  // 晾晒架、长凳），东南农事（添鸡窝、堆肥箱、彩头台）。走中间的石板回屋，三条过道不许堵。
+  // build 是要先添置（content/yard-fix.js）的那一件：新档开局只是一块打了桩的空地，做不了事。
   ['stove', 10, 8],
   ['vat', 12, 8],
-  ['pickleJar', 13, 8, { station: 'pickle', label: '腌菜坛' }],
-  // 院子里：桃树下的木墩、晒匾，东南角的鸡窝
+  ['pickleJar', 13, 8, { station: 'pickle', label: '腌菜坛', build: 'pickle' }],
   ['tree.peach', 4, 8],
-  ['workbench', 4, 10, { station: 'workbench', label: '木墩' }],
-  ['trays', 5, 9],
-  ['table', 6, 10, { station: 'rest', label: '桃树下的长凳', look: 'bench' }],
+  ['workbench', 4, 10, { station: 'workbench', label: '木墩', build: 'workbench' }],
+  ['dryingRack', 5, 9, { station: 'drying', label: '晾晒架', build: 'drying' }],
+  ['table', 6, 10, { station: 'rest', label: '桃树下的长凳', look: 'bench', build: 'bench' }],
   ['coop', 16, 12, { station: 'coop', label: '院角的鸡窝' }],
+  // 屋门前石阶：还没长凳时坐这儿歇脚（排在长凳后头，找「歇脚的地方」先找长凳）
+  ['stoop', 9, 8, { station: 'rest', label: '屋门前石阶' }],
+  ['compostBox', 14, 12, { station: 'compost', label: '堆肥箱', build: 'compost' }],
+  // 隔壁桂嫂家的木墩：自家还没立木墩时借来劈柴，一天一回
+  ['workbench', 29, 12, { station: 'workbench', label: '桂嫂家的木墩', borrow: true }],
   // 篱笆外东边的草垛（排在花丛前面：翻找照这个顺序，开春草垛、稻草人、瓜棚都翻不出东西，别让它们挨着）
   ['haystack', 19, 10],
   ['flowers', 4, 11],
@@ -168,12 +174,13 @@ export const yard = Object.freeze({
     'gate.1': [10, 15, 'up'],
     'gate.2': [12, 15, 'up'],
     'gate.3': [5, 15, 'up'],
-    // 修好的地方招进院来的人站在哪儿（content/yard-fix.js）
-    'guest.bench': [10, 10, 'up'],
-    'guest.well': [17, 18, 'right'],
+    // 添好的地方招进院来的人站在哪儿（content/yard-fix.js），都不压过道
+    'guest.bench': [7, 11, 'up'],
+    'guest.drying': [6, 9, 'left'],
+    'guest.stone': [13, 9, 'left'],
     'guest.coop': [15, 12, 'right'],
     'guest.rack': [13, 15, 'up'],
-    'guest.shed': [12, 9, 'right'],
+    'guest.shed': [14, 9, 'up'],
   }),
   // 自家的院子（篱笆以内）：[x0, y0, x1, y1]。站在这里面，才够得着家里存的东西
   home: Object.freeze([4, 8, 17, 13]),

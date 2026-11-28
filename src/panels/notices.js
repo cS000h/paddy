@@ -59,6 +59,12 @@ export const confirmView = modal =>
 
 export const signView = modal => `<p class="say">${esc(modal.text)}</p>${actions(close())}`;
 
+// 开局迎门：一位乡邻站在院门口，领着进院交代几句（content/greet.js），说完把院子交给你。
+export const greetView = modal =>
+  `${title(modal.name + '迎上来', '院门外的石板路上')}${modal.lines
+    .map(line => `<p class="say">${esc(line)}</p>`)
+    .join('')}${actions(close('跟着进院'))}`;
+
 // 程序接连出错时的提示。不问规则任何事（这时候问什么都可能再出错），只给三条路。
 export const troubleView = () =>
   `${title('出了点岔子')}${para(

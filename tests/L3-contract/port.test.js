@@ -151,6 +151,7 @@ const QUERIES = [
   'diet',
   'match.visit',
   'match.visit.options',
+  'yard.built',
   'yard.fix',
   'yard.fixes',
   'yard.keepsakes',

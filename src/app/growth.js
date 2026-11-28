@@ -65,8 +65,11 @@ export function growthActions({ game, shell, run, debug = false }) {
     },
     originSettle() {
       const sheet = shell.get().modal.sheet;
-      if (!run('origin.settle', sheet).ok) return;
-      shell.set({ modal: null });
+      const out = run('origin.settle', sheet);
+      if (!out.ok) return;
+      // 落了脚：站到院门外，有人迎门（没有迎门的旧档、别处落脚就直接合上）
+      const greet = out.facts.find(f => f.type === 'origin.greeted')?.data;
+      shell.set({ modal: greet ? { kind: 'greet', name: greet.name, lines: greet.lines } : null });
       const me = game.ask('persona');
       const tempers = me.tempers.map(t => t.name).join('、');
       shell.toast(

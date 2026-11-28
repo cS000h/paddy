@@ -2,6 +2,18 @@
 // 只要手上还在往地图外头推（摇杆或方向键）。门（look 是 door）还是只认门口那一格。
 // 刚到一张地图时可能就站在路口边上，要先离开路口那一截，再走回来才算。
 import { actAt } from '../content/maps/index.js';
+import { TILE } from './logic.js';
+
+/** 规则把人挪了地方（睡醒在床前、开局站到院门外）：画面上的人跟着站过去，停下脚。 */
+export function placePlayer(scene, dir) {
+  const hero = scene.deps.game.ask('hero');
+  const p = scene.player;
+  p.stop();
+  p.px = hero.x * TILE + 8;
+  p.py = hero.y * TILE + 13;
+  p.face(dir);
+  p.sync();
+}
 
 const exitCache = new WeakMap();
 

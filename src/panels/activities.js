@@ -17,16 +17,23 @@ function pick(a) {
     <b>${esc(a.label)}</b><small>${esc(note)}</small></button>`;
 }
 
-/** 木墩边：院里六处能修的地方（sim/plugins/yard-fix.js）。修好的不再列。 */
-function fixes(game, here) {
-  const rows = game.ask('yard.fix', here).filter(r => !r.fixed);
-  if (!rows.length) return '';
+// 院里各处做的事对着哪一件添置：站在那块空地跟前，这一件排在最前头
+const BUILD_OF = { workbench: 'workbench', rest: 'bench', pickle: 'pickle', drying: 'drying' };
+
+/** 院里干活的地方：还没添的几件（sim/plugins/yard-fix.js），跟前这一件排头一个。添好的不再列。 */
+function fixes(game, here, station) {
+  const first = BUILD_OF[station] || station;
+  const rows = game
+    .ask('yard.fix', here)
+    .filter(r => !r.fixed)
+    .sort((a, b) => (b.id === first) - (a.id === first));
+  if (!rows.length || rows.every(r => r.reason === '回自家院里才能动手')) return '';
   const one = (r, help) => {
     const how = help ? r.help : r;
     const note =
       how.reason || [how.materials, !help && r.check && `看${r.check}`].filter(Boolean).join(' · ');
     return `<button data-do="yardFix" data-id="${esc(r.id)}" data-help="${help ? 1 : 0}"${how.reason ? ' disabled' : ''} title="${esc(r.open)}">
-    <b>${esc((help ? '请老鲁搭手修' : '修') + r.name)}</b><small>${esc(note)}</small></button>`;
+    <b>${esc((help ? '请老鲁搭手添' : r.earn ? '请老周支' : '添') + r.name)}</b><small>${esc(note)}</small></button>`;
   };
   return rows.map(r => one(r, false) + (r.help ? one(r, true) : '')).join('');
 }
@@ -72,13 +79,13 @@ export function activityView(m, game, here) {
   const data = game.ask(outing ? 'outings' : 'homestead', m.station, here);
   const coop =
     !outing && m.station === 'coop'
-      ? `${data.coop ? '鸡窝搭好了' : '先用三根柴搭窝'} · ${data.hens}只鸡 · ${data.eggs}个蛋`
+      ? `${data.coop ? '鸡窝搭好了' : '先用三根柴、两根竹篾搭窝'} · ${data.hens}只鸡 · ${data.eggs}个蛋`
       : '';
   const supper = m.dining ? diningPicks(game, here) : '';
   const sub = m.dining
     ? diningNote(game, here)
     : coop || (data.weather ? data.weather.name : '挑一件做');
   return `${title(m.label || '院里院外', sub)}
-    <div class="picks">${supper}${data.options.map(pick).join('')}${m.station === 'workbench' ? fixes(game, here) : ''}</div>
+    <div class="picks">${supper}${data.options.map(pick).join('')}${!outing && game.ask('hero').map === 'yard' ? fixes(game, here, m.station) : ''}</div>
     ${actions(close('算了', false))}`;
 }

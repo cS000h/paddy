@@ -19,7 +19,7 @@ import { repeatField, bindAction, bindKeyboard, bindPointer } from './input.js';
 import { hintFor, touchThing, drawWater, poke, eatHeld, giveHeld } from './interactions.js';
 import { swing } from './farm-motion.js';
 import { tapAt } from './tap.js';
-import { leaveByRoad } from './travel.js';
+import { leaveByRoad, placePlayer } from './travel.js';
 import { createAmbient } from './ambient.js';
 import { createPerformer } from './perform.js';
 import { createFieldExtras } from './visitors-events.js';
@@ -82,7 +82,7 @@ export class VillageScene extends Phaser.Scene {
           .image(x * TILE + 8, bottom, texture)
           .setOrigin(a.ox, a.oy)
           .setDepth(depth);
-        this.scenery.push({ sprite, key, kind, look, x, y });
+        this.scenery.push({ sprite, key, kind, look, x, y, build: data?.build });
       }
     }
     this.plots = new Map();
@@ -343,14 +343,9 @@ export class VillageScene extends Phaser.Scene {
         plots = true;
         this.retime(false);
       } else if (f.type === 'time.passed') this.retime(false);
+      else if (f.type === 'origin.greeted') placePlayer(this, 'up');
       else if (f.type === 'day.started') {
-        const hero = this.deps.game.ask('hero');
-        const bed = { x: hero.x, y: hero.y };
-        this.player.stop();
-        this.player.px = bed.x * TILE + 8;
-        this.player.py = bed.y * TILE + 13;
-        this.player.face('down');
-        this.player.sync();
+        placePlayer(this, 'down');
         this.relook();
         this.retime(true);
         platform.audio.play('day');

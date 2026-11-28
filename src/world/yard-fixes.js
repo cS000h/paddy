@@ -32,8 +32,10 @@ export function createYardFixes(scene) {
       const main = scene.add
         .image(left, bottom, texture(f.art))
         .setOrigin(0, 1)
-        // 盖过原来那一格上的物件（篱笆、鸡窝）；彩头台垫在彩头底下
-        .setDepth(f.id === 'platform' ? bottom - 3 : bottom + 0.2);
+        // 盖过原来那一格上的物件（篱笆）；彩头台垫在彩头底下，青石台铺在地上、人踩在上面
+        .setDepth(
+          f.id === 'platform' ? bottom - 3 : f.id === 'stone' ? bottom - TILE : bottom + 0.2,
+        );
       const parts = [main];
       if (f.hang)
         parts.push(

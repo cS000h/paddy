@@ -247,7 +247,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     if (fresh && chance(0.7)) {
       const loose = handheld(fresh);
       if (loose && game.ask('pack', at).room < 1) send('dish.eat', { id: fresh.id, at });
-      else send(loose ? 'dish.pack' : 'dish.carry', { id: fresh.id, at });
+      else if (send(loose ? 'dish.pack' : 'dish.carry', { id: fresh.id, at }).ok)
+        // 一回都还没放回过灶台就先放回一回（不抽随机数）
+        if (!tally['dish.store']?.ok) send('dish.store', { id: fresh.id, at });
     }
     return out;
   }
@@ -297,8 +299,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       const id = dish.id;
       // 能随手吃的装进行囊，热菜端在手上
       const out = send(handheld(dish) ? 'dish.pack' : 'dish.carry', { id, at });
-      // 端错了一份，又放回灶台
-      if (out.ok && chance(0.2)) send('dish.store', { id, at });
+      // 端错了一份，又放回灶台（一回都还没放回过就先放回一回，不抽随机数）
+      if (out.ok && (!tally['dish.store']?.ok || chance(0.2))) send('dish.store', { id, at });
       return out;
     }
     // 身上的饭多半收回灶台（路上饿了还会吃掉，收回的机会本来就少）
@@ -375,7 +377,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     // 收着的挑一样没摆上的换；都摆着了就去置办
     const spare = d.styles.filter(x => x.owned && x.id !== d.on);
     const s = pick(spare.length ? spare : d.styles);
-    send(s.owned ? 'decor.set' : 'decor.buy', { slot, style: s.id, at });
+    const out = send(s.owned ? 'decor.set' : 'decor.buy', { slot, style: s.id, at });
+    // 置办了一样还没换回过：先换回原来那样一回（不抽随机数）
+    if (!s.owned && out.ok && !tally['decor.set']?.ok) send('decor.set', { slot, style: d.on, at });
   }
 
   function useThing() {
@@ -733,10 +737,18 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       const choice = rows.length ? pick(rows).input.choice : 'x';
       return send('match.visit', { at: { x: v.x, y: v.y - 1, dir: 'down' }, choice });
     }
-    // 修院子得在自家院里：多半先走回去
+    // 添置得在自家院里：多半先走回去
     if (hero().map !== 'yard' && chance(0.8)) return send('travel.to', { to: 'yard', at });
-    const rows = game.ask('yard.fix', at);
-    send('yard.fix', { id: pick(rows).id, help: chance(0.3), at });
+    // 多半挑一样还没添的（新档院里是空的，不添就劈不了柴、晒不了被子）
+    // 站进篱笆里（院门进来那条石板路上）再动手
+    const inside = chance(0.9) ? { x: 8, y: 12, dir: 'up' } : at;
+    const rows = game.ask('yard.fix', inside);
+    const open = rows.filter(r => !r.fixed);
+    send('yard.fix', {
+      id: pick(open.length && chance(0.8) ? open : rows).id,
+      help: chance(0.3),
+      at: inside,
+    });
   }
 
   // 眼前的事：村里有人问认不认那个性情就答；挂着的局面去找演的那位，挑一个选项（偶尔乱挑，被拒也好）

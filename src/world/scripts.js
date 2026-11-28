@@ -36,6 +36,9 @@ export const SCRIPTS = Object.freeze({
   eggs: once('eggs'),
   rest: [{ act: 'sit', times: 2 }],
   stars: [{ act: 'sit', times: 2 }],
+  airQuilt: once('weave'),
+  compostIn: once('press'),
+  compostOut: [{ act: 'chop', times: 2, sound: 'hoe' }],
   // 打水、喝水
   drink: once('scoop', { around: 'drawWater', sound: 'refill' }),
   refill: once('fillCan', { around: 'drawWater', sound: 'refill' }),

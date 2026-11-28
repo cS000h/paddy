@@ -11,6 +11,7 @@ import {
   WOOD,
   STOVE,
   BENCH,
+  furnished,
 } from '../helpers.js';
 import { createGame } from '../../src/port/game.js';
 const skill = (g, id) => g.ask('growth').skills.find(s => s.id === id);
@@ -127,7 +128,7 @@ test('成就按事实计数，只落印一次；存取后进度和特质不丢',
   assert.deepEqual(back.ask('achievements'), g.ask('achievements'));
 });
 test('慢热歇息的加成、好问看天的经验、独行采集额外经验', () => {
-  const g = newGame();
+  const g = furnished(newGame());
   settle(g, { family: 'boat', own: 'brave', keepsake: 'poems' });
   must(g, 'farm.till', FIELD);
   // 先多干些活，让额外恢复不被100上限吞掉。
