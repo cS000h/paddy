@@ -81,6 +81,7 @@ const COMMANDS = [
   'hook.use',
   'hat.buy',
   'ware.buy',
+  'pot.carry',
   'chest.open',
   'stress.cope',
   'match.visit',

@@ -44,6 +44,11 @@ export const WARE_SHOP = Object.freeze({
 // 家里最多攒 most 份。只喂剩饭的鸡第二天下蛋几率 lay，和没喂一样（Astra A-12：照米豆的八成算，
 // 故意放馊便宜菜每天能多赚十来文蛋钱）；鸡吃上一口是个意思，省下的是米。
 export const SCRAPS = Object.freeze({ item: 'scraps', most: 2, lay: 0.3 });
+// 连锅端（A-12）：灶上一锅还剩的几份连锅端起，手上只占一个位置；摆上桌照份数占桌位（锅只是搬运的家什，
+// 不能借一口锅多摆几样）；坐下吃时照份数盛进碗盘，碗架上不够就吃不了。锅随时能端回灶台。
+export const potOf = dish => dish.pot || dish.id;
+/** 手上占位置的单位：连锅的一锅算一个，别的一份算一个。 */
+export const slotOf = dish => (dish.whole ? 'pot:' + potOf(dish) : 'dish:' + dish.id);
 export const wareOf = dish => (handheld(dish) ? null : dish.method === 'stew' ? 'bowl' : 'plate');
 // 剩菜照出锅那天算：D 日做，D+1 是隔夜的，D+2 清早馊掉（灶上、手上、桌上一个算法）
 export const STALE = Object.freeze({ overnight: 1, spoiled: 2 });
@@ -74,6 +79,9 @@ export const TABLE_LINES = Object.freeze({
   pack: '热菜装进行囊准洒一包，端在手上走吧。',
   hands: '手上已经端着一样了，先放下再端。',
   tray: '托盘上摆满了，先端进屋放下。',
+  potFull: '桌上摆不下这一锅，先吃了桌上的或者把脏碗收了。',
+  potWare: { bowl: '碗架上的干净海碗不够盛这一锅，先洗几只。', plate: '碗架上的干净浅盘不够盛这一锅，先洗几只。' },
+  potCarried: '连锅端起来了，进屋摆上桌，吃的时候再盛。',
   // 添家什
   bought: {
     bowl: '老陈从担底摸出一只素白海碗，敲两下听个响：“结实着呢！”',

@@ -19,7 +19,16 @@ import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
 import { CALENDAR } from '../../content/calendar.js';
 import { fill } from '../../content/text.js';
-import { TABLE, TABLE_LINES, WARE, WARE_SHOP, STALE, wareOf } from '../../content/table.js';
+import {
+  TABLE,
+  TABLE_LINES,
+  WARE,
+  WARE_SHOP,
+  STALE,
+  wareOf,
+  potOf,
+  slotOf,
+} from '../../content/table.js';
 import { validDish } from '../dish.js';
 import { near } from './people.js';
 
@@ -39,7 +48,7 @@ export const table = {
       initial: (env, w) => Object.fromEntries(Object.keys(w.packs).map(id => [id, []])),
       validate: (all, w) =>
         (is.keyedBy(all, Object.keys(w.packs)) &&
-          Object.values(all).every(l => is.arr(l, TABLE.tray) && l.every(validDish))) ||
+          Object.values(all).every(l => is.arr(l, TABLE.tray * 4) && l.every(validDish))) ||
         'hands',
     });
     schema.slice('tables', {
@@ -75,8 +84,9 @@ export const table = {
     /** 碗架上还有几只干净的：有的减去脏的、端着的、桌上盛着菜的。 */
     const clean = (w, kind) => {
       const r = rack(w);
+      // 连锅的还在锅里，没盛进碗盘
       const busy = [...Object.values(w.hands).flat(), ...mine(w)].filter(
-        d => wareOf(d) === kind,
+        d => !d.whole && wareOf(d) === kind,
       ).length;
       return Math.max(0, r.own[kind] - r.dirty[kind] - r.stack[kind] - busy);
     };
@@ -84,6 +94,7 @@ export const table = {
     const counted = w => sum(rack(w).own) + (rack(w).set === 1 ? sum(WARE_SHOP.set) : 0);
     const holding = (w, id) => w.hands[id].length > 0 || sum(rack(w).stack) > 0;
     /** 手上一次能端几样：有托盘多端几样。 */
+    const slots = list => new Set(list.map(slotOf)).size;
     const most = w => (rack(w).tray ? TABLE.tray : TABLE.hands);
     const handsFull = w => (rack(w).tray ? TABLE_LINES.tray : TABLE_LINES.hands);
     /** 站在自家屋里饭桌跟前没有（at 给了就先照它看）。 */
@@ -101,10 +112,23 @@ export const table = {
     };
     const hold = ctx.own((w, id, dish) => {
       if (sum(rack(w).stack)) refuse(TABLE_LINES.stack);
-      if (w.hands[id].length >= most(w)) refuse(handsFull(w));
+      if (slots(w.hands[id]) >= most(w)) refuse(handsFull(w));
       const kind = wareOf(dish);
       if (kind && clean(w, kind) < 1) refuse(TABLE_LINES.noWare[kind]);
       w.hands[id].push(dish);
+    });
+    /** 灶上一锅剩的几份连锅端起：只占一个手位，不占碗盘。 */
+    const holdPot = ctx.own((w, id, dishes) => {
+      if (sum(rack(w).stack)) refuse(TABLE_LINES.stack);
+      if (slots(w.hands[id]) >= most(w)) refuse(handsFull(w));
+      for (const d of dishes) w.hands[id].push({ ...d, whole: true });
+    });
+    /** 手上这一锅全拿下来（放回灶台），去掉连锅的记号。 */
+    const dropPot = ctx.own((w, id, pot) => {
+      const list = w.hands[id];
+      const out = list.filter(d => d.whole && potOf(d) === pot);
+      w.hands[id] = list.filter(d => !(d.whole && potOf(d) === pot));
+      return out.map(({ whole, ...d }) => d);
     });
     const drop = ctx.own((w, id, dishId) => {
       const list = w.hands[id];
@@ -138,13 +162,17 @@ export const table = {
       const dirty = sum(rack(w).dirty);
       if (list.length + dirty >= TABLE.seats)
         refuse(dirty ? TABLE_LINES.dirty[list.length ? 1 : 0] : TABLE_LINES.full);
-      // 托盘上端着几样，桌上摆得下几样就一起放下
+      // 托盘上端着几样，桌上摆得下几样就一起放下；连锅的一锅照份数占桌位，摆不下整锅就不摆
       const ids = [];
-      while (w.hands[id].length && list.length + dirty < TABLE.seats) {
-        const d = w.hands[id].shift();
-        list.push(d);
-        ids.push(d.id);
+      while (w.hands[id].length) {
+        const key = slotOf(w.hands[id][0]);
+        const group = w.hands[id].filter(d => slotOf(d) === key);
+        if (list.length + dirty + group.length > TABLE.seats) break;
+        w.hands[id] = w.hands[id].filter(d => slotOf(d) !== key);
+        list.push(...group);
+        ids.push(...group.map(d => d.id));
       }
+      if (!ids.length) refuse(TABLE_LINES.potFull);
       const line = TABLE_LINES.set[Math.min(2, list.length - 1)];
       fact('dish.set', { who: id, id: dish.id, ids, n: list.length, line });
     });
@@ -154,10 +182,13 @@ export const table = {
       if (!atTable(w)) refuse(TABLE_LINES.where);
       const id = people.who(w);
       if (sum(rack(w).stack)) refuse(TABLE_LINES.stack);
-      if (w.hands[id].length >= most(w)) refuse(handsFull(w));
+      if (slots(w.hands[id]) >= most(w)) refuse(handsFull(w));
       const dish = lift(w, input.id);
       if (!dish) refuse('桌上没有这一样');
-      w.hands[id].push(dish);
+      // 连锅摆着的，整锅一起端回手上
+      const rest = dish.whole ? mine(w).filter(d => d.whole && potOf(d) === potOf(dish)) : [];
+      if (rest.length) w.tables[store.id(w)] = mine(w).filter(d => !rest.includes(d));
+      w.hands[id].push(dish, ...rest);
       fact('dish.lifted', { who: id, id: dish.id });
     });
     commands.register('dish.clear', ({ draft, input, fact }) => {
@@ -266,6 +297,8 @@ export const table = {
         hands: (w, id) => w.hands[id] || [],
         dishes: w => mine(w),
         hold,
+        holdPot,
+        dropPot,
         drop,
         lift,
         clear,

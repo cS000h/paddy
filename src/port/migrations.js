@@ -19,6 +19,11 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  49(state) {
+    // 连锅端（sim/plugins/cooking.js 的 pot.carry）：旧档里没有连锅端着、连锅摆着的菜，只改版本号。
+    state.world.meta.version = 50;
+    return state;
+  },
   48(state) {
     // 饭桌添家什（sim/plugins/table.js）：旧档都没有托盘，也没托阿满捎过县城碗盘套；鸡没喂过剩饭。
     const w = state.world;

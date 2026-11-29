@@ -54,11 +54,15 @@ export class HeldItem {
     // 手上端着热菜时，双手捧着那一碗，底栏选了什么都先不画
     const t = game.ask('table');
     // 端着菜画那只碗或盘，抱着脏碗画一摞
-    const ware = t.hands.length
-      ? (wareOf(t.hands[0]) || 'plate') + '_held'
-      : t.ware.stack.bowl + t.ware.stack.plate > 0
-        ? 'dirty_stack'
-        : null;
+    // 连锅端着的画那口锅：几份的大铁锅、一份的小砂锅
+    const pot = t.hands.filter(d => d.whole);
+    const ware = pot.length
+      ? (pot.length > 1 ? 'wok' : 'claypot') + '_held'
+      : t.hands.length
+        ? (wareOf(t.hands[0]) || 'plate') + '_held'
+        : t.ware.stack.bowl + t.ware.stack.plate > 0
+          ? 'dirty_stack'
+          : null;
     const held = ware ? 'hands:' + ware : shell.get().held;
     if (held !== this.key) {
       this.key = held;

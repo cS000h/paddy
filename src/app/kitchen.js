@@ -176,6 +176,10 @@ export function kitchenActions({ game, shell, run, here, world }) {
       const out = run('dish.carry', { id: Number(id), at: here() });
       if (out.ok) shell.toast('端在手上了，进屋摆上饭桌吃吧。');
     },
+    potCarry({ pot }) {
+      const out = run('pot.carry', { pot: Number(pot), at: here() });
+      if (out.ok) shell.toast(out.facts.find(f => f.type === 'pot.carried').data.line);
+    },
     dishStore({ id }) {
       run('dish.store', { id: Number(id), at: here() });
     },
