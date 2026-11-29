@@ -58,14 +58,32 @@ export function marketView(m, game, here) {
   const name = stall ? `${stall.name} · ${stall.owner}` : shop === 'tea' ? '茶点摊' : '杂货铺';
   const play =
     stall && market.fair ? fairGame(game.ask('fair.game', stall.id, here), game, here, m.line) : '';
+  const ware = stall?.id === 'peddler' ? wareShop(game.ask('ware.shop', here), coins) : '';
   return `${title(name, `${market.fair ? '今日赶集 · ' : ''}手头 ${coins} 文`)}
     ${stall ? para(`“${stall.hawk}”`, 'say') + para(stall.who, 'aside') : ''}
     <div class="two">
       <section><h3>今日的货</h3>${itemList(wares, '今天的货卖完了，明早再来。')}</section>
       <section><h3>卖点随身带的</h3>${sellSide}</section>
     </div>
+    ${ware}
     ${play}
     ${actions(close('收好东西，继续走', false))}`;
+}
+
+/** 货郎摊上添家什：海碗、浅盘、托盘（规则在 sim/plugins/table.js）。 */
+function wareShop(rows, coins) {
+  const items = rows.map(r =>
+    itemRow({
+      name: r.name,
+      notes: [`${r.coins}文 · 家里有${r.have}${r.kind === 'tray' ? '个' : '只'}`, r.reason],
+      acts: button('wareBuy', '买一个', {
+        data: { kind: r.kind },
+        disabled: !!r.reason || coins < r.coins,
+      }),
+    }),
+  );
+  return `<section><h3>添置家什</h3>${itemList(items, '')}
+    ${para('碗盘多几只，一顿能多摆几样；有了托盘一次端三样进屋。', 'aside')}</section>`;
 }
 
 /** 集日摊子上的小玩意：猜斤两三个按钮；比大瓜列出行囊里能上秤的菜。玩过了只留一句。 */

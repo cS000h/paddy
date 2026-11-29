@@ -14,6 +14,7 @@ import { fill } from '../../content/text.js';
 import { FIRST_FINE, fineId, prizeLine } from '../../content/quality.js';
 import { stationAt } from '../stations.js';
 import { YARD_FIX } from '../../content/yard-fix.js';
+import { SCRAPS } from '../../content/table.js';
 
 // 做完一件家务的一段话（沿用 0.12）：歇脚看在哪儿歇，下雨的夜里看不见星星。
 function choreLine(id, map, wet, eggs, spot) {
@@ -93,6 +94,13 @@ export const homestead = {
     const home = w => w.homesteads[store.id(w)];
     const totalGreens = (w, id) => GREENS.reduce((n, k) => n + pack.reach(w, id, k), 0);
     const built = (w, id) => compute.run('yard.built', { w, id }, { value: true }).value;
+    /** 喂鸡拿什么：先拿剩饭，再拿米、豆子；都没有给 null。 */
+    const feedOf = (w, id, at = null) => {
+      if (pack.reach(w, id, SCRAPS.item, at) > 0) return SCRAPS.item;
+      if (pack.reach(w, id, 'rice', at) + pack.reach(w, id, 'bean', at) < 1) return null;
+      if (pack.has(w, id, 'rice')) return 'rice';
+      return pack.reach(w, id, 'bean', at) > 0 ? 'bean' : 'rice';
+    };
     const rot = (w, id, at) => COMPOST.rot.reduce((n, k) => n + pack.reach(w, id, k, at), 0);
     const why = (w, a, at) => {
       if (!a) return '没有这件事';
@@ -112,8 +120,7 @@ export const homestead = {
       if (a.id === 'feedHens') {
         if (!h.hens) return '还没养鸡';
         if (h.fed === w.clock.day) return '今天喂过了';
-        if (pack.reach(w, id, 'rice', at) + pack.reach(w, id, 'bean', at) < 1)
-          return '要一把米或豆子';
+        if (feedOf(w, id, at) === null) return '要一把米或豆子（剩饭也行）';
       }
       if (a.id === 'eggs' && !h.eggs) return '窝里还没有蛋';
       if (a.id === 'airQuilt') {
@@ -183,7 +190,7 @@ export const homestead = {
         h.hens++;
       }
       if (a.id === 'feedHens') {
-        pack.use(w, id, pack.has(w, id, 'rice') ? 'rice' : 'bean', 1, '喂鸡');
+        pack.use(w, id, feedOf(w, id), 1, '喂鸡');
         h.fed = w.clock.day;
       }
       let eggs = 0;
@@ -229,6 +236,12 @@ export const homestead = {
         clock.elapse(w, 180, fact);
       }
       fact('home.worked', { who: id, id: a.id, label: a.label, line });
+    });
+    // 菜馊了倒掉时，家里养着鸡就把剩饭刮进盆里留着喂鸡（攒多了倒掉，免得放馊成了省米的路子）
+    reactions.on('dish.spoiled', s => {
+      const w = s.world;
+      if (!home(w).hens || store.count(w, SCRAPS.item) >= SCRAPS.most) return;
+      store.add(w, SCRAPS.item, 1, '馊菜刮下的剩饭');
     });
     reactions.on(
       'day.started',

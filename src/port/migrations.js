@@ -7,19 +7,6 @@ const words = text => text.trim().split(/\s+/);
 const HANDHELD_V43 = words(
   `烤栗子 糖烤栗子 炭烤土豆 香草烤土豆 烤南瓜 糖烤芋头 茶叶蛋 姜茶 香草茶`,
 );
-// v21 那时图鉴里有的东西（写死，以后图鉴加了东西也不改这一份）
-const CATALOG_V21 = [
-  ...words(`
-  bleak crucian yellowcat carp grass mandarin sleeper bitterling topmouth bream culter yellowtail
-  catfish
-`).map(f => 'fish.' + f),
-  ...words(`
-  shrimp crab snail mussel shard oldCoin shuttle waterweed oldSandal mugwort malan brake shepherd
-  shoot willowTwig tea herb wildPeach berry cicadaShell lotusFlower leaf peachGum lotusPod
-  caltrop mushroom chestnut pinecone straw camphorWood pineNeedles pebble moss earthEar
-  veg.qingcai chive cucumber longbean pumpkin radish cabbage
-`),
-];
 
 // v40 小屋收紧、小院扩大以后，篱笆里和屋里重新摆过的范围（写死，以后再挪不改这一份）
 const V40_YARD = { x0: 3, y0: 2, x1: 18, y1: 14 };
@@ -32,6 +19,13 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  48(state) {
+    // 饭桌添家什（sim/plugins/table.js）：旧档都没有托盘，也没托阿满捎过县城碗盘套。
+    const w = state.world;
+    w.meta.version = 49;
+    for (const r of Object.values(w.wares)) Object.assign(r, { tray: false, set: false });
+    return state;
+  },
   47(state) {
     // 买卖引出的三件小事（sim/plugins/deal-tales.js）：旧档从零记起，桂嫂的连着几天、老周云姑换了几回都没记过。
     const w = state.world;
@@ -355,43 +349,6 @@ export const MIGRATIONS = {
     w.meta.version = 23;
     const host = () => ({ met: 0, last: null, caught: false });
     w.match = { fairs: 0, wins: 0, hosts: { he: host(), qian: host() }, today: null, echo: null };
-    return state;
-  },
-  21(state) {
-    // 地上冒野货（sim/plugins/ground.js）：每个有行囊的人一份今天地上冒在哪儿。旧档今天地上什么也没有，
-    // 过一夜就冒出来了。翻找里原先给它留的空位（search 的 ground）去掉。
-    const w = state.world;
-    w.meta.version = 22;
-    w.ground = Object.fromEntries(Object.keys(w.packs).map(id => [id, { items: [] }]));
-    for (const s of Object.values(w.search)) delete s.ground;
-    return state;
-  },
-  20(state) {
-    // 图鉴（sim/plugins/catalog.js）：每个有行囊的人一份——图鉴里每样收过几回、头一回哪天、见没见过极品、
-    // 鱼见过哪几档，加上今天钓上几条。旧档照已有的记录补上：钓过的鱼（条数）、翻到过的东西（算一回）、
-    // 出过极品的东西。日子不知道的记成升级这天；鱼见过哪几档、菜园收过什么旧档没记，从这一版起算。
-    const w = state.world;
-    w.meta.version = 21;
-    const book = new Set(CATALOG_V21);
-    w.catalog = {};
-    for (const id of Object.keys(w.packs)) {
-      const items = {};
-      const add = (item, n, day) => {
-        if (!book.has(item)) return;
-        items[item] ??= { n: 0, day };
-        items[item].n = Math.min(1e6, items[item].n + n);
-        items[item].day = Math.min(items[item].day, day);
-      };
-      for (const [fish, r] of Object.entries(w.fishing?.[id]?.records || {}))
-        if (r.n > 0) add('fish.' + fish, r.n, w.clock.day);
-      for (const [item, day] of Object.entries(w.search?.[id]?.found || {})) add(item, 1, day);
-      for (const [fine, day] of Object.entries(w.quality?.[id]?.found || {})) {
-        const plain = fine.replace(/\.fine$/, '');
-        if (!items[plain]) add(plain, 1, day);
-        if (items[plain]) items[plain].fine = true;
-      }
-      w.catalog[id] = { items, haul: { day: 0, n: 0 } };
-    }
     return state;
   },
   ...EARLY,

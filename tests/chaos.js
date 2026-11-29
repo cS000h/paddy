@@ -361,6 +361,15 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   function stall(t, at) {
     const id = game.ask('stalls')[t.spot];
     if (!id) return send('market.visit', { shop: 'stall.' + pick(['meat', 'veg', 'fish']), at });
+    // 货郎摊：还没托盘、钱够就买一个；偶尔添只碗盘（碗架满了、钱不够，规则会拒绝）。不抽随机数
+    if (id === 'peddler') {
+      const rows = game.ask('ware.shop', at);
+      const tray = rows.find(r => r.kind === 'tray');
+      if (!tray.have && tray.coins <= game.ask('home').coins)
+        return send('ware.buy', { kind: 'tray', at });
+    }
+    if (id === 'peddler' && chance(0.2))
+      return send('ware.buy', { kind: pick(['bowl', 'plate']), at });
     if (chance(0.3)) {
       // 比大瓜挑上得了秤的菜，没有才乱拿一样
       const weighable = goods(at).filter(

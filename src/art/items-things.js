@@ -26,6 +26,23 @@ export const things = {
   seedCabbage: () => pouch(['.lll..', 'llGll.', 'wlllw.', '.www..']),
   seedChive: () => pouch(['g.g.g.', 'g.g.g.', 'g.g.g.', 'L.L.L.']),
 
+  // 剩饭：粗陶盆里刮下来的一盆饭粒菜叶，喂鸡用（占位，等美术）
+  scraps: () =>
+    sketch([
+      '',
+      '',
+      '',
+      '',
+      '',
+      '......w.g.w',
+      '....wWwgwxwWw',
+      '...wxwWwGwWwxw',
+      '..FeeeeeeeeeeeF',
+      '...FffffffffffF',
+      '....FffffffffF',
+      '.....FFFFFFFF',
+    ]),
+
   // 一捆柴：左头是劈开的茬口，中间一道草绳
   wood: () =>
     sketch([
