@@ -21,6 +21,10 @@ export const ON_SHOW = Object.freeze({
   camphorWood: { by: 'shi', look: '“屋里搁块樟木好，不招虫，进门就闻着清爽。”' },
   pinecone: { by: 'yun', look: '“松果摆着好看，后山松林里就数这样饱满的难找。”' },
   cicadaShell: { by: 'aman', look: '“你还留着知了壳？我小时候攒一串，让我娘卖给药铺了。”' },
+  jadeBell: { by: 'yun', look: '“这小青玉铃润得像山泉水，摆在屋里看着心里静。”' },
+  woodBoat: { by: 'zhou', look: '“哟，雕得真像老头子那条渡船，连船篷的弯儿都对得上！”' },
+  celadonVase: { by: 'qiao', look: '“粉青釉色真清亮，回头我照着这瓶子画张小画！”' },
+  clayCarp: { by: 'gui', look: '“红白泥鲤鱼胖嘟嘟的，摆在窗台看着就招喜气！”' },
 });
 export const SHOW_IDS = Object.freeze(Object.keys(ON_SHOW));
 

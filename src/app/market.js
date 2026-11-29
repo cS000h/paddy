@@ -44,6 +44,21 @@ export function marketActions({ shell, run, here, world }) {
       );
       shell.set({ modal: { ...shell.get().modal, line: fact.data.line } });
     },
+    // 货郎摊抽签、套圈：结果那句留在小窗里（play 记是哪一样的）
+    fairLot() {
+      const r = run('fair.lot', { at: here() });
+      if (!r.ok) return;
+      world.perform('trade');
+      const line = r.facts.find(f => f.type === 'fair.drew').data.line;
+      shell.set({ modal: { ...shell.get().modal, play: 'lot', line } });
+    },
+    fairToss({ power }) {
+      const r = run('fair.toss', { power, at: here() });
+      if (!r.ok) return;
+      const f = r.facts.find(x => x.type === 'fair.tossed').data;
+      if (f.done) world.perform('trade');
+      shell.set({ modal: { ...shell.get().modal, play: 'toss', line: f.line } });
+    },
     teaDo({ kind }) {
       const r = run('tea.do', { kind, at: here() });
       if (r.ok) world.perform('sip');

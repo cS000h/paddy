@@ -57,7 +57,11 @@ export function marketView(m, game, here) {
     : para('茶摊只卖不收。要卖东西去杂货铺，或者问问想要的乡邻。', 'aside');
   const name = stall ? `${stall.name} · ${stall.owner}` : shop === 'tea' ? '茶点摊' : '杂货铺';
   const play =
-    stall && market.fair ? fairGame(game.ask('fair.game', stall.id, here), game, here, m.line) : '';
+    !stall || !market.fair
+      ? ''
+      : stall.id === 'peddler'
+        ? peddlerGames(game.ask('fair.game', 'lot', here), game.ask('fair.game', 'toss', here), m)
+        : fairGame(game.ask('fair.game', stall.id, here), game, here, m.line);
   const ware = stall?.id === 'peddler' ? wareShop(game.ask('ware.shop', here), coins) : '';
   return `${title(name, `${market.fair ? '今日赶集 · ' : ''}手头 ${coins} 文`)}
     ${stall ? para(`“${stall.hawk}”`, 'say') + para(stall.who, 'aside') : ''}
@@ -111,6 +115,34 @@ function fairGame(g, game, here, line) {
     );
   return `<section>${head}${para(g.intro, 'say')}
     ${itemList(crops, '行囊里没有能上秤的当季大菜（南瓜、白菜、萝卜、黄瓜）。')}</section>`;
+}
+
+/** 货郎摊上的抽签、套小瓦罐（规则在 sim/plugins/fair-games.js）。抽完、扔完的那句留在小窗里。 */
+function peddlerGames(lot, toss, m) {
+  const say = (kind, text) => (m.play === kind && m.line ? para(m.line, 'say') : text);
+  const lotPart = lot.reason
+    ? say('lot', '') + para(lot.reason, 'aside')
+    : say('lot', para(lot.intro, 'say')) +
+      para(`${lot.cost}文一支。上签给一件摆件，中签一颗糖，下签一把炒豆。`, 'aside') +
+      `<div class="acts">${button('fairLot', `抽一支（${lot.cost}文）`, { main: true })}</div>`;
+  const bar = toss.targets
+    .map(
+      t =>
+        `<em class="${t.far ? 'hot' : 'ok'}" style="left:${t.zone[0]}%;width:${t.zone[1] - t.zone[0] + 1}%" title="${esc(t.name)}${t.had ? '（家里有了）' : ''}"></em>`,
+    )
+    .join('');
+  const tossPart = toss.reason
+    ? say('toss', '') + para(toss.reason, 'aside')
+    : say('toss', para(toss.intro, 'say')) +
+      para(
+        (toss.going ? '' : `${toss.cost}文一轮。`) +
+          '按住蓄力、松手掷出：前段（绿）够着近处的零嘴罐，后段（红）够着远处的摆件。一轮只兑套中最好的那一个。',
+        'aside',
+      ) +
+      `<p class="fire-bar needle"><span>力道</span><i>${bar}<b data-toss-needle></b></i><span>还剩${toss.rings}个圈</span></p>
+      <div class="acts"><button class="main" data-toss-hold>${toss.going ? '按住，松手掷圈' : `按住，松手掷圈（${toss.cost}文）`}</button></div>`;
+  return `<section><h3>集日小玩意 · 抽签</h3>${lotPart}</section>
+    <section><h3>集日小玩意 · 套小瓦罐</h3>${tossPart}</section>`;
 }
 
 /** 茶摊上一件事的说明：花多少时辰、钱和身上会怎样。数从 TEA_DEEDS 来，和规则结算的是同一份。 */

@@ -3,6 +3,9 @@
 //   guess：押 cost 文，老张举起一块肉，你说偏轻 / 正好 / 偏沉，猜中退押钱再得 win，猜偏了押钱归他、送 lose
 //   weigh：不花钱，拿行囊里一颗当季大菜上秤，压过今天的榜首得一包当季菜种（seeds 份），没压过送 lose；菜还归你
 //          crops：哪几样能称、几两到几两；极品的往上多 fine（0 到 1 的比例）
+//   lot / toss：货郎摊上的抽签、套小瓦罐（stall 是摆在哪个摊子；签文、靶子在 content/fair-lots.js）
+import { LOT, TOSS } from './fair-lots.js';
+
 export const FAIR_GAMES = Object.freeze({
   meat: {
     kind: 'guess',
@@ -34,6 +37,22 @@ export const FAIR_GAMES = Object.freeze({
       done: '孙婶笑道：“今儿称过啦，留着下个集日再来比！”',
       none: '行囊里没有能上秤的当季大菜（南瓜、白菜、萝卜、黄瓜）。',
     },
+  },
+  lot: {
+    kind: 'lot',
+    stall: 'peddler',
+    title: '抽签',
+    cost: LOT.cost,
+    intro: LOT.lines.intro,
+    lines: { done: LOT.lines.done },
+  },
+  toss: {
+    kind: 'toss',
+    stall: 'peddler',
+    title: '套小瓦罐',
+    cost: TOSS.cost,
+    intro: TOSS.lines.intro,
+    lines: { done: TOSS.lines.done },
   },
 });
 

@@ -118,6 +118,7 @@ const RAW = {
   bun: snack('肉包子', 3, { full: 16, energy: 5, mood: 3, buff: 'hearty', why: '早上现蒸的，肉馅流油', water: -3 }, { keep: 1 }),
   yam: snack('烤红薯', 2, { full: 14, energy: 4, mood: 3, buff: 'treat', why: '捂在手里热乎乎的', water: -3 }, { season: [2, 3] }),
   candy: snack('麦芽糖', 2, { full: 2, energy: 1, mood: 5, buff: 'treat', why: '甜得粘牙', water: -4 }),
+  friedBean: snack('炒蚕豆', 1, { full: 3, energy: 1, mood: 3, buff: 'treat', why: '嘎嘣脆，越嚼越香', water: -3 }, { ...NO, sell: false, text: '集日货郎老陈抓的一把，解闷嚼一口' }),
   // —— 种子（播种的季节）
   'seed.qingcai': seed('青菜种子', 2, [0, 2], { crop: 'qingcai', short: '菜种' }),
   seedCuke: seed('黄瓜种', 3, [1], { crop: 'cucumber' }),
@@ -155,6 +156,11 @@ const RAW = {
   kite: stuff('墨猫风筝', 'material', 0, { ...NO, text: '白宣纸糊的燕子风筝，上头画着只歪头小猫' }),
   thimble: stuff('旧银顶针', 'material', 0, { ...NO, text: '磨出深凹痕，还缠着两寸蓝布线' }),
   purse: stuff('粗麻荷包', 'material', 0, { ...NO, text: '打着补丁，里头十几文钱和一张菜账条' }),
+  // 集日货郎摊抽签、套圈得的（G-41）：只能摆在屋里展陈位上看，卖不了
+  jadeBell: stuff('小青玉铃', 'material', 0, { ...NO, text: '拇指大的浅青玉小铃，红绳结顶。抽签抽到上签，老陈给的' }),
+  woodBoat: stuff('枣木小乌篷', 'material', 0, { ...NO, text: '巴掌大的乌篷船，船篷弧线利落。抽签抽到上签，老陈给的' }),
+  celadonVase: stuff('青瓷小花瓶', 'material', 0, { ...NO, text: '粉青釉的小瓶，釉色清亮。集日套圈套来的' }),
+  clayCarp: stuff('泥塑小锦鲤', 'material', 0, { ...NO, text: '红白泥鲤鱼胖嘟嘟的。集日套圈套来的' }),
   scraps: stuff('剩饭', 'material', 0, { ...NO, text: '馊了人不能吃，拌一拌喂鸡，顶一把米' }),
   stripKnife: stuff('弯嘴篾刀', 'material', 0, { ...NO, text: '磨得雪亮，木柄包着厚厚一层汗渍' }),
   sachet: stuff('茶花药囊', 'material', 0, { ...NO, text: '淡青粗布，闻着有艾叶薄荷香，角上绣朵小茶花' }),
