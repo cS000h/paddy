@@ -155,6 +155,7 @@ const RAW = {
   kite: stuff('墨猫风筝', 'material', 0, { ...NO, text: '白宣纸糊的燕子风筝，上头画着只歪头小猫' }),
   thimble: stuff('旧银顶针', 'material', 0, { ...NO, text: '磨出深凹痕，还缠着两寸蓝布线' }),
   purse: stuff('粗麻荷包', 'material', 0, { ...NO, text: '打着补丁，里头十几文钱和一张菜账条' }),
+  scraps: stuff('剩饭', 'material', 0, { ...NO, text: '馊了人不能吃，拌一拌喂鸡，顶一把米' }),
   stripKnife: stuff('弯嘴篾刀', 'material', 0, { ...NO, text: '磨得雪亮，木柄包着厚厚一层汗渍' }),
   sachet: stuff('茶花药囊', 'material', 0, { ...NO, text: '淡青粗布，闻着有艾叶薄荷香，角上绣朵小茶花' }),
   bell: stuff('铜铃红绳', 'material', 0, { ...NO, text: '朱红丝头绳系颗小铜铃，像是猫项圈' }),

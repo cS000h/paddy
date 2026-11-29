@@ -18,6 +18,7 @@ import { registerResidentOptions } from '../resident-options.js';
 const ORDER_IDS = Object.keys(ORDERS);
 const ERRAND_IDS = Object.keys(ERRANDS);
 const styleOf = id => {
+  if (ERRANDS[id]?.ware) return ERRANDS[id];
   const [slot, style] = id.split('.');
   return DECOR[slot].styles[style];
 };
@@ -42,12 +43,16 @@ export const town = {
     'residents',
     'compute',
     'decor',
+    'table',
   ],
   writes: ['town'],
   install(ctx) {
     const { schema, commands, queries, reactions, core, people, pack, store, residents, compute } =
       ctx.services;
-    const decor = ctx.services.decor;
+    const { decor, table } = ctx.services;
+    // 捎的是摆设还是碗盘套：有没有、捎回来放哪儿
+    const owns = (w, id) => (ERRANDS[id]?.ware ? table.hasSet(w) : decor.owns(w, id));
+    const grant = (w, id) => (ERRANDS[id]?.ware ? table.addSet(w) : decor.grant(w, id));
     schema.slice('town', {
       initial: () => ({ errands: [], order: null, last: 0, done: 0 }),
       validate: t =>
@@ -97,7 +102,7 @@ export const town = {
         if (!isBackDay(day)) return;
         const came = w.town.errands.filter(e => e.day < day - 1);
         if (came.length) {
-          for (const e of came) decor.grant(w, e.item);
+          for (const e of came) grant(w, e.item);
           w.town.errands = w.town.errands.filter(e => e.day >= day - 1);
           core.post(w, {
             title: '阿满捎回来了',
@@ -157,11 +162,12 @@ export const town = {
       if (!ERRAND_IDS.includes(input.item)) refuse('阿满捎不来这个');
       atAman(w, input.at);
       if (w.town.errands.length >= R.perTrip) refuse(W.full);
-      if (decor.owns(w, input.item) || w.town.errands.some(e => e.item === input.item))
-        refuse(W.had);
+      if (owns(w, input.item) || w.town.errands.some(e => e.item === input.item)) refuse(W.had);
+      if (ERRANDS[input.item].ware && table.setRoom(w)) refuse(table.setRoom(w));
       const coins = styleOf(input.item).price + ERRANDS[input.item].fee;
       store.pay(w, coins, '托阿满捎' + styleOf(input.item).name);
       w.town.errands.push({ item: input.item, day: w.clock.day });
+      if (ERRANDS[input.item].ware) table.orderSet(w);
       const lines = W.ask;
       const line = lines[coins >= 120 ? 1 : w.town.errands.length > 1 ? 2 : 0];
       fact('town.asked', { item: input.item, coins, line: '“' + line + '”' });
@@ -248,7 +254,7 @@ export const town = {
           id,
           name: styleOf(id).name,
           coins: styleOf(id).price + ERRANDS[id].fee,
-          had: decor.owns(w, id) || w.town.errands.some(e => e.item === id),
+          had: owns(w, id) || w.town.errands.some(e => e.item === id),
         })),
         room: R.perTrip - w.town.errands.length,
         order: def

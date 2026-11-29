@@ -36,6 +36,7 @@ function qiao({ ask, person, at }) {
 
 export const market = {
   id: 'sim.market',
+  provides: ['shops'],
   requires: [
     'schema',
     'commands',
@@ -361,6 +362,8 @@ export const market = {
       },
       { priority: 35 },
     );
+    // 别的玩法问「人在不在这个铺子、摊子跟前」（货郎摊加买碗盘，sim/plugins/table.js）
+    ctx.provide('shops', Object.freeze({ near: (w, shop, at) => nearShop(w, shop, at) }));
     queries.define('market', (w, shop = 'market', at) => ({
       fair: isFairDay(w.clock.day),
       ready: w.shops.day === w.clock.day,

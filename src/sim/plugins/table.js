@@ -6,18 +6,20 @@
 //   dish.lift  {id, at}  桌上的端回手上 → dish.lifted {who, id}
 //   dish.clear {at}      桌上的脏碗一次全抱走 → dish.cleared {who, bowl, plate, line}
 //   dish.wash  {at}      在院里水缸边把抱着的脏碗洗了，自己回到碗架 → dish.washed {who, n, line}
+//   ware.buy   {kind, at} 货郎摊上加买一只海碗、浅盘，或者一个托盘 → ware.bought {who, kind, coins, line}
 //   早上起来，手上、桌上放过两天的菜馊掉倒了，碗盘脏着 → dish.spoiled {who, names, line}
 //   查询 table(at) → {hands, dishes, seats, here, ware}：手上的、桌上的、桌上能摆几样、
 //        是不是站在饭桌边、碗盘 {own, clean, dirty, stack}
 //   服务 table.hands(w, 人)、table.dishes(w)、table.hold(w, 人, 菜)、table.drop(w, 人, 菜id) → 菜或 null、
 //        table.clear(w) → 桌上的全部吃掉（碗盘脏着留在桌上）、table.at(w, 位置?) → 是不是站在饭桌边、
-//        table.clean(w, 碗盘) → 碗架上还有几只干净的
+//        table.clean(w, 碗盘) → 碗架上还有几只干净的、table.addSet(w) → 添上县城捎来的碗盘套、
+//        table.hasSet(w) → 碗盘套捎过没有
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
 import { CALENDAR } from '../../content/calendar.js';
 import { fill } from '../../content/text.js';
-import { TABLE, TABLE_LINES, WARE, STALE, wareOf } from '../../content/table.js';
+import { TABLE, TABLE_LINES, WARE, WARE_SHOP, STALE, wareOf } from '../../content/table.js';
 import { validDish } from '../dish.js';
 import { near } from './people.js';
 
@@ -29,15 +31,15 @@ const sum = c => KINDS.reduce((n, k) => n + c[k], 0);
 export const table = {
   id: 'sim.table',
   provides: ['table'],
-  requires: ['schema', 'commands', 'queries', 'reactions', 'people', 'store', 'weather'],
+  requires: ['schema', 'commands', 'queries', 'reactions', 'people', 'store', 'weather', 'shops'],
   writes: ['hands', 'tables', 'wares'],
   install(ctx) {
-    const { schema, commands, queries, reactions, people, store, weather } = ctx.services;
+    const { schema, commands, queries, reactions, people, store, weather, shops } = ctx.services;
     schema.slice('hands', {
       initial: (env, w) => Object.fromEntries(Object.keys(w.packs).map(id => [id, []])),
       validate: (all, w) =>
         (is.keyedBy(all, Object.keys(w.packs)) &&
-          Object.values(all).every(l => is.arr(l, TABLE.hands) && l.every(validDish))) ||
+          Object.values(all).every(l => is.arr(l, TABLE.tray) && l.every(validDish))) ||
         'hands',
     });
     schema.slice('tables', {
@@ -47,19 +49,24 @@ export const table = {
           Object.values(all).every(l => is.arr(l, TABLE.seats) && l.every(validDish))) ||
         'tables',
     });
-    // own 有几只、dirty 脏着搁在桌上的、stack 脏着抱在手上的
+    // own 有几只、dirty 脏着搁在桌上的、stack 脏着抱在手上的；tray 有没有托盘、set 县城碗盘套（0 没托过、1 托了还没到、2 到了）
     schema.slice('wares', {
       initial: (env, w) =>
         Object.fromEntries(
           Object.keys(w.households).map(id => [
             id,
-            { own: { ...WARE.start }, dirty: none(), stack: none() },
+            { own: { ...WARE.start }, dirty: none(), stack: none(), tray: false, set: 0 },
           ]),
         ),
       validate: (all, w) =>
         (is.keyedBy(all, Object.keys(w.households)) &&
           Object.values(all).every(
-            r => validWare(r.own) && validWare(r.dirty) && validWare(r.stack),
+            r =>
+              validWare(r.own) &&
+              validWare(r.dirty) &&
+              validWare(r.stack) &&
+              typeof r.tray === 'boolean' &&
+              is.int(r.set, 0, 2),
           )) ||
         'wares',
     });
@@ -73,7 +80,12 @@ export const table = {
       ).length;
       return Math.max(0, r.own[kind] - r.dirty[kind] - r.stack[kind] - busy);
     };
+    /** 碗盘一共占了几只名额：有的（干净、盛着、脏着、抱着都算）加上托了还没到的碗盘套。 */
+    const counted = w => sum(rack(w).own) + (rack(w).set === 1 ? sum(WARE_SHOP.set) : 0);
     const holding = (w, id) => w.hands[id].length > 0 || sum(rack(w).stack) > 0;
+    /** 手上一次能端几样：有托盘多端几样。 */
+    const most = w => (rack(w).tray ? TABLE.tray : TABLE.hands);
+    const handsFull = w => (rack(w).tray ? TABLE_LINES.tray : TABLE_LINES.hands);
     /** 站在自家屋里饭桌跟前没有（at 给了就先照它看）。 */
     const atTable = (w, at = null) => {
       const p = at ? { ...people.me(w), ...at } : people.me(w);
@@ -89,7 +101,7 @@ export const table = {
     };
     const hold = ctx.own((w, id, dish) => {
       if (sum(rack(w).stack)) refuse(TABLE_LINES.stack);
-      if (w.hands[id].length >= TABLE.hands) refuse(TABLE_LINES.hands);
+      if (w.hands[id].length >= most(w)) refuse(handsFull(w));
       const kind = wareOf(dish);
       if (kind && clean(w, kind) < 1) refuse(TABLE_LINES.noWare[kind]);
       w.hands[id].push(dish);
@@ -126,16 +138,23 @@ export const table = {
       const dirty = sum(rack(w).dirty);
       if (list.length + dirty >= TABLE.seats)
         refuse(dirty ? TABLE_LINES.dirty[list.length ? 1 : 0] : TABLE_LINES.full);
-      list.push(w.hands[id].shift());
+      // 托盘上端着几样，桌上摆得下几样就一起放下
+      const ids = [];
+      while (w.hands[id].length && list.length + dirty < TABLE.seats) {
+        const d = w.hands[id].shift();
+        list.push(d);
+        ids.push(d.id);
+      }
       const line = TABLE_LINES.set[Math.min(2, list.length - 1)];
-      fact('dish.set', { who: id, id: dish.id, n: list.length, line });
+      fact('dish.set', { who: id, id: dish.id, ids, n: list.length, line });
     });
     commands.register('dish.lift', ({ draft, input, fact }) => {
       const w = draft.world;
       people.place(w, input.at);
       if (!atTable(w)) refuse(TABLE_LINES.where);
       const id = people.who(w);
-      if (holding(w, id)) refuse(TABLE_LINES.hands);
+      if (sum(rack(w).stack)) refuse(TABLE_LINES.stack);
+      if (w.hands[id].length >= most(w)) refuse(handsFull(w));
       const dish = lift(w, input.id);
       if (!dish) refuse('桌上没有这一样');
       w.hands[id].push(dish);
@@ -167,6 +186,21 @@ export const table = {
         w.clock.minute >= CALENDAR.dark ? L.night : weather.has(w, 'wet') ? L.rain : L.sun;
       fact('dish.washed', { who: id, n, line });
     });
+    commands.register('ware.buy', ({ draft, input, fact }) => {
+      const w = draft.world;
+      people.place(w, input.at);
+      const kind = input.kind;
+      if (!Object.hasOwn(WARE_SHOP.prices, kind)) refuse('货郎摊上没有这一样');
+      if (!shops.near(w, WARE_SHOP.shop)) refuse('走到货郎摊跟前再挑');
+      const r = rack(w);
+      if (kind === 'tray' && r.tray) refuse(TABLE_LINES.hadTray);
+      if (kind !== 'tray' && counted(w) >= WARE_SHOP.most) refuse(TABLE_LINES.enough);
+      const coins = WARE_SHOP.prices[kind];
+      store.pay(w, coins, '买' + WARE_SHOP.names[kind]);
+      if (kind === 'tray') r.tray = true;
+      else r.own[kind]++;
+      fact('ware.bought', { who: people.who(w), kind, coins, line: TABLE_LINES.bought[kind] });
+    });
     // 剩菜照出锅那天算：手上、桌上放过两天的倒掉，碗盘脏着（灶上锅里的由 cooking 插件管）
     reactions.on(
       'day.started',
@@ -194,14 +228,38 @@ export const table = {
       hands: w.hands[people.who(w)],
       dishes: mine(w),
       seats: TABLE.seats,
+      most: most(w),
       here: atTable(w, at),
       ware: {
         own: { ...rack(w).own },
         clean: Object.fromEntries(KINDS.map(k => [k, clean(w, k)])),
         dirty: { ...rack(w).dirty },
         stack: { ...rack(w).stack },
+        tray: rack(w).tray,
+        set: rack(w).set,
       },
     }));
+    // 货郎摊上的家什：几文、能不能买（不能的给为什么）
+    queries.define('ware.shop', (w, at = null) => {
+      const r = rack(w);
+      const here = shops.near(w, WARE_SHOP.shop, at);
+      const full = counted(w) >= WARE_SHOP.most;
+      return Object.entries(WARE_SHOP.prices).map(([kind, coins]) => ({
+        kind,
+        name: WARE_SHOP.names[kind],
+        coins,
+        have: kind === 'tray' ? (r.tray ? 1 : 0) : r.own[kind],
+        reason: !here
+          ? '走到货郎摊跟前再挑'
+          : kind === 'tray'
+            ? r.tray
+              ? TABLE_LINES.hadTray
+              : ''
+            : full
+              ? TABLE_LINES.enough
+              : '',
+      }));
+    });
     ctx.provide(
       'table',
       Object.freeze({
@@ -213,6 +271,18 @@ export const table = {
         clear,
         at: atTable,
         clean,
+        hasSet: w => rack(w).set > 0,
+        /** 托阿满捎碗盘套：先占下四只名额；占不下给拒绝的话，占得下给 ''。 */
+        setRoom: w => (counted(w) + sum(WARE_SHOP.set) > WARE_SHOP.most ? TABLE_LINES.noRoom : ''),
+        orderSet: ctx.own(w => {
+          if (rack(w).set === 0) rack(w).set = 1;
+        }),
+        addSet: ctx.own(w => {
+          const r = rack(w);
+          if (r.set === 2) return;
+          r.set = 2;
+          for (const k of KINDS) r.own[k] += WARE_SHOP.set[k];
+        }),
       }),
     );
   },

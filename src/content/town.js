@@ -14,8 +14,16 @@ export const TOWN_RULES = Object.freeze({
   orderGap: 10, // 两张大单之间至少隔几天
 });
 
-// 捎货单：[处, 样]（content/furniture.js 的县城货）和脚钱；货钱照摆设的价钱
+// 捎货单：[处, 样]（content/furniture.js 的县城货）和脚钱；货钱照摆设的价钱。
+// 不是摆设的（粉青釉碗盘套，G-36）自己写 name、price；ware 表示捎回来添进碗架（content/table.js 的 WARE_SHOP.set）
 export const ERRANDS = Object.freeze({
+  'ware.celadon': {
+    ware: true,
+    name: '粉青釉碗盘套',
+    price: 40,
+    fee: 4,
+    line: '两只碗两只盘拿稻草一层层裹着，我一路上颠一下就摸一下，生怕磕出个豁口。',
+  },
   'table.lacquer': {
     fee: 12,
     line: '哎哟累死我了！这一整张桌架拉回村，半道上坡差点没把我拉散架。',

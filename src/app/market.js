@@ -26,6 +26,13 @@ export function marketActions({ shell, run, here, world }) {
       world.perform('trade');
       shell.toast(out.facts.find(f => f.type === 'hat.bought').data.line);
     },
+    // 货郎摊上添碗盘、托盘（规则在 sim/plugins/table.js）
+    wareBuy({ kind }) {
+      const out = run('ware.buy', { kind, at: here() });
+      if (!out.ok) return;
+      world.perform('trade');
+      shell.toast(out.facts.find(f => f.type === 'ware.bought').data.line);
+    },
     // 集日摊子上的小玩意：猜斤两、比大瓜（规则在 sim/plugins/fair-games.js）；结果那句留在小窗里
     fairPlay({ kind, choice, item }) {
       const type = kind === 'guess' ? 'fair.guess' : 'fair.weigh';

@@ -82,6 +82,7 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   fair.state.world.packs.hero.items = { pumpkin: 3 };
   fair.state.world.households.home.items.pumpkin = 30;
   fair.state.world.households.home.coins += 400;
+  fair.state.world.dealTales.n = { zhou: 2, yun: 3 }; // 开春集日，云姑出摊，赶上晴天就留茶芽
   const market = createChaos(25, { debug: false, saved: fair }).run(1500);
   assert.deepEqual(market.errors, [], show(market.errors));
   for (const [type, t] of Object.entries(market.tally)) done[type] = (done[type] || 0) + t.ok;
