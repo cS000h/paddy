@@ -58,6 +58,8 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   };
   const prizes = { 'prize.pumpkinKing': 5, 'prize.doubleYolkEgg': 5, 'prize.goldenRedCarp': 5 };
   Object.assign(save.state.world.packs.hero.items, prizes);
+  // 买卖引出的小事要换满几回、还得赶上晴天午后或春夏晴天，乱玩难凑齐：老周、云姑都算换够了
+  save.state.world.dealTales.n = { zhou: 2, yun: 3 };
   Object.assign(save.state.world.households.home.items, prizes);
   // 修院子的材料也难攒齐：家里放够修院角彩头台的（不用检定）
   Object.assign(save.state.world.households.home.items, { pebble: 4, straw: 8 });

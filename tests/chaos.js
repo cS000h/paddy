@@ -506,6 +506,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       if (due && chance(0.7)) return send('town.hand', { item: due.id, at });
       if (chance(0.05)) return send('town.ask', { item: pick(game.ask('town').offer).id, at });
     }
+    // 买卖做出交情、凑够了只差天气时辰的小事，赶上了就去听（不抽随机数）
+    if (game.ask('dealTale', p.id).ready) return send('tale.hear', { to: p.id, at });
     // 乡邻今天想要的东西身上有：卖给他或者换（不要的、做够两回的，规则会拒绝）
     const wants = game.ask('neighbor.wants', p.id).items;
     const deal = pick(goods(at).filter(x => x.carried > 0 && wants.includes(kindOf(x.id))));

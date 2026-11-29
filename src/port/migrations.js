@@ -32,6 +32,13 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  47(state) {
+    // 买卖引出的三件小事（sim/plugins/deal-tales.js）：旧档从零记起，桂嫂的连着几天、老周云姑换了几回都没记过。
+    const w = state.world;
+    w.meta.version = 48;
+    w.dealTales = { last: 0, run: 0, n: {}, told: [] };
+    return state;
+  },
   46(state) {
     // 屋里的展陈位（窗台、书架顶、书案一角）：旧档都空着。
     const w = state.world;
