@@ -17,6 +17,8 @@
 
 ## 怎么玩
 
+在线玩最新版：<https://cs000h.github.io/paddy/>（每次合进 main 自动更新，右下角小字是版本和提交号，反馈时报这一串）。
+
 ```
 npm install
 npm run dev      # 然后打开 http://127.0.0.1:5173/
