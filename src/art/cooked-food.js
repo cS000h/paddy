@@ -56,6 +56,9 @@ const foods = {
   earthEar: ['cabbage','g4','g6','g7'],
   // 钓鱼时拉上来的河鲜（G-09）：煮熟了都发红
   shrimp: ['shrimp','k1','c0','c2'], crab: ['crab','c0','c1','c3'],
+  // 县城菜种种出来的（G-42）
+  eggplant: ['slice','pu0','pu1','g6'], bitterGourd: ['slice','l0','g0','g3'],
+  sweetPotato: ['cube','y1','c0','c2'], peaShoot: ['onionLeaf','g1','g3','g5'],
 };
 
 export const COOKED_ITEMS = Object.keys(foods);

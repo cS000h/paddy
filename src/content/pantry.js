@@ -57,6 +57,11 @@ const RAW = {
   taro: food('芋头', 2, 14, 'neutral', ['staple'], { season: [2, 3] }),
   radish: food('萝卜', 2, 8, 'cool', ['crisp', 'raw'], { season: [2, 3] }),
   cabbage: food('白菜', 2, 8, 'neutral', ['green', 'sweet', 'raw'], { season: [3] }),
+  // 托阿满从县城捎种子种出来的（G-42）：卖价照 A-12 定（豆苗显式 5 文）
+  eggplant: food('紫皮长茄', 3, 8, 'cool', ['green', 'soft', 'umami'], { season: [0], short: '茄子', ...NO }),
+  bitterGourd: food('白玉苦瓜', 3, 6, 'cool', ['green', 'crisp', 'fragrant', 'raw'], { season: [1], short: '苦瓜', ...NO }),
+  sweetPotato: food('红心蜜薯', 3, 14, 'neutral', ['staple', 'sweet'], { season: [2], short: '蜜薯', ...NO }),
+  peaShoot: food('霜打豌豆苗', 2, 6, 'neutral', ['green', 'crisp', 'sweet'], { season: [3], short: '豆苗', sellAt: 5, ...NO }),
   ginger: food('姜', 2, 2, 'warm', ['spicy']),
   fish: food('鱼', 5, 14, 'neutral', ['umami', 'fishy'], { keep: 1, ...NO }),
   // 钓上来的六种鱼（见 content/fishing.js）。kin：下锅配菜名、送人看合不合心意时都算「鱼」
@@ -105,6 +110,8 @@ const RAW = {
   soy: spice('酱油', 3, 3, '红烧上色，鲜，待客体面'),
   vinegar: spice('醋', 2, 3, '酸，开胃解腻，凉拌放得住些'),
   sugar: spice('糖', 3, 3, '甜，解馋；和醋一起就是糖醋'),
+  // 托阿满捎的头道香油（G-42）：一瓶滴六锅，一锅耗一回；不能卖
+  sesameOil: { ...spice('头道香油', 9, 6, '拌菜、汤羹、清炒青菜出锅滴两滴，满灶台芝麻香'), ...NO, sell: false },
   chili: spice('干辣椒', 2, 3, '辣，驱寒提神'),
   scallion: spice('葱', 1, 2, '葱香，清爽提味'),
   wine: spice('黄酒', 4, 3, '鱼肉去腥，火候更好拿捏'),
@@ -126,6 +133,11 @@ const RAW = {
   seedPumpkin: seed('南瓜种', 4, [0], { crop: 'pumpkin' }),
   seedRadish: seed('萝卜种', 2, [2], { crop: 'radish' }),
   seedCabbage: seed('白菜种', 2, [2, 3], { crop: 'cabbage' }),
+  // 县城菜种：不在铺子里卖，托阿满捎，一包四份
+  seedEggplant: seed('紫皮长茄种', 5, [0], { crop: 'eggplant', ...NO }),
+  seedBitterGourd: seed('白玉苦瓜种', 5, [1], { crop: 'bitterGourd', ...NO }),
+  seedSweetPotato: seed('红心蜜薯藤', 6, [2], { crop: 'sweetPotato', ...NO }),
+  seedPeaShoot: seed('霜打豌豆苗种', 5, [3], { crop: 'peaShoot', ...NO }),
   seedChive: seed('韭菜根', 4, [0, 1], { crop: 'chive' }),
   // —— 材料和手艺活
   wood: stuff('柴', 'material', 2),
@@ -202,7 +214,7 @@ const finish = ([id, d]) => {
       tags: Object.freeze([...(d.tags || [])]),
       buy: buyable ? (d.kind === 'seed' ? d.price : d.price * 4) : 0,
       sell: sellable
-        ? Math.max(1, Math.round(d.price * SELL_RATE[watery(id, d) ? 'fish' : 'other']))
+        ? d.sellAt || Math.max(1, Math.round(d.price * SELL_RATE[watery(id, d) ? 'fish' : 'other']))
         : 0,
     }),
   ];

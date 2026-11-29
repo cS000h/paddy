@@ -112,9 +112,10 @@ export const CATALOG = Object.freeze([
     name: '菜园',
     head: '自家一畦土里，顺着节气长出的菜',
     done: '七样家常菜全收过，小院算真扎下根了。',
-    // 按长得快慢排
+    // 按长得快慢排；托阿满捎的县城菜种不算（不然收齐菜园得花钱）
     entries: Object.freeze(
       Object.values(CROPS)
+        .filter(c => !('capped' in c))
         .toSorted((a, b) => a.days - b.days)
         .map(c => e(c.produce, ...GARDEN_LINES[c.id])),
     ),

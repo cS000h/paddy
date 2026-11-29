@@ -61,6 +61,12 @@ export const RECIPES=[
   ['鲜笋炖豆腐','stew',['shoot','tofu']],['菌菇蒸蛋','stew',['mushroom','egg']],
   ['豆角炒蛋','fry',['longbean','egg']],
   ['酒糟焖溪鱼','stew',['fish','ginger'],['wine']],
+  // G-42 县城菜种种出来的菜，和带头道香油的拌黄瓜
+  ['酱烧紫长茄','fry',['eggplant'],['soy']],['蒜蓉蒸茄条','stew',['eggplant'],['vinegar']],
+  ['苦瓜炒鸡蛋','fry',['bitterGourd','egg']],['冰镇蜜苦瓜','mix',['bitterGourd'],['sugar']],['苦瓜炖排骨','stew',['bitterGourd','pork']],
+  ['炭火烤蜜薯','roast',['sweetPotato']],['蜜薯粥','stew',['rice','sweetPotato']],['拔丝红心薯','fry',['sweetPotato'],['sugar']],
+  ['清炒豌豆苗','fry',['peaShoot']],['豆苗鲜鱼汤','stew',['peaShoot','fish']],
+  ['麻油拌黄瓜','mix',['cucumber'],['vinegar','sesameOil']],
 ];
 
 // 刀工沿用 0.12：合适的切法放宽火候三格；切丝多花一点体力。
@@ -120,6 +126,7 @@ export const SPICE_FIT = Object.freeze({
   chili:    { methods: ['fry', 'stew', 'roast'], tags: ['meat', 'staple', 'green', 'umami', 'fishy'] },
   scallion: { methods: ['fry', 'mix', 'stew'], tags: [] },
   wine:     { methods: ['stew', 'fry', 'roast'], tags: ['meat', 'fishy'] },
+  sesameOil:{ methods: ['mix', 'stew', 'fry'], tags: ['green', 'crisp', 'umami'] },
 });
 
 /**

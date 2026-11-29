@@ -18,7 +18,7 @@ import { registerResidentOptions } from '../resident-options.js';
 const ORDER_IDS = Object.keys(ORDERS);
 const ERRAND_IDS = Object.keys(ERRANDS);
 const styleOf = id => {
-  if (ERRANDS[id]?.ware) return ERRANDS[id];
+  if (ERRANDS[id]?.ware || ERRANDS[id]?.item) return ERRANDS[id];
   const [slot, style] = id.split('.');
   return DECOR[slot].styles[style];
 };
@@ -50,9 +50,17 @@ export const town = {
     const { schema, commands, queries, reactions, core, people, pack, store, residents, compute } =
       ctx.services;
     const { decor, table } = ctx.services;
-    // 捎的是摆设还是碗盘套：有没有、捎回来放哪儿
-    const owns = (w, id) => (ERRANDS[id]?.ware ? table.hasSet(w) : decor.owns(w, id));
-    const grant = (w, id) => (ERRANDS[id]?.ware ? table.addSet(w) : decor.grant(w, id));
+    // 捎的是摆设、碗盘套还是东西：有没有（东西可以一捎再捎）、捎回来放哪儿
+    const owns = (w, id) =>
+      ERRANDS[id]?.item ? false : ERRANDS[id]?.ware ? table.hasSet(w) : decor.owns(w, id);
+    const grant = (w, id) => {
+      const e = ERRANDS[id];
+      if (e?.item) return store.add(w, e.item, e.n, '阿满从县城捎回来的');
+      return e?.ware ? table.addSet(w) : decor.grant(w, id);
+    };
+    // 菜种只在当季捎
+    const offered = (w, id) =>
+      ERRANDS[id].season === undefined || ERRANDS[id].season === dateOf(w.clock.day).season;
     schema.slice('town', {
       initial: () => ({ errands: [], order: null, last: 0, done: 0 }),
       validate: t =>
@@ -161,6 +169,7 @@ export const town = {
       const w = draft.world;
       if (!ERRAND_IDS.includes(input.item)) refuse('阿满捎不来这个');
       atAman(w, input.at);
+      if (!offered(w, input.item)) refuse('这时节县城不卖这个种');
       if (w.town.errands.length >= R.perTrip) refuse(W.full);
       if (owns(w, input.item) || w.town.errands.some(e => e.item === input.item)) refuse(W.had);
       if (ERRANDS[input.item].ware && table.setRoom(w)) refuse(table.setRoom(w));
@@ -250,7 +259,7 @@ export const town = {
       return {
         away: isTripDay(w.clock.day),
         errands: w.town.errands.map(e => e.item),
-        offer: ERRAND_IDS.map(id => ({
+        offer: ERRAND_IDS.filter(id => offered(w, id)).map(id => ({
           id,
           name: styleOf(id).name,
           coins: styleOf(id).price + ERRANDS[id].fee,

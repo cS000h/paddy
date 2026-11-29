@@ -194,11 +194,13 @@ export const land = {
       farm('hand', (w, map, x, y, fact, id) => {
         const plot = plotAt(w, map, x, y);
         const def = CROPS[plot.crop];
-        const n = compute.run(
+        let n = compute.run(
           'action.yield',
           { w, who: id, action: { id: 'harvest', kind: 'farm', plot } },
           { value: def.yield, parts: [] },
         ).value;
+        // 县城菜种（capped）地力足、学了手艺也只收一份（A-12：不比本地菜多赚）
+        if (def.capped) n = Math.min(n, def.yield);
         // 抽一下是不是极品；头一回收到极品，借这一回说说它有什么用
         const got = quality.roll(w, id, 'farm', { plot }, def.produce);
         pack.receive(w, id, got.item, n, '地里收的');

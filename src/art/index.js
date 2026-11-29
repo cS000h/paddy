@@ -31,6 +31,7 @@ import { plants } from './items-plants.js';
 import { pantry } from './items-pantry.js';
 import { snacks } from './items-snacks.js';
 import { things } from './items-things.js';
+import { townItems } from './items-town.js';
 import { fishItems } from './fish-items.js';
 import { lostItems } from './lost-items.js';
 import { wild } from './items-wild.js';
@@ -182,6 +183,7 @@ const ITEM_MAKERS = {
   ...pantry,
   ...snacks,
   ...things,
+  ...townItems,
   ...fishItems,
   ...wild,
   ...lostItems,
