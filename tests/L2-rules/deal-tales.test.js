@@ -1,0 +1,91 @@
+// L2 规则：买卖引出的三件小事（G-32 第三节）。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame, must, refused, carried, stored } from '../helpers.js';
+import { createGame } from '../../src/port/game.js';
+import { kindOf } from '../../src/content/pantry.js';
+
+/** 改存档里的世界再接着玩：天气、钟点、小事的记数都从这儿摆。 */
+function tweak(game, change) {
+  const saved = JSON.parse(JSON.stringify(game.save()));
+  change(saved.state.world);
+  return createGame({ saved, debug: true });
+}
+
+/** 把人放到这位乡邻身边（同一张图、同一格），返回站的地方。 */
+function beside(game, who) {
+  const p = game.ask('residents').find(v => v.id === who);
+  assert.ok(p?.visible, `${who} 这会儿在村里`);
+  const g = tweak(game, w => Object.assign(w.people.hero, { map: p.map, x: p.x, y: p.y }));
+  return { g, at: { x: p.x, y: p.y } };
+}
+
+const has = (g, item) => carried(g, item) + stored(g, item);
+
+test('桂嫂：连着三天跟她做买卖，第三天她送一碗腌菜、心情涨；断一天重来，一局只送一回', () => {
+  /** 摆好「前两天连着做过」（gap 是上回做买卖到今天隔几天），身上带着她今天要的东西，站到她跟前。 */
+  function setUp(gap) {
+    const g0 = tweak(newGame(), w => {
+      w.clock.day += 3;
+      w.dealTales = { last: w.clock.day - gap, run: 2, n: {}, told: [] };
+    });
+    const want = g0.ask('neighbor.wants', 'gui').items[0];
+    const item = want === 'fish' ? 'fish.crucian' : want;
+    assert.equal(kindOf(item), want);
+    const stocked = tweak(g0, w => (w.packs.hero.items[item] = 3));
+    return { ...beside(stocked, 'gui'), item };
+  }
+  const { g, at, item } = setUp(1);
+  const pickles = has(g, 'pickle');
+  const mood = g.ask('body').mood;
+  const out = g.dispatch('neighbor.sell', { to: 'gui', item, at });
+  assert.match(out.facts.find(f => f.type === 'neighbor.sold').data.line, /雪里蕻/);
+  assert.ok(has(g, 'pickle') > pickles, '送了腌菜');
+  assert.ok(g.ask('body').mood > mood, '心情涨了');
+  assert.deepEqual(g.save().state.world.dealTales.told, ['gui']);
+  const again = has(g, 'pickle');
+  must(g, 'neighbor.sell', { to: 'gui', item, at });
+  assert.equal(has(g, 'pickle'), again, '一局只送一回');
+
+  // 断了一天：从一天重新数，不送
+  const b = setUp(2);
+  const before = has(b.g, 'pickle');
+  must(b.g, 'neighbor.sell', { to: 'gui', item: b.item, at: b.at });
+  assert.equal(has(b.g, 'pickle'), before);
+  assert.equal(b.g.save().state.world.dealTales.run, 1);
+});
+
+test('老周：拿竹篾柳条换满两回才算，赶上晴天午后去听古；没赶上灰着说等什么时候，听过就没了', () => {
+  const base = tweak(newGame(), w => {
+    w.dealTales.n = { zhou: 2 };
+    w.weather.today = 'sunny';
+    w.clock.minute = 9 * 60;
+  });
+  assert.deepEqual(base.ask('dealTale', 'zhou'), {
+    ready: false,
+    why: '老周说晴天午后船头暖和，那时再来听古',
+  });
+  const noon = tweak(base, w => (w.clock.minute = 13 * 60));
+  assert.equal(noon.ask('dealTale', 'zhou').ready, true);
+  const { g, at } = beside(noon, 'zhou');
+  const row = g.ask('interaction.options', 'zhou', at).find(r => r.command === 'tale.hear');
+  assert.ok(row && !row.reason, '买卖里多一行听古');
+  const mood = g.ask('body').mood;
+  must(g, 'tale.hear', { to: 'zhou', at });
+  assert.ok(g.ask('body').mood > mood);
+  assert.equal(refused(g, 'tale.hear', { to: 'zhou', at }), '这件事已经有过了');
+  assert.ok(!g.ask('interaction.options', 'zhou', at).some(r => r.command === 'tale.hear'));
+  // 只换了一回的不算
+  const once = tweak(noon, w => (w.dealTales.n = { zhou: 1 }));
+  assert.deepEqual(once.ask('dealTale', 'zhou'), { ready: false, why: '' });
+});
+
+test('云姑：拿艾草松果换满三回，春夏晴天留一撮茶芽；秋冬凑够了等开春', () => {
+  const spring = tweak(newGame(), w => {
+    w.dealTales.n = { yun: 3 };
+    w.weather.today = 'sunny';
+  });
+  assert.equal(spring.ask('dealTale', 'yun').ready, true);
+  const autumn = tweak(spring, w => (w.clock.day += 28));
+  assert.match(autumn.ask('dealTale', 'yun').why, /春夏晴天/);
+});

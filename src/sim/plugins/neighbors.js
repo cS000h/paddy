@@ -71,11 +71,22 @@ export const neighbors = {
     'compute',
     'residents',
     'reactions',
+    'dealTales',
   ],
   writes: ['deals'],
   install(ctx) {
-    const { schema, commands, people, pack, store, purse, compute, residents, reactions } =
-      ctx.services;
+    const {
+      schema,
+      commands,
+      people,
+      pack,
+      store,
+      purse,
+      compute,
+      residents,
+      reactions,
+      dealTales,
+    } = ctx.services;
     schema.slice('deals', {
       initial: env => ({ day: 1, seed: env.seed >>> 0, n: {} }),
       validate: d =>
@@ -123,12 +134,14 @@ export const neighbors = {
       const said = NEIGHBORS[to].lines.sold;
       purse.move(w, house, -coins, '买了' + name);
       store.earn(w, coins, '卖给乡邻' + name);
+      // 做出了交情的小事接在这回买卖后头说（content/deal-tales.js）
+      const tale = dealTales.after(w, to, input.item, 'sell');
       fact('neighbor.sold', {
         to,
         house,
         item: input.item,
         coins,
-        line: say(fill(said[(n + w.clock.day) % said.length], { item: name })),
+        line: say(fill(said[(n + w.clock.day) % said.length], { item: name })) + tale,
       });
     });
 
@@ -140,13 +153,14 @@ export const neighbors = {
       const { item, n } = deal;
       const said = NEIGHBORS[to].lines.swapped;
       pack.receive(w, people.who(w), item, n, '和乡邻换的');
+      const tale = dealTales.after(w, to, input.item, 'swap');
       fact('neighbor.swapped', {
         to,
         house,
         item: input.item,
         give: item,
         n,
-        line: say(said[(count + w.clock.day) % said.length]),
+        line: say(said[(count + w.clock.day) % said.length]) + tale,
       });
     });
 

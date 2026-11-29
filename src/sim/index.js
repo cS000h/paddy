@@ -40,6 +40,7 @@ import { residents } from './plugins/residents.js';
 import { teahouse } from './plugins/teahouse.js';
 import { market } from './plugins/market.js';
 import { neighbors } from './plugins/neighbors.js';
+import { dealTales } from './plugins/deal-tales.js';
 import { fairGames } from './plugins/fair-games.js';
 import { decor } from './plugins/decor.js';
 import { nap } from './plugins/nap.js';
@@ -117,6 +118,7 @@ export const PLUGINS = Object.freeze([
   fairMatch,
   passers,
   purse,
+  dealTales,
   neighbors,
   fairGames,
   decor,
