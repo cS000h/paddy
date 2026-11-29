@@ -102,7 +102,8 @@ export const NEIGHBORS = Object.freeze({
   },
   yun: {
     wants: ['mugwort', 'pinecone', 'mushroom', 'peachGum', 'malan', 'cicadaShell'],
-    gives: ['tea', 'herb', 'chestnut', 'shoot'],
+    // 鹅卵石：秋冬她要的松果只值两文，别的都换不出（A-12），拿后山溪边捡的石子回你
+    gives: ['tea', 'herb', 'chestnut', 'shoot', 'pebble'],
     pairs: {
       mugwort: 'tea',
       peachGum: 'tea',

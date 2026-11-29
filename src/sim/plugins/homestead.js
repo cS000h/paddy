@@ -74,7 +74,7 @@ export const homestead = {
         Object.fromEntries(
           Object.keys(w.households).map(id => [
             id,
-            { coop: false, hens: 0, fed: 0, eggs: 0, heap: 0, aired: 0 },
+            { coop: false, hens: 0, fed: 0, slop: 0, eggs: 0, heap: 0, aired: 0 },
           ]),
         ),
       validate: (all, w) =>
@@ -85,6 +85,7 @@ export const homestead = {
               is.int(h.hens, 0, 4) &&
               (h.coop || h.hens === 0) &&
               is.int(h.fed) &&
+              is.int(h.slop, 0) &&
               is.int(h.eggs, 0, 12) &&
               is.int(h.heap, 0) &&
               is.int(h.aired, 0),
@@ -94,10 +95,12 @@ export const homestead = {
     const home = w => w.homesteads[store.id(w)];
     const totalGreens = (w, id) => GREENS.reduce((n, k) => n + pack.reach(w, id, k), 0);
     const built = (w, id) => compute.run('yard.built', { w, id }, { value: true }).value;
-    /** 喂鸡拿什么：先拿剩饭，再拿米、豆子；都没有给 null。 */
+    /** 昨天喂过米豆的鸡多半下蛋；只喂了剩饭跟没喂一样（A-12：不然故意放馊菜就成了省米换蛋的路子）。 */
+    const layChance = (h, day) => (h.fed === day && h.slop !== day ? 0.8 : SCRAPS.lay);
+    /** 喂鸡拿什么：先拿米、豆子，都没有才拿剩饭；什么都没有给 null。 */
     const feedOf = (w, id, at = null) => {
-      if (pack.reach(w, id, SCRAPS.item, at) > 0) return SCRAPS.item;
-      if (pack.reach(w, id, 'rice', at) + pack.reach(w, id, 'bean', at) < 1) return null;
+      if (pack.reach(w, id, 'rice', at) + pack.reach(w, id, 'bean', at) < 1)
+        return pack.reach(w, id, SCRAPS.item, at) > 0 ? SCRAPS.item : null;
       if (pack.has(w, id, 'rice')) return 'rice';
       return pack.reach(w, id, 'bean', at) > 0 ? 'bean' : 'rice';
     };
@@ -190,8 +193,10 @@ export const homestead = {
         h.hens++;
       }
       if (a.id === 'feedHens') {
-        pack.use(w, id, feedOf(w, id), 1, '喂鸡');
+        const feed = feedOf(w, id);
+        pack.use(w, id, feed, 1, '喂鸡');
         h.fed = w.clock.day;
+        if (feed === SCRAPS.item) h.slop = w.clock.day;
       }
       let eggs = 0;
       let fineEgg = '';
@@ -249,7 +254,7 @@ export const homestead = {
         for (const [id, h] of Object.entries(s.world.homesteads)) {
           let n = 0;
           for (let i = 0; i < h.hens; i++)
-            if (core.random(s.world) < (h.fed === s.world.clock.day - 1 ? 0.8 : 0.3)) n++;
+            if (core.random(s.world) < layChance(h, s.world.clock.day - 1)) n++;
           h.eggs = Math.min(12, h.eggs + n);
           if (n) emit('hens.laid', { household: id, n });
         }

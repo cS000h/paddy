@@ -72,6 +72,21 @@ test('有托盘一次端三样，进屋一起放上桌；没托盘一次一样',
   assert.equal(refused(plain, 'dish.carry', { id: b, at: STOVE }), TABLE_LINES.hands);
 });
 
+test('碗盘套先占四只名额：家里已有五只就托不了', () => {
+  const g = tweak(wares(newGame(), { bowl: 2 }), w => {
+    w.households.home.coins += 200;
+    w.clock.day = 2;
+  });
+  const aman = g.ask('residents').find(v => v.id === 'aman');
+  const moved = tweak(g, w =>
+    Object.assign(w.people.hero, { map: aman.map, x: aman.x, y: aman.y }),
+  );
+  assert.equal(
+    refused(moved, 'town.ask', { item: 'ware.celadon', at: { x: aman.x, y: aman.y } }),
+    TABLE_LINES.noRoom,
+  );
+});
+
 test('阿满捎粉青釉碗盘套：添两碗两盘，只捎一回', () => {
   const g = tweak(newGame(), w => {
     w.households.home.coins += 200;
@@ -89,22 +104,31 @@ test('阿满捎粉青釉碗盘套：添两碗两盘，只捎一回', () => {
   const before = moved.ask('table').ware.own;
   for (let i = 0; i < 3; i++) must(moved, 'sleep');
   const after = moved.ask('table').ware;
-  assert.equal(after.set, true);
+  assert.equal(after.set, 2);
   assert.deepEqual(after.own, { bowl: before.bowl + 2, plate: before.plate + 2 });
   assert.ok(moved.ask('town').offer.find(o => o.id === 'ware.celadon').had);
 });
 
-test('剩饭喂鸡：菜馊了倒掉，家里养着鸡就留一份剩饭（最多攒两份），喂鸡先用它', () => {
+test('剩饭喂鸡：菜馊了倒掉，家里养着鸡就留一份剩饭（最多攒两份）；有米豆先喂米豆，没粮才喂剩饭', () => {
   const g0 = tweak(newGame(), w => Object.assign(w.homesteads.home, { coop: true, hens: 2 }));
   const g = stocked(g0, { egg: 4 });
   must(g, 'cook', { items: ['egg'], method: 'fry', at: STOVE });
   for (let i = 0; i < 2; i++) must(g, 'sleep');
-  const scraps = () => g.ask('home').items.find(i => i.id === SCRAPS.item)?.n || 0;
-  assert.equal(scraps(), 1, '灶上的菜馊了，留下一份剩饭');
-  const rice = g.ask('home').items.find(i => i.id === 'rice')?.n || 0;
+  const scraps = game => game.ask('home').items.find(i => i.id === SCRAPS.item)?.n || 0;
+  assert.equal(scraps(g), 1, '灶上的菜馊了，留下一份剩饭');
+  // 家里有米：先喂米，剩饭留着
   must(g, 'homestead', { id: 'feedHens', at: near('yard', 'coop') });
-  assert.equal(scraps(), 0, '先喂剩饭');
-  assert.equal(g.ask('home').items.find(i => i.id === 'rice')?.n || 0, rice, '米没动');
+  assert.equal(scraps(g), 1);
+  assert.match(refused(g, 'homestead', { id: 'feedHens', at: near('yard', 'coop') }), /喂过/);
+  // 没粮了：喂剩饭，一天还是只喂一回
+  const hungry = tweak(g, w => {
+    w.clock.day += 1;
+    for (const box of [w.households.home.items, w.packs.hero.items])
+      for (const k of ['rice', 'bean']) delete box[k];
+  });
+  must(hungry, 'homestead', { id: 'feedHens', at: near('yard', 'coop') });
+  assert.equal(scraps(hungry), 0);
+  assert.equal(hungry.save().state.world.homesteads.home.slop, hungry.ask('clock').day);
   // 攒满两份，再馊的就倒掉
   const full = stocked(
     tweak(g, w => (w.households.home.items.scraps = SCRAPS.most)),
@@ -112,10 +136,10 @@ test('剩饭喂鸡：菜馊了倒掉，家里养着鸡就留一份剩饭（最�
   );
   must(full, 'cook', { items: ['egg'], method: 'fry', at: STOVE });
   for (let i = 0; i < 2; i++) must(full, 'sleep');
-  assert.equal(full.ask('home').items.find(i => i.id === SCRAPS.item).n, SCRAPS.most);
+  assert.equal(scraps(full), SCRAPS.most);
   // 没养鸡的人家，馊菜直接倒掉
   const none = stocked(newGame(), { egg: 2 });
   must(none, 'cook', { items: ['egg'], method: 'fry', at: STOVE });
   for (let i = 0; i < 2; i++) must(none, 'sleep');
-  assert.ok(!none.ask('home').items.some(i => i.id === SCRAPS.item));
+  assert.equal(scraps(none), 0);
 });

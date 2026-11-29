@@ -524,6 +524,7 @@
           "coop": false,
           "hens": 0,
           "fed": 0,
+          "slop": 0,
           "eggs": 0,
           "heap": 0,
           "aired": 0
@@ -862,7 +863,7 @@
             "plate": 0
           },
           "tray": false,
-          "set": false
+          "set": 0
         }
       },
       "kitchens": {
@@ -1183,8 +1184,7 @@
         "echo": []
       },
       "dealTales": {
-        "last": 0,
-        "run": 0,
+        "days": [],
         "n": {},
         "told": []
       },

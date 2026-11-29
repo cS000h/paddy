@@ -163,9 +163,11 @@ export const town = {
       atAman(w, input.at);
       if (w.town.errands.length >= R.perTrip) refuse(W.full);
       if (owns(w, input.item) || w.town.errands.some(e => e.item === input.item)) refuse(W.had);
+      if (ERRANDS[input.item].ware && table.setRoom(w)) refuse(table.setRoom(w));
       const coins = styleOf(input.item).price + ERRANDS[input.item].fee;
       store.pay(w, coins, '托阿满捎' + styleOf(input.item).name);
       w.town.errands.push({ item: input.item, day: w.clock.day });
+      if (ERRANDS[input.item].ware) table.orderSet(w);
       const lines = W.ask;
       const line = lines[coins >= 120 ? 1 : w.town.errands.length > 1 ? 2 : 0];
       fact('town.asked', { item: input.item, coins, line: '“' + line + '”' });

@@ -22,20 +22,26 @@ function beside(game, who) {
 
 const has = (g, item) => carried(g, item) + stored(g, item);
 
-test('桂嫂：连着三天跟她做买卖，第三天她送一碗腌菜、心情涨；断一天重来，一局只送一回', () => {
-  /** 摆好「前两天连着做过」（gap 是上回做买卖到今天隔几天），身上带着她今天要的东西，站到她跟前。 */
-  function setUp(gap) {
-    const g0 = tweak(newGame(), w => {
-      w.clock.day += 3;
-      w.dealTales = { last: w.clock.day - gap, run: 2, n: {}, told: [] };
-    });
-    const want = g0.ask('neighbor.wants', 'gui').items[0];
-    const item = want === 'fish' ? 'fish.crucian' : want;
-    assert.equal(kindOf(item), want);
+test('桂嫂：七天里有三天卖给或换给她菜和盐，第三天送一碗腌菜、心情涨；隔太久不算，一局只送一回', () => {
+  /** 摆好「之前哪几天做过」（days 是离今天几天前），身上带着她今天要的、算数的东西，站到她跟前。 */
+  function setUp(ago) {
+    let g0 = null;
+    let item = null;
+    // 她今天要的东西里得有菜或盐（只问香草、辣椒的日子不算），挑一个这样的日子
+    for (let d = 10; d < 40 && !item; d++) {
+      g0 = tweak(newGame(), w => {
+        w.clock.day = d;
+        w.dealTales = { days: ago.map(n => d - n), n: {}, told: [] };
+      });
+      item = g0
+        .ask('neighbor.wants', 'gui')
+        .items.find(k => ['salt', 'cabbage', 'radish', 'longbean'].includes(k));
+    }
+    assert.ok(item, '找得到她要菜或盐的日子');
     const stocked = tweak(g0, w => (w.packs.hero.items[item] = 3));
     return { ...beside(stocked, 'gui'), item };
   }
-  const { g, at, item } = setUp(1);
+  const { g, at, item } = setUp([6, 3]);
   const pickles = has(g, 'pickle');
   const mood = g.ask('body').mood;
   const out = g.dispatch('neighbor.sell', { to: 'gui', item, at });
@@ -47,12 +53,16 @@ test('桂嫂：连着三天跟她做买卖，第三天她送一碗腌菜、心�
   must(g, 'neighbor.sell', { to: 'gui', item, at });
   assert.equal(has(g, 'pickle'), again, '一局只送一回');
 
-  // 断了一天：从一天重新数，不送
-  const b = setUp(2);
+  // 头一回是八天前：七天里只有两天，不送
+  const b = setUp([7, 3]);
   const before = has(b.g, 'pickle');
   must(b.g, 'neighbor.sell', { to: 'gui', item: b.item, at: b.at });
   assert.equal(has(b.g, 'pickle'), before);
-  assert.equal(b.g.save().state.world.dealTales.run, 1);
+  // 同一天卖了又换，只算一天
+  const c = setUp([3]);
+  must(c.g, 'neighbor.sell', { to: 'gui', item: c.item, at: c.at });
+  c.g.dispatch('neighbor.swap', { to: 'gui', item: c.item, at: c.at });
+  assert.equal(c.g.save().state.world.dealTales.days.length, 2);
 });
 
 test('老周：拿竹篾柳条换满两回才算，赶上晴天午后去听古；没赶上灰着说等什么时候，听过就没了', () => {
@@ -78,6 +88,11 @@ test('老周：拿竹篾柳条换满两回才算，赶上晴天午后去听古�
   // 只换了一回的不算
   const once = tweak(noon, w => (w.dealTales.n = { zhou: 1 }));
   assert.deepEqual(once.ask('dealTale', 'zhou'), { ready: false, why: '' });
+});
+
+test('云姑：秋冬拿普通松果也换得出东西（鹅卵石）', () => {
+  const g = tweak(newGame(), w => (w.clock.day += 28));
+  assert.deepEqual(g.ask('neighbor.swapFor', 'yun', 'pinecone'), { item: 'pebble', n: 1 });
 });
 
 test('云姑：拿艾草松果换满三回，春夏晴天留一撮茶芽；秋冬凑够了等开春', () => {

@@ -49,13 +49,13 @@ export const table = {
           Object.values(all).every(l => is.arr(l, TABLE.seats) && l.every(validDish))) ||
         'tables',
     });
-    // own 有几只、dirty 脏着搁在桌上的、stack 脏着抱在手上的；tray 有没有托盘、set 县城碗盘套捎过没有
+    // own 有几只、dirty 脏着搁在桌上的、stack 脏着抱在手上的；tray 有没有托盘、set 县城碗盘套（0 没托过、1 托了还没到、2 到了）
     schema.slice('wares', {
       initial: (env, w) =>
         Object.fromEntries(
           Object.keys(w.households).map(id => [
             id,
-            { own: { ...WARE.start }, dirty: none(), stack: none(), tray: false, set: false },
+            { own: { ...WARE.start }, dirty: none(), stack: none(), tray: false, set: 0 },
           ]),
         ),
       validate: (all, w) =>
@@ -66,7 +66,7 @@ export const table = {
               validWare(r.dirty) &&
               validWare(r.stack) &&
               typeof r.tray === 'boolean' &&
-              typeof r.set === 'boolean',
+              is.int(r.set, 0, 2),
           )) ||
         'wares',
     });
@@ -80,6 +80,8 @@ export const table = {
       ).length;
       return Math.max(0, r.own[kind] - r.dirty[kind] - r.stack[kind] - busy);
     };
+    /** 碗盘一共占了几只名额：有的（干净、盛着、脏着、抱着都算）加上托了还没到的碗盘套。 */
+    const counted = w => sum(rack(w).own) + (rack(w).set === 1 ? sum(WARE_SHOP.set) : 0);
     const holding = (w, id) => w.hands[id].length > 0 || sum(rack(w).stack) > 0;
     /** 手上一次能端几样：有托盘多端几样。 */
     const most = w => (rack(w).tray ? TABLE.tray : TABLE.hands);
@@ -192,8 +194,7 @@ export const table = {
       if (!shops.near(w, WARE_SHOP.shop)) refuse('走到货郎摊跟前再挑');
       const r = rack(w);
       if (kind === 'tray' && r.tray) refuse(TABLE_LINES.hadTray);
-      if (kind !== 'tray' && sum(r.own) >= WARE_SHOP.most + (r.set ? sum(WARE_SHOP.set) : 0))
-        refuse(TABLE_LINES.enough);
+      if (kind !== 'tray' && counted(w) >= WARE_SHOP.most) refuse(TABLE_LINES.enough);
       const coins = WARE_SHOP.prices[kind];
       store.pay(w, coins, '买' + WARE_SHOP.names[kind]);
       if (kind === 'tray') r.tray = true;
@@ -242,7 +243,7 @@ export const table = {
     queries.define('ware.shop', (w, at = null) => {
       const r = rack(w);
       const here = shops.near(w, WARE_SHOP.shop, at);
-      const full = sum(r.own) >= WARE_SHOP.most + (r.set ? sum(WARE_SHOP.set) : 0);
+      const full = counted(w) >= WARE_SHOP.most;
       return Object.entries(WARE_SHOP.prices).map(([kind, coins]) => ({
         kind,
         name: WARE_SHOP.names[kind],
@@ -270,11 +271,16 @@ export const table = {
         clear,
         at: atTable,
         clean,
-        hasSet: w => rack(w).set,
+        hasSet: w => rack(w).set > 0,
+        /** 托阿满捎碗盘套：先占下四只名额；占不下给拒绝的话，占得下给 ''。 */
+        setRoom: w => (counted(w) + sum(WARE_SHOP.set) > WARE_SHOP.most ? TABLE_LINES.noRoom : ''),
+        orderSet: ctx.own(w => {
+          if (rack(w).set === 0) rack(w).set = 1;
+        }),
         addSet: ctx.own(w => {
           const r = rack(w);
-          if (r.set) return;
-          r.set = true;
+          if (r.set === 2) return;
+          r.set = 2;
           for (const k of KINDS) r.own[k] += WARE_SHOP.set[k];
         }),
       }),

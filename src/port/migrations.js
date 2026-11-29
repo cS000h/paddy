@@ -20,10 +20,16 @@ const v40Moved = (map, x, y) =>
 
 export const MIGRATIONS = {
   48(state) {
-    // 饭桌添家什（sim/plugins/table.js）：旧档都没有托盘，也没托阿满捎过县城碗盘套。
+    // 饭桌添家什（sim/plugins/table.js）：旧档都没有托盘，也没托阿满捎过县城碗盘套；鸡没喂过剩饭。
     const w = state.world;
     w.meta.version = 49;
-    for (const r of Object.values(w.wares)) Object.assign(r, { tray: false, set: false });
+    for (const r of Object.values(w.wares)) Object.assign(r, { tray: false, set: 0 });
+    for (const h of Object.values(w.homesteads)) h.slop = 0;
+    // 桂嫂那件小事改成「七天里三天」：只记得上回那天，就从那天算起
+    const t = w.dealTales;
+    t.days = t.last > 0 ? [t.last] : [];
+    delete t.last;
+    delete t.run;
     return state;
   },
   47(state) {

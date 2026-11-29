@@ -1,13 +1,14 @@
-// 买卖引出的三件小事（话和条件在 content/deal-tales.js）：跟桂嫂连着三天做买卖、拿竹篾柳条跟老周换满两回、
+// 买卖引出的三件小事（话和条件在 content/deal-tales.js）：七天里有三天卖给或换给桂嫂菜和盐、拿竹篾柳条跟老周换满两回、
 // 拿艾草松果跟云姑换满三回，人家就送点东西、讲段古，一局一回。
 // 凑够了当场赶上天气时辰的，接在那回买卖的话后面说；没赶上的，等赶上了再去找他，买卖里多一行「听古」。
-// 存档记桂嫂上回做买卖那天和连了几天、老周云姑各换了几回、哪几件已经有过。
+// 存档记桂嫂最近三个做过买卖的日子、老周云姑各换了几回、哪几件已经有过。
 //   服务 dealTales.after(w, to, item, how) → 买卖之后接着说的话（没有给 ''）；how 是 'sell' 或 'swap'
 //   tale.hear {to, at} → tale.heard {to, item, n, line}
 //   查询 dealTale(to) → {ready, why}：能不能现在去听，不能的为什么（还没凑够的给 ready false、why ''）
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { dateOf } from '../../content/calendar.js';
+import { kindOf } from '../../content/pantry.js';
 import { DEAL_TALES as T, TALE_IDS } from '../../content/deal-tales.js';
 import { registerResidentOptions } from '../resident-options.js';
 import { near } from './people.js';
@@ -32,10 +33,11 @@ export const dealTales = {
   install(ctx) {
     const { schema, commands, queries, people, pack, body, weather, residents } = ctx.services;
     schema.slice('dealTales', {
-      initial: () => ({ last: 0, run: 0, n: {}, told: [] }),
+      initial: () => ({ days: [], n: {}, told: [] }),
       validate: t =>
-        (is.int(t.last, 0) &&
-          is.int(t.run, 0, 99) &&
+        (is.arr(t.days, 3) &&
+          t.days.every(d => is.int(d, 1)) &&
+          new Set(t.days).size === t.days.length &&
           is.obj(t.n) &&
           Object.entries(t.n).every(([k, n]) => TALE_IDS.includes(k) && is.int(n, 1, 999)) &&
           is.arr(t.told, TALE_IDS.length) &&
@@ -48,7 +50,10 @@ export const dealTales = {
     /** 凑够了没有。 */
     function enough(w, to) {
       const need = T[to].need;
-      if (need.streak) return w.dealTales.run >= need.streak;
+      if (need.days) {
+        const [n, span] = need.days;
+        return w.dealTales.days.filter(d => d > w.clock.day - span).length >= n;
+      }
       return (w.dealTales.n[to] || 0) >= need.count;
     }
     /** 赶没赶上时候：赶上了给 ''，没赶上给他那句等的话。 */
@@ -77,13 +82,12 @@ export const dealTales = {
       const t = T[to];
       if (!t || told(w, to)) return;
       const D = w.dealTales;
-      if (t.need.streak) {
-        if (D.last === w.clock.day) return;
-        D.run = D.last === w.clock.day - 1 ? Math.min(99, D.run + 1) : 1;
-        D.last = w.clock.day;
+      if (!t.items.includes(kindOf(item)) || (t.by === 'swap' && how !== 'swap')) return;
+      if (t.need.days) {
+        // 只记最近三个不同的日子，够算「七天里三天」
+        if (!D.days.includes(w.clock.day)) D.days = [...D.days, w.clock.day].slice(-3);
         return;
       }
-      if (t.by === 'swap' && (how !== 'swap' || !t.items.includes(item))) return;
       D.n[to] = Math.min(999, (D.n[to] || 0) + 1);
     }
 

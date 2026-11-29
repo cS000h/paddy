@@ -30,7 +30,7 @@ export const WARE = Object.freeze({
 
 // 添家什（G-36 第一节）：货郎摊（老陈）摆出来时能加买碗盘、买一个原木长托盘；粉青釉碗盘套托阿满从县城捎
 // （content/town.js 的 ERRANDS）。价钱是占位，等 Astra A-12 第二节。
-//   shop   哪个摊子卖；prices 各几文；most 自己买的碗盘连开局的一共最多几只（碗盘套另算，只捎一回）
+//   shop   哪个摊子卖；prices 各几文；most 碗盘连开局的、捎来的一共最多几只（A-12：托捎碗盘套时先占下名额）
 //   set    碗盘套添几只
 export const WARE_SHOP = Object.freeze({
   shop: 'stall.peddler',
@@ -40,9 +40,10 @@ export const WARE_SHOP = Object.freeze({
   set: Object.freeze({ bowl: 2, plate: 2 }),
 });
 
-// 剩饭喂鸡（G-36 第四节）：馊掉倒了的菜，家里养着鸡就留下一份剩饭，喂鸡顶一把米豆。
-// 家里最多攒 most 份，多的倒掉（不然做菜放馊成了省米的路子）。
-export const SCRAPS = Object.freeze({ item: 'scraps', most: 2 });
+// 剩饭喂鸡（G-36 第四节）：馊掉倒了的菜，家里养着鸡就留下一份剩饭，拿来喂鸡（一天还是只喂一回）。
+// 家里最多攒 most 份。只喂剩饭的鸡第二天下蛋几率 lay，和没喂一样（Astra A-12：照米豆的八成算，
+// 故意放馊便宜菜每天能多赚十来文蛋钱）；鸡吃上一口是个意思，省下的是米。
+export const SCRAPS = Object.freeze({ item: 'scraps', most: 2, lay: 0.3 });
 export const wareOf = dish => (handheld(dish) ? null : dish.method === 'stew' ? 'bowl' : 'plate');
 // 剩菜照出锅那天算：D 日做，D+1 是隔夜的，D+2 清早馊掉（灶上、手上、桌上一个算法）
 export const STALE = Object.freeze({ overnight: 1, spoiled: 2 });
@@ -81,6 +82,7 @@ export const TABLE_LINES = Object.freeze({
   },
   hadTray: '家里已经有托盘了。',
   enough: '碗架上搁不下了，够用就好。',
+  noRoom: '碗架上快满了，再捎四只碗盘搁不下。',
   full: '桌上摆满了，先吃了这一桌再端。',
   empty: '桌上还空着，先去院里灶台端一样来。',
   nothing: '手上没端着菜。',
