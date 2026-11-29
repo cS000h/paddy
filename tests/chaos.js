@@ -246,6 +246,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     const fresh = out.ok && game.ask('kitchen', at).dishes.at(-1);
     if (fresh && chance(0.7)) {
       const loose = handheld(fresh);
+      // 大铁锅拨了几份的：连锅端到桌上（不抽随机数）
+      if (fresh.pot && !loose && send('pot.carry', { pot: fresh.pot, at }).ok) return out;
       if (loose && game.ask('pack', at).room < 1) send('dish.eat', { id: fresh.id, at });
       else if (send(loose ? 'dish.pack' : 'dish.carry', { id: fresh.id, at }).ok)
         // 一回都还没放回过灶台就先放回一回（不抽随机数）

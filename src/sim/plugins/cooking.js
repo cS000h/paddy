@@ -3,12 +3,13 @@
 //       log 是亲自掌火时按的记录（炒：下料、翻锅、出锅；炖：添柴、起锅；烤：翻面、出锅），没有就是稳稳做。
 //   查询 cook.preview(input) 给面板看这锅饭和这一锅的节拍；cook.fire(input, log, t) 是此刻锅里什么样子。
 //   dish.carry {id, at}  灶台上的端到手上（热菜都这么端）；dish.pack 只装得下能随手吃的（烤栗子、姜茶……）
-//   dish.store {id, at}  手上的、行囊里的放回灶台
+//   pot.carry {pot, at}  灶上一锅剩的几份连锅端起（手上只占一个位置）→ pot.carried {who, pot, n, line}
+//   dish.store {id, at}  手上的、行囊里的放回灶台；连锅端着的整锅放回
 //   dish.eat {id, at}    随手吃一份：能随手吃的、旧档行囊里本来就有的热饭；别的热菜得端上桌
 //   table.eat {at}       坐在窗下饭桌边，把桌上摆的几样一起吃了，算一顿 → meal.eaten {…, courses}
 import { ITEMS } from '../../content/items.js';
-import { ENCOUNTER_WORDS as words } from '../../content/encounters.js';
 import { registerResidentOptions } from '../resident-options.js';
+import { guiRecipes } from '../gui-recipes.js';
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
@@ -20,7 +21,15 @@ import { fill } from '../../content/text.js';
 import { previewMeal } from '../cuisine.js';
 import { validDish } from '../dish.js';
 import { near } from './people.js';
-import { handheld, mealLine, TABLE_LINES, STALE } from '../../content/table.js';
+import {
+  handheld,
+  mealLine,
+  TABLE,
+  TABLE_LINES,
+  STALE,
+  potOf,
+  wareOf,
+} from '../../content/table.js';
 import { BOOK_RECIPES } from '../../content/books.js';
 
 // 出锅的一段话（沿用 0.12）：凉拌是摆上桌，其余先说火候再说出锅；头一回做、用了时令菜各添一句。
@@ -37,27 +46,6 @@ function cookedLine(dish, first) {
     (first ? COOK_TEXT.first : '') +
     (dish.seasonal ? COOK_TEXT.seasonal : '')
   );
-}
-
-function gui({ ask, at }) {
-  const bag = ask('goods', at).filter(i => i.carried > 0);
-  const recipes = ask('kitchen', at).recipes.filter(
-    r =>
-      r.method === 'stew' && r.items.length <= 3 && r.items.some(id => bag.some(i => i.id === id)),
-  );
-  return recipes.slice(0, 4).map(r => {
-    const missing = [...r.items, ...r.spices].filter(id => !bag.some(i => i.id === id));
-    return {
-      key: 'recipe.' + r.name,
-      group: '请教炖菜',
-      label: r.name,
-      line: words.recipe(
-        r.name,
-        [...r.items, ...r.spices].map(id => ITEMS[id].name),
-        missing.map(id => ITEMS[id].name),
-      ),
-    };
-  });
 }
 
 export const cooking = {
@@ -78,7 +66,7 @@ export const cooking = {
   ],
   writes: ['kitchens'],
   install(ctx) {
-    registerResidentOptions(ctx, 'gui', gui);
+    registerResidentOptions(ctx, 'gui', guiRecipes);
     const {
       schema,
       commands,
@@ -107,7 +95,8 @@ export const cooking = {
               is.int(k.fires) &&
               is.arr(k.recent, TIRED.window) &&
               k.recent.every(n => is.str(n, 40)) &&
-              is.arr(k.dishes, 40) &&
+              // 灶台满四十份就不让再放；端着的锅放回来可以挤一挤（A-12：锅总能放回灶上）
+              is.arr(k.dishes, 40 + TABLE.tray * 4) &&
               k.dishes.every(validDish) &&
               is.obj(k.known) &&
               Object.values(k.known).every(
@@ -127,7 +116,8 @@ export const cooking = {
     // 先看手上端着的，再看行囊，再看家里灶台和饭桌上的
     const take = ctx.own((w, id, dishId, gate = false) => {
       const held = table.drop(w, id, dishId);
-      if (held) return held;
+      // 从连锅里盛出一份送人、端给过客：这一份离了锅
+      if (held) return held.whole ? (({ whole, ...d }) => d)(held) : held;
       if (pack.dishes(w, id).some(d => d.id === dishId)) return pack.takeDish(w, id, dishId);
       if (!gate && !people.atHome(w, id)) refuse('饭还在家里，先去灶台端上');
       const list = home(w).dishes,
@@ -249,11 +239,33 @@ export const cooking = {
       table.hold(w, id, fromStove(w, input.id, '灶台上没有这份饭'));
       fact('dish.carried', { who: id, id: input.id });
     });
+    commands.register('pot.carry', ({ draft, input, fact }) => {
+      const w = draft.world;
+      atStove(w, input);
+      const id = people.who(w);
+      const dishes = home(w).dishes.filter(d => potOf(d) === input.pot && !handheld(d));
+      if (!dishes.length) refuse('灶上没有这一锅');
+      table.holdPot(w, id, dishes);
+      home(w).dishes = home(w).dishes.filter(d => !dishes.includes(d));
+      fact('pot.carried', {
+        who: id,
+        pot: input.pot,
+        n: dishes.length,
+        line: TABLE_LINES.potCarried,
+      });
+    });
     commands.register('dish.store', ({ draft, input, fact }) => {
       const w = draft.world;
       atStove(w, input);
       const id = people.who(w);
-      if (home(w).dishes.length >= 40) refuse('灶台摆满了');
+      const whole = table.hands(w, id).some(d => d.id === input.id && d.whole);
+      if (!whole && home(w).dishes.length >= 40) refuse('灶台摆满了');
+      const pot = table.hands(w, id).find(d => d.id === input.id && d.whole);
+      if (pot) {
+        // 连锅端着的整锅放回灶上：灶台挤满了也放得回（锅本来就在灶上占着地方）
+        home(w).dishes.push(...table.dropPot(w, id, potOf(pot)));
+        return void fact('dish.stored', { who: id, id: input.id });
+      }
       const held = table.drop(w, id, input.id);
       home(w).dishes.push(held || pack.takeDish(w, id, input.id));
       fact('dish.stored', { who: id, id: input.id });
@@ -291,6 +303,11 @@ export const cooking = {
       people.place(w, input.at);
       if (!table.at(w)) refuse('坐到屋里窗下饭桌边再吃');
       if (!table.dishes(w).length) refuse(TABLE_LINES.empty);
+      // 连锅摆着的坐下才盛：碗架上得有够数的干净碗盘
+      for (const kind of ['bowl', 'plate']) {
+        const need = table.dishes(w).filter(d => d.whole && wareOf(d) === kind).length;
+        if (need > table.clean(w, kind)) refuse(TABLE_LINES.potWare[kind]);
+      }
       const id = people.who(w),
         k = home(w),
         dishes = table.clear(w);

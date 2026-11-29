@@ -4,7 +4,7 @@ import { METHODS, CUTS, POTS } from '../content/recipes.js';
 import { ITEMS } from '../content/items.js';
 import { button, actions, close, title, para, itemRow, esc, paged } from './html.js';
 import { stovePicture, servedImg } from './stove-picture.js';
-import { handheld, wareOf, WARE, TABLE_LINES } from '../content/table.js';
+import { handheld, wareOf, potOf, WARE, TABLE_LINES } from '../content/table.js';
 
 /**
  * 做好的饭菜，一份一行。where：stove 灶上（热菜端起、能随手吃的吃或装进行囊）、hands 手上端着（放回灶台）、
@@ -12,14 +12,22 @@ import { handheld, wareOf, WARE, TABLE_LINES } from '../content/table.js';
  */
 export const dishRows = (dishes, where = 'stove', today = 0) =>
   dishes
-    .map(d => {
+    .map((d, i) => {
       const loose = handheld(d);
+      // 一锅还剩两份以上的，在头一份那行多一个「连锅端」
+      const pot = potOf(d);
+      const potMates = dishes.filter(x => potOf(x) === pot && !handheld(x)).length;
+      const first = dishes.findIndex(x => potOf(x) === pot) === i;
+      const whole =
+        where === 'stove' && !loose && potMates > 1 && first
+          ? button('potCarry', `连锅端（${potMates}份）`, { data: { pot } })
+          : '';
       const acts =
         where === 'stove'
           ? loose
             ? button('dishEat', '吃', { data: { id: d.id } }) +
               button('dishPack', '装进行囊', { data: { id: d.id } })
-            : button('dishCarry', '端起', { data: { id: d.id } })
+            : button('dishCarry', '端起', { data: { id: d.id } }) + whole
           : (where === 'pack' ? button('dishEat', '吃', { data: { id: d.id } }) : '') +
             button('dishStore', '放回灶台', { data: { id: d.id } });
       const at = { stove: '灶上', hands: '端着', pack: '行囊里' }[where];

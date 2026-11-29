@@ -3,7 +3,7 @@
 // 院里灶上还有没盛走的菜时，灶上画那口锅：大铁锅拨了几份的画铁锅，一人份的画小砂锅，盛完就收。
 // 只是画面：摆几样、吃不吃由规则说了算（sim/plugins/table.js、cooking.js）。每帧问一回，变了才重摆。
 import { wareArt } from '../art/index.js';
-import { wareOf } from '../content/table.js';
+import { wareOf, potOf } from '../content/table.js';
 import { gridToCanvas } from './textures.js';
 import { TILE } from './logic.js';
 
@@ -69,8 +69,13 @@ export function createTableDishes(scene) {
       if (!table) return;
       // 盛着菜的在前，吃完脏着搁在桌上的碗盘排在后面
       const t = game.ask('table');
+      // 连锅摆着的一锅只画一口锅
+      const pots = new Map();
+      for (const d of t.dishes.filter(x => x.whole))
+        pots.set(potOf(d), (pots.get(potOf(d)) || 0) + 1);
       const names = [
-        ...t.dishes.map(d => (wareOf(d) || 'plate') + '_table'),
+        ...t.dishes.filter(d => !d.whole).map(d => (wareOf(d) || 'plate') + '_table'),
+        ...[...pots.values()].map(n => (n > 1 ? 'wok' : 'claypot') + '_table'),
         ...Array(t.ware.dirty.bowl).fill('dirty_bowl'),
         ...Array(t.ware.dirty.plate).fill('dirty_plate'),
       ];
