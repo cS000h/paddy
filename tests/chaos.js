@@ -370,6 +370,15 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       if (!tray.have && tray.coins <= game.ask('home').coins)
         return send('ware.buy', { kind: 'tray', at });
     }
+    // 货郎摊的抽签、套圈：今天还能玩就玩（套圈力道乱给，有时出界让规则拒绝）
+    // （钱不够开不了的不去碰，不然每回走到摊前都卡在这儿）
+    const can = kind => {
+      const q = game.ask('fair.game', kind, at);
+      return !q.reason && (q.going || q.cost <= game.ask('home').coins);
+    };
+    if (id === 'peddler' && can('lot')) return send('fair.lot', { at });
+    if (id === 'peddler' && can('toss'))
+      return send('fair.toss', { power: chance(0.05) ? 120 : int(0, 100), at });
     if (id === 'peddler' && chance(0.2))
       return send('ware.buy', { kind: pick(['bowl', 'plate']), at });
     if (chance(0.3)) {
