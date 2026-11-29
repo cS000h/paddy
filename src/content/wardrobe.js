@@ -41,6 +41,13 @@ export function outfitLook(base, coat, hair) {
   return coat === 'plain' && hair === 'plain' ? base : [base, coat, hair, HAIR[hair][1]].join('/');
 }
 
+/** 外观再戴一顶帽子（门边挂钩上取的斗笠、草帽）：补齐前四段，帽子写在第五段。 */
+export function hatLook(look, hat) {
+  if (!hat) return look;
+  const [base, coat = 'plain', hair = 'plain', length = HAIR[hair][1]] = look.split('/');
+  return [base, coat, hair, length, hat].join('/');
+}
+
 /**
  * 一样衣装或发式怎么得到：
  *   start   开局就有；

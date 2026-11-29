@@ -258,3 +258,45 @@ test('窗光随时辰和天气投影，夜灯照近处，室外留白不受局�
   assert((sky.get(lamp.x, lamp.y) & 255) > (sky.get(0, 0) & 255) + 65);
   assert.equal(sky.get(0, 0), sky.get(10, 10));
 });
+
+test('A-40 补画：帽子戴在头上露出眼睛、高髻让给帽子；挂钩六样木钉对齐；碗锅、展陈、图标都画得出', () => {
+  const eyes = art.personFrame('hero', 'down', 'stand');
+  for (const hat of art.HAT_IDS) {
+    const on = art.personFrame('hero/plain/topknot/1/' + hat, 'down', 'stand');
+    assert.deepEqual(offPalette(on), []);
+    // 眼睛那一行（y=11）不被帽子压住
+    for (let x = 0; x < 16; x++) assert.equal(on.get(x, 11), eyes.get(x, 11), hat + ' 压住了眼睛');
+    // 额头往下照旧（帽子只占第 10 行以上），朝左是朝右的镜像
+    for (let y = 10; y < 32; y++)
+      for (let x = 0; x < 16; x++)
+        assert.equal(
+          on.get(x, y),
+          art.personFrame('hero/plain/topknot/1', 'down', 'stand').get(x, y),
+        );
+    const left = art.personFrame('hero/plain/plain/0/' + hat, 'left', 'stand');
+    const right = art.personFrame('hero/plain/plain/0/' + hat, 'right', 'stand');
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 16; x++) assert.equal(left.get(x, y), right.get(15 - x, y));
+    assert.deepEqual([art.hatIcon(hat).w, art.hatIcon(hat).h], [16, 16]);
+  }
+  const hooks = ['empty', 'coat', 'full', 'douli', 'straw', 'coatStraw'].map(
+    look => art.objectSprite('hook', 0, look).grid,
+  );
+  for (const g of hooks)
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < g.w; x++) assert.equal(g.get(x, y), hooks[0].get(x, y), '木钉那排动了');
+  for (const name of art.WARE_NAMES) {
+    const { grid } = art.wareArt(name);
+    assert.ok(grid.w <= 14 && grid.h <= 12, name + ' 超过 12×10（加描边）');
+    assert.deepEqual(offPalette(grid), []);
+  }
+  assert.deepEqual(art.DISPLAY_NAMES.sort(), [
+    'camphorWood',
+    'cicadaShell',
+    'oldCoin',
+    'pinecone',
+    'shard',
+  ]);
+  for (const name of art.DISPLAY_NAMES) assert.deepEqual(offPalette(art.displayArt(name).grid), []);
+  assert.deepEqual(offPalette(art.yardFixArt('stoneDeck')), []);
+});

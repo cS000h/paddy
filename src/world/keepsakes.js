@@ -1,6 +1,6 @@
 // 院里的成就摆件和稻穗纪念（G-31），屋里展陈位上摆的稀罕物：摆哪几件、在哪儿都问规则（查询 yard.keepsakes），这里只照着摆。
 // 挂在正屋上的压在房子前面（房子的脚下在门那一格），放在地上的按脚下和人、物件前后遮挡。
-import { keepsakeArt, itemIcon, Grid } from '../art/index.js';
+import { keepsakeArt, itemIcon, displayArt, Grid } from '../art/index.js';
 import { gridToCanvas } from './textures.js';
 import { TILE } from './logic.js';
 
@@ -65,9 +65,13 @@ export function createKeepsakes(scene) {
       }
     for (const k of shown) {
       if (sprites.has(k.id)) continue;
+      // A-40 画了摆出来的样子的用它（锚在脚下，影子垂在台面上）；别的照旧用裁过的物品图标
+      const own = displayArt(k.art);
       const key = 'shown:' + k.art;
-      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, gridToCanvas(trimmed(k.art)));
-      sprites.set(k.id, scene.add.image(k.x, k.y, key).setOrigin(0.5, 1).setDepth(k.depth));
+      if (!scene.textures.exists(key))
+        scene.textures.addCanvas(key, gridToCanvas(own ? own.grid : trimmed(k.art)));
+      const [ox, oy] = own ? [own.ax / own.grid.w, own.ay / own.grid.h] : [0.5, 1];
+      sprites.set(k.id, scene.add.image(k.x, k.y, key).setOrigin(ox, oy).setDepth(k.depth));
     }
     for (const k of list) {
       if (sprites.has(k.id)) continue;

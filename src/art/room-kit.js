@@ -30,11 +30,19 @@ const SHADE = '_';
  */
 export function roomSprite(rows, { swap = null, ax = null, wall = false } = {}) {
   const legend = swap ? { ...ROOM_LEGEND, ...swap } : ROOM_LEGEND;
+  return sketchSprite(rows, { legend, line: ROOM_LINE, ax, wall });
+}
+
+/**
+ * 带接地影的字符画通用画法（屋里屋外都用）：legend 字符表、line 描边色。
+ * 屋外的东西（A-40 院里添置、碗锅）用 art/yard-fix.js 的 LEGEND 和中墨。
+ */
+export function sketchSprite(rows, { legend, line, ax = null, wall = false }) {
   const body = fromText(
     rows.map(r => r.replaceAll(SHADE, '.')),
     legend,
   );
-  const g = new Grid(body.w + 2, body.h + 2).blit(body, 1, 1).outline(ROOM_LINE);
+  const g = new Grid(body.w + 2, body.h + 2).blit(body, 1, 1).outline(line);
   let bottom = 0;
   rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {

@@ -25,7 +25,7 @@ import { gather } from '../crowd.js';
 import { witnessLine } from './witness.js';
 
 const FIX_ART = Object.freeze({
-  stone: 'wellStoneDeck',
+  stone: 'stoneDeck', // A-40 重画：铺在水缸前、人踩在上面
   platform: 'prizePedestal',
   rack: 'fenceAndRack',
   shed: 'woodShed',

@@ -8,6 +8,7 @@ import {
   prizeShadow,
   uiIcon,
   personFrame,
+  hatIcon,
   Grid,
 } from '../art/index.js';
 import { achievementIcon } from '../art/index.js';
@@ -40,6 +41,9 @@ export const itemIconUrl = id =>
         ? fineItemIcon(ITEMS[id].fine)
         : itemIcon(id),
   );
+
+/** 布摊上斗笠、草帽的图标（A-40）。 */
+export const hatIconUrl = id => cached('hat:' + id, () => hatIcon(id));
 
 /** 一样物品的 <img>。 */
 export const itemImg = id =>
