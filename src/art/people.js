@@ -3,6 +3,7 @@
 // 人物只画成远处的小人：两点眼睛，没有五官细节，也不做近脸。
 import { clothed, coats } from './garments.js';
 import { hairLayer } from './hairstyles.js';
+import { wearHat } from './hats.js';
 import { Grid } from './pixel.js';
 import { P } from './palette.js';
 
@@ -246,7 +247,7 @@ function side(g, L, pose) {
 
 /** 画一帧。 */
 export function personFrame(look, dir, pose) {
-  const [base, coat, style, length] = look.split('/');
+  const [base, coat, style, length, hat] = look.split('/');
   const L = LOOKS[base];
   if (!L) throw new Error('没有这个外观：' + look);
   const g = new Grid(FRAME_W, FRAME_H);
@@ -258,6 +259,8 @@ export function personFrame(look, dir, pose) {
   if (style && style !== 'plain') {
     dressed.blit(hairLayer({ style, length: Number(length), part: 'side' }, view, pose), 0, 0);
   }
+  // 头上戴着斗笠、草帽（外观第五段，sim/plugins/gear.js 接在 person.look 上）
+  if (hat) wearHat(dressed, hat, view, pose === 'strike' ? 1 : 0);
   return dir === 'left' ? new Grid(FRAME_W, FRAME_H).blit(dressed, 0, 0, { flipX: true }) : dressed;
 }
 

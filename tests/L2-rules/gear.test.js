@@ -162,3 +162,36 @@ test('木箱底：一季头两天、末两天或大雨天偶尔翻出一样，�
   assert.equal(string.find, 'string');
   assert.ok(string.g.ask('wardrobe').hair.find(h => h.id === 'pony').owned);
 });
+
+test('挂钩上剩什么换哪张图；头上戴着的帽子写进外观第五段（A-40）', () => {
+  const hookOf = edit => room(edit).ask('gear').hook;
+  const coat = w => w.wardrobe.owned.home.coat.push('rain');
+  const hats =
+    (...ids) =>
+    w =>
+      w.gear.hats.home.push(...ids);
+  assert.equal(hookOf(hats('douli')), 'douli');
+  assert.equal(hookOf(hats('straw')), 'straw');
+  assert.equal(hookOf(hats('douli', 'straw')), 'douli', '两顶都在、没蓑衣时画斗笠');
+  assert.equal(hookOf(coat), 'coat');
+  assert.equal(
+    hookOf(w => (coat(w), hats('straw')(w))),
+    'coatStraw',
+  );
+  assert.equal(
+    hookOf(w => (coat(w), hats('douli', 'straw')(w))),
+    'full',
+  );
+  // 晴天取下草帽戴上：外观带上草帽，挂钩上剩斗笠
+  const g = room(w => {
+    hats('douli', 'straw')(w);
+    w.weather.now = w.weather.today = 'sunny';
+  });
+  assert.equal(g.ask('hero').look.split('/').length, 1);
+  must(g, 'hook.use', { at: HOOK });
+  const hat = g.ask('gear').on.hat;
+  assert.equal(g.ask('hero').look.split('/')[4], hat);
+  assert.equal(g.ask('gear').hook, hat === 'douli' ? 'straw' : 'douli');
+  must(g, 'hook.use', { at: HOOK });
+  assert.equal(g.ask('hero').look.split('/').length, 1, '挂回去就不戴了');
+});

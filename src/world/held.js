@@ -2,8 +2,8 @@
 // 底栏选了哪一格（shell 的 held），这里就照那一格画一个小图，跟着人走、跟着朝向换手。
 // 只是画面：拿着什么、能做什么，都还是规则那边说了算（world/interactions.js 的 heldHint、heldGift）。
 import * as art from '../art/index.js';
-import { P } from '../art/palette.js';
 import { ITEMS } from '../content/items.js';
+import { wareOf } from '../content/table.js';
 import { gridToCanvas } from './textures.js';
 
 // 手的位置：相对人脚下那一点（人物原点）。朝上时东西在身前，被身子挡住，画在人后面。
@@ -14,14 +14,6 @@ const HAND = {
   right: { x: 6, y: -9, behind: false },
 };
 
-// 一只小碗：碗口一圈白，里头一点饭菜色，墨线描边。端着的饭菜都画成它，太细的器型在手上看不清。
-export function bowl() {
-  const g = new art.Grid(12, 9);
-  g.ellipse(6, 3, 5, 2, P.l0).ellipse(6, 3, 4, 1, P.y1);
-  g.rect(2, 4, 9, 2, P.l0).ellipse(6, 6, 4, 2, P.l0).hline(4, 8, 8, P.l1);
-  return g.outline(P.ink1);
-}
-
 function iconOf(id) {
   const item = ITEMS[id];
   if (item?.prize) return art.prizeIcon(item.prize);
@@ -31,7 +23,9 @@ function iconOf(id) {
 
 /** 这一格画成什么：贴图名和怎么摆。没得画（找不到图）的返回 null。 */
 function lookOf(slot) {
-  if (slot.slot === 'dish') return { key: 'held:bowl', make: bowl, scale: 0.75 };
+  // 端着的海碗、浅盘，抱着的一摞脏碗盘（A-40 照实际大小画）
+  if (slot.slot === 'dish')
+    return { key: 'held:' + slot.ware, make: () => art.wareArt(slot.ware).grid, scale: 1 };
   // 鱼篓提出来的是最大的那条鱼，竹篮就是篮子本身
   const id =
     slot.slot === 'creel'
@@ -59,13 +53,17 @@ export class HeldItem {
     const player = this.scene.player;
     // 手上端着热菜时，双手捧着那一碗，底栏选了什么都先不画
     const t = game.ask('table');
-    // 端着菜、抱着一摞脏碗，手上都画一只碗
-    const dish = t.hands.length > 0 || t.ware.stack.bowl + t.ware.stack.plate > 0;
-    const held = dish ? 'hands:dish' : shell.get().held;
+    // 端着菜画那只碗或盘，抱着脏碗画一摞
+    const ware = t.hands.length
+      ? (wareOf(t.hands[0]) || 'plate') + '_held'
+      : t.ware.stack.bowl + t.ware.stack.plate > 0
+        ? 'dirty_stack'
+        : null;
+    const held = ware ? 'hands:' + ware : shell.get().held;
     if (held !== this.key) {
       this.key = held;
-      const slot = dish
-        ? { slot: 'dish' }
+      const slot = ware
+        ? { slot: 'dish', ware }
         : held && game.ask('pack', this.scene.at()).slots.find(s => s.key === held);
       this.look = slot ? lookOf(slot) : null;
       if (this.look) {

@@ -3,7 +3,7 @@
 import { COATS, HAIR, outfitLook } from '../content/wardrobe.js';
 import { CALENDAR } from '../content/calendar.js';
 import { PEOPLE } from '../content/people.js';
-import { standingUrl, heroPortraitUrl } from './icons.js';
+import { standingUrl, heroPortraitUrl, hatIconUrl } from './icons.js';
 import { title, button, actions, close, esc, itemRow, itemList } from './html.js';
 
 /** 还没有的那一样去哪儿得：“秋冬布摊 108文”“集日布摊 128文”“渡口钓鱼时碰上”。 */
@@ -95,6 +95,7 @@ export function clothView(m, game) {
   // 斗笠、草帽挂在门边挂钩上（sim/plugins/gear.js）
   const hat = h =>
     itemRow({
+      image: `<img class="pixel item" width="32" height="32" src="${hatIconUrl(h.id)}" alt="" />`,
       name: h.name,
       notes: [`${h.price}文 · 挂在门边`],
       acts: button('hatBuy', h.owned ? '已有' : '买下', {

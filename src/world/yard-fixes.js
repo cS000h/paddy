@@ -6,6 +6,7 @@ import { TILE } from './logic.js';
 
 // 挂架那张图里横杆下面那块空处（左上角，像素）
 const HANG_AT = Object.freeze({ x: 21, y: 5 });
+const STONE_LIFT = 5;
 
 export function createYardFixes(scene) {
   const sprites = new Map();
@@ -29,8 +30,10 @@ export function createYardFixes(scene) {
       if (sprites.has(f.id)) continue;
       const left = f.x * TILE;
       const bottom = (f.y + 1) * TILE;
+      // A-40 的青石台画在 32×16 的下半截，往上提几像素，让水缸的脚落在石台上沿
+      const lift = f.id === 'stone' ? STONE_LIFT : 0;
       const main = scene.add
-        .image(left, bottom, texture(f.art))
+        .image(left, bottom - lift, texture(f.art))
         .setOrigin(0, 1)
         // 盖过原来那一格上的物件（篱笆）；彩头台垫在彩头底下，青石台铺在地上、人踩在上面
         .setDepth(

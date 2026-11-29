@@ -6,7 +6,9 @@
 //   hat.buy {id, at}       集上布摊买斗笠、草帽                                     → hat.bought {id, line}
 //   出院门（从院子走到别的图）时下着雨、挂钩上还挂着蓑衣或斗笠：飘一句，一天一回     → gear.nudged {line}
 //   计算管道 'body.dry'：戴着斗笠，小雨、雪不算淋雨（蓑衣那一份在 sim/plugins/attire.js）
-//   查询 gear → {hook: 'empty'|'coat'|'full', hats, on, here}
+//   计算管道 'person.look'：头上戴着的帽子写进外观第五段，画面照着画（排在衣箱那一节后面）
+//   查询 gear → {hook, hats, on, here}；hook 是挂钩上剩的：empty 空着、coat 蓑衣、full 蓑衣加斗笠、
+//               coatStraw 蓑衣配草帽、douli 只挂斗笠、straw 只挂草帽（两顶都在、没蓑衣时画斗笠那张）
 // 木箱：
 //   chest.open {at}        床尾木箱跟前打开：看旧物和旧事、收着的家书；偶尔翻出一样小东西
 //                          → chest.opened {who, line, find}
@@ -25,9 +27,16 @@ import { KEEPSAKES } from '../../content/settle.js';
 import { MAPS } from '../../content/maps/index.js';
 import { dateOf, CALENDAR } from '../../content/calendar.js';
 import { FEEL_BANDS } from '../../content/weather.js';
+import { hatLook } from '../../content/wardrobe.js';
 import { near } from './people.js';
 
 const FIND_IDS = CHEST_FINDS.list.map(f => f.id);
+/** 挂钩上剩的那几样换哪张图（art/room.js 的挂钩几种样子）。 */
+const hookLook = ({ coat, hats }) => {
+  const hat = hats.includes('douli') ? 'douli' : hats.includes('straw') ? 'straw' : null;
+  if (coat) return hat === 'douli' ? 'full' : hat === 'straw' ? 'coatStraw' : 'coat';
+  return hat || 'empty';
+};
 const validOn = o =>
   is.obj(o) &&
   (o.hat === null || Object.hasOwn(HATS, o.hat)) &&
@@ -195,6 +204,15 @@ export const gear = {
       emit('gear.nudged', { who, line });
     });
 
+    compute.tap(
+      'person.look',
+      (result, env) => {
+        const hat = env.w.gear?.on?.[env.who]?.hat;
+        if (hat) result.value = hatLook(result.value, hat);
+      },
+      { priority: 80 },
+    );
+
     compute.tap('body.dry', (r, { w, who }) => {
       if (w.gear?.on?.[who]?.hat === 'douli' && !heavy(w))
         compute.part(r, 'gear.douli', '戴着斗笠', 1);
@@ -205,13 +223,7 @@ export const gear = {
       const free = onHook(w, who);
       return {
         here: nearKind(w, 'hook', at || null),
-        hook: free.coat
-          ? free.hats.length
-            ? 'full'
-            : 'coat'
-          : free.hats.length
-            ? 'full'
-            : 'empty',
+        hook: hookLook(free),
         hats: hatsOf(w, who).slice(),
         on: { ...w.gear.on[who], rain: coatOf(w, who) === 'rain' },
         stall: Object.entries(HATS)

@@ -31,6 +31,10 @@ export const roomLooks = {
     empty: () => roomSprite(R.hook_empty, { wall: true }),
     coat: () => roomSprite(R.hook_coat, { wall: true }),
     full: () => roomSprite(R.hook_full, { wall: true }),
+    // A-40：只挂斗笠、只挂草帽、蓑衣配草帽
+    douli: () => roomSprite(R.hook_douli, { wall: true }),
+    straw: () => roomSprite(R.hook_straw, { wall: true }),
+    coatStraw: () => roomSprite(R.hook_coatStraw, { wall: true }),
   },
   chest: { open: () => roomSprite(R.chest_open) },
   jars: { room: () => roomSprite(R.jars) },
