@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { CROPS } from '../../src/content/items.js';
 import {
   root,
   launch,
@@ -486,7 +487,15 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
         await p.locator('[data-do="menu"]').click();
       }
       await p.locator('[data-do="seeds"]:visible').click();
-      assert.equal(await p.locator('[data-do="seedChoose"]').count(), 7);
+      const seeds = await p
+        .locator('[data-do="seedChoose"]')
+        .evaluateAll(buttons => buttons.map(button => button.dataset.seed));
+      assert.deepEqual(
+        seeds.sort(),
+        Object.values(CROPS)
+          .map(crop => crop.seed)
+          .sort(),
+      );
       await p.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
       // 沿用已种好的田；点击种植完的地会走近，朝向该格。
       await tap(p, 8, 20);

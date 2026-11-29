@@ -42,7 +42,9 @@ const SPICE_PREFIX = (sp, method) =>
               ? '糖'
               : sp.includes('wine')
                 ? '酒香'
-                : '';
+                : sp.includes('sesameOil')
+                  ? '麻油'
+                  : '';
 function dishName(items, method, I, spices = [], hidden = []) {
   const r = findRecipe(items, method, spices, hidden);
   if (r) return { name: r[0], named: true, spices: r[3] || [] };

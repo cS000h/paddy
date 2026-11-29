@@ -19,10 +19,12 @@ export const coats = {
   harvest: [P.y1, P.h2, P.t2, P.u2],
   cloud: [P.paper0, P.l2, P.g4, P.i2],
   plum: [P.c2, P.c3, P.p1, P.ink2],
+  // 云纹青绸衫（G-42）：淡青月白长衫，白边，靛青腰带
+  cloudSilk: [P.i0, P.i1, P.l0, P.i3],
 };
 
 function drawExtraCoat(g, coat, [base, shade, trim], x, side, back, d) {
-  if (coat === 'bamboo' || coat === 'cloud') {
+  if (coat === 'bamboo' || coat === 'cloud' || coat === 'cloudSilk') {
     // 长衫：交领斜领配束腰长摆
     g.rect(x, 21 + d, side ? 6 : 8, 7, base)
       .hline(x, x + (side ? 5 : 7), 27 + d, shade)

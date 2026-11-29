@@ -13,6 +13,7 @@ export const HANDHELD = Object.freeze([
   '香草烤土豆',
   '烤南瓜',
   '糖烤芋头',
+  '炭火烤蜜薯',
   '茶叶蛋',
   '姜茶',
   '香草茶',

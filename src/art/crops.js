@@ -4,6 +4,7 @@
 import { Grid, fromText } from './pixel.js';
 import { INK } from './items-kit.js';
 import { cropFrames } from './tiles.js';
+import { TOWN_CROPS } from './items-town.js';
 
 // [长叶, 成熟]
 const LATER = {
@@ -178,6 +179,7 @@ const frame = rows => {
 /** 某种作物的四个阶段。没有单独画法的（青菜）用通用的那一套。 */
 export function cropSet(id) {
   const base = cropFrames();
-  if (!LATER[id]) return base;
-  return [base[0], base[1], ...LATER[id].map(frame)];
+  const later = LATER[id] || TOWN_CROPS[id];
+  if (!later) return base;
+  return [base[0], base[1], ...later.map(frame)];
 }

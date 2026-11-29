@@ -16,7 +16,61 @@ export const TOWN_RULES = Object.freeze({
 
 // 捎货单：[处, 样]（content/furniture.js 的县城货）和脚钱；货钱照摆设的价钱。
 // 不是摆设的（粉青釉碗盘套，G-36）自己写 name、price；ware 表示捎回来添进碗架（content/table.js 的 WARE_SHOP.set）
+// item、n：捎回来 n 份这样东西放进家里（G-42 县城菜种一包四份、头道香油一瓶六回），可以一捎再捎；
+// season：只在这一季捎（菜种）。价钱照 A-12：菜种整包 22–26 文，香油 35 文另加脚钱
 export const ERRANDS = Object.freeze({
+  'seed.eggplant': {
+    item: 'seedEggplant',
+    n: 4,
+    season: 0,
+    name: '紫皮长茄种（一包四份）',
+    price: 18,
+    fee: 4,
+    line: '县城种子铺掌柜说这茄子一茬结得匀，种下去五六天就能摘，紫亮紫亮的。',
+  },
+  'seed.bitterGourd': {
+    item: 'seedBitterGourd',
+    n: 4,
+    season: 1,
+    name: '白玉苦瓜种（一包四份）',
+    price: 20,
+    fee: 4,
+    line: '白皮苦瓜爱喝水，掌柜再三叮嘱：大热天地皮一干就得浇。',
+  },
+  'seed.sweetPotato': {
+    item: 'seedSweetPotato',
+    n: 4,
+    season: 2,
+    name: '红心蜜薯藤（一包四份）',
+    price: 22,
+    fee: 4,
+    line: '薯藤拿湿稻草裹着，一路上我隔一阵洒点水，叶子还精神着呢。',
+  },
+  'seed.peaShoot': {
+    item: 'seedPeaShoot',
+    n: 4,
+    season: 3,
+    name: '霜打豌豆苗种（一包四份）',
+    price: 20,
+    fee: 4,
+    line: '大冷天还卖豆苗种的，县城就那一家，掌柜说霜打过的豆苗最甜。',
+  },
+  'cloth.silk': {
+    item: 'silk',
+    n: 1,
+    name: '苏绣云纹绸缎（一匹）',
+    price: 65,
+    fee: 5,
+    line: '绣庄的绸子拿油纸包了三层，我连汗都不敢往上滴。交给桂嫂缝件衣裳，准体面！',
+  },
+  'oil.sesame': {
+    item: 'sesameOil',
+    n: 6,
+    name: '头道香油（一瓶）',
+    price: 35,
+    fee: 3,
+    line: '油坊头道榨的胡麻香油，瓶口我拿蜡封了三层，一路上香得我直咽口水。',
+  },
   'ware.celadon': {
     ware: true,
     name: '粉青釉碗盘套',
