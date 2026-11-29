@@ -9,6 +9,7 @@ import { title, button, actions, close, esc, itemRow, itemList } from './html.js
 /** 还没有的那一样去哪儿得：“秋冬布摊 108文”“集日布摊 128文”“渡口钓鱼时碰上”。 */
 export function wayText(way) {
   if (way.find) return `${way.where}时碰上`;
+  if (way.tailor) return way.where;
   if (!way.buy) return '';
   const when = way.fair
     ? '集日'

@@ -288,6 +288,14 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     const roll = r();
     // 身上端着饭回到灶前：多半先收回灶台
     if (k.carried.length && chance(0.6)) return send('dish.store', { id: pick(k.carried).id, at });
+    // 能随手吃的还一回都没装进过行囊：先装一回（不抽随机数）
+    const snack = !tally['dish.pack']?.ok && k.dishes.find(d => handheld(d));
+    if (snack) {
+      const full = game.ask('pack', at);
+      const spare = full.room < 1 && full.items.find(x => x.id !== 'basket');
+      if (spare) send('pack.take', { item: spare.id, n: 'all', at });
+      return send('dish.pack', { id: snack.id, at });
+    }
     // 灶台上的饭端走或吃掉，身上的饭收回灶台或吃掉，否则做一锅
     if (k.dishes.length && roll < 0.5) {
       if (chance(0.4)) return send('dish.eat', { id: pick(k.dishes).id, at });
@@ -410,8 +418,12 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
         .flatMap(([k, x]) => x.styles.map(y => ({ slot: k, ...y })))
         .filter(y => !y.owned && y.from && y.from !== 'town')
         .sort((a, b) => a.price - b.price)[0];
-      if (cheap && cheap.price <= game.ask('home').coins)
-        send('decor.buy', { slot: cheap.slot, style: cheap.id, at });
+      if (cheap && cheap.price <= game.ask('home').coins) {
+        const was = game.ask('decor')[cheap.slot].on;
+        const bought = send('decor.buy', { slot: cheap.slot, style: cheap.id, at }).ok;
+        if (bought && !tally['decor.set']?.ok)
+          send('decor.set', { slot: cheap.slot, style: was, at });
+      }
     }
     // 展陈位：有稀罕物就摆上一处空着的，摆过了再收回一回（不抽随机数）
     const show = game.ask('display');
@@ -528,6 +540,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     }
     // 买卖做出交情、凑够了只差天气时辰的小事，赶上了就去听（不抽随机数）
     if (game.ask('dealTale', p.id).ready) return send('tale.hear', { to: p.id, at });
+    // 身上带着绸缎、还没青绸衫：交给桂嫂缝（不抽随机数）
+    const sew = p.id === 'gui' && game.ask('tailor');
+    if (sew && sew.has && !sew.owned && !sew.due) return send('tailor.sew', { at });
     // 乡邻今天想要的东西身上有：卖给他或者换（不要的、做够两回的，规则会拒绝）
     const wants = game.ask('neighbor.wants', p.id).items;
     const deal = pick(goods(at).filter(x => x.carried > 0 && wants.includes(kindOf(x.id))));
@@ -752,6 +767,14 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     return go('cottage') || housework(desk, standBy(desk));
   }
 
+  // 走到货郎摊前扔一圈（力道照这一步算，不抽随机数）
+  function peddlerToss() {
+    if (hero().map !== 'market') return send('travel.to', { to: 'market', at: here() });
+    const spot = game.ask('stalls').indexOf('peddler');
+    const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
+    return send('fair.toss', { power: (steps * 37) % 101, at: stall ? standBy(stall) : here() });
+  }
+
   // 集日菜摊比大瓜：身上带着上得了秤的菜就走到摊子跟前比一把（不然一年也碰不上几回）
   function fairWeigh(crop) {
     if (hero().map !== 'market') return send('travel.to', { to: 'market', at: here() });
@@ -894,6 +917,17 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       if (game.ask('hero').atHome) return send('pack.put', { item: crop.id, n: 1 });
     const veg = carried && pack.room > 0 && !game.ask('fair.game', 'veg').reason;
     if ((veg || !game.ask('fair.game', 'meat').reason) && chance(0.3)) return fairWeigh(carried);
+    // 灶台上有能随手吃的、还一回都没装进过行囊：在院里就走到灶前装（不抽随机数）
+    if (!tally['dish.pack']?.ok && hero().map === 'yard') {
+      const stove = layout('yard').things.find(t => t.act === 'kitchen');
+      if (stove && game.ask('kitchen', standBy(stove)).dishes.some(d => handheld(d)))
+        return kitchenWork(standBy(stove));
+    }
+    // 集日货郎出摊、还没套成过圈：去摊前扔一圈（不抽随机数）
+    if (!tally['fair.toss']?.ok && game.ask('stalls').includes('peddler')) {
+      const q = game.ask('fair.game', 'toss');
+      if (!q.reason && q.cost <= game.ask('home').coins) return peddlerToss();
+    }
     // 集日身上带着瓜、还没比成过：去集上比一回（不抽随机数）
     const fairDay = isFairDay(game.ask('clock').day);
     if (fairDay && carried && pack.room > 0 && !tally['fair.weigh']?.ok) return fairWeigh(carried);

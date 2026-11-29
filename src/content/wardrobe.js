@@ -19,6 +19,7 @@ export const COATS = Object.freeze({
   harvest: '稻黄暖袄',
   cloud: '云白茶衫',
   plum: '朱红冬衣',
+  cloudSilk: '云纹青绸衫',
 });
 export const HAIR = Object.freeze({
   plain: ['原发', 0],
@@ -55,8 +56,9 @@ export function hatLook(look, hat) {
  *           （城里来的成衣）；with 是发式附带的小东西或手艺，写在布摊上；
  *   find    到野外做这件活（content/activities.js 的 OUTDOOR）时，有 chance 的几率碰上一回；
  *           where 写在衣镜上，告诉人去哪儿找；line 是碰上时的那段话。
+ *   tailor  托人缝（where 写怎么来的，sim/plugins/tailor.js）。
  * @typedef {{start?: boolean, buy?: number, seasons?: number[], fair?: boolean, with?: string,
- *   find?: string, chance?: number, where?: string, line?: string}} Way
+ *   find?: string, chance?: number, where?: string, line?: string, tailor?: boolean}} Way
  */
 /** @type {Readonly<{coat: Readonly<Record<string, Way>>, hair: Readonly<Record<string, Way>>}>} */
 export const GET = Object.freeze({
@@ -93,6 +95,7 @@ export const GET = Object.freeze({
       where: '竹林劈篾',
       line: '竹林里的旧草棚下压着一只布包，里头一件竹青长衫，叠得整整齐齐。问了一圈没人认，就留着穿吧。',
     },
+    cloudSilk: { tailor: true, where: '托阿满捎绸缎，请桂嫂缝' },
   }),
   hair: Object.freeze({
     plain: { start: true },

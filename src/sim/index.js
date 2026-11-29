@@ -46,6 +46,7 @@ import { decor } from './plugins/decor.js';
 import { nap } from './plugins/nap.js';
 import { table } from './plugins/table.js';
 import { town } from './plugins/town.js';
+import { tailor } from './plugins/tailor.js';
 import { guide } from './plugins/guide.js';
 import { visits } from './plugins/visits.js';
 import { opinion } from './plugins/opinion.js';
@@ -124,6 +125,7 @@ export const PLUGINS = Object.freeze([
   decor,
   nap,
   town,
+  tailor,
   witness,
   stress,
   deeds,

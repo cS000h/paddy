@@ -40,6 +40,12 @@ export const COAT_FIT = Object.freeze({
     warm: 'thin',
     line: '白茶衫清清爽爽，站在茶山风里正合适。',
   },
+  cloudSilk: {
+    seasons: [0, 2],
+    uses: ['节令', '做客'],
+    warm: 'mid',
+    line: '淡青细绸透着水墨气，袖口云纹清雅，过节做客最体面。',
+  },
   feast: {
     seasons: [0, 2],
     uses: ['做客', '节令'],

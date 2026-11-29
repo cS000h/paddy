@@ -84,6 +84,7 @@ const COMMANDS = [
   'pot.carry',
   'fair.lot',
   'fair.toss',
+  'tailor.sew',
   'chest.open',
   'stress.cope',
   'match.visit',
@@ -180,6 +181,7 @@ const QUERIES = [
   'debts',
   'debts.options',
   'gossip.options',
+  'tailor',
 ];
 
 test('端口对外只有这几样', () => {

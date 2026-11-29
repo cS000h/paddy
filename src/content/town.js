@@ -55,6 +55,14 @@ export const ERRANDS = Object.freeze({
     fee: 4,
     line: '大冷天还卖豆苗种的，县城就那一家，掌柜说霜打过的豆苗最甜。',
   },
+  'cloth.silk': {
+    item: 'silk',
+    n: 1,
+    name: '苏绣云纹绸缎（一匹）',
+    price: 65,
+    fee: 5,
+    line: '绣庄的绸子拿油纸包了三层，我连汗都不敢往上滴。交给桂嫂缝件衣裳，准体面！',
+  },
   'oil.sesame': {
     item: 'sesameOil',
     n: 6,

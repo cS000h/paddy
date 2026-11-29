@@ -19,6 +19,13 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  51(state) {
+    // 托桂嫂缝衣（sim/plugins/tailor.js）：旧档没托她缝过。
+    const w = state.world;
+    w.meta.version = 52;
+    w.tailor = { due: 0 };
+    return state;
+  },
   50(state) {
     // 集日货郎摊抽签、套圈（sim/plugins/fair-games.js）：旧档没开过套圈的轮，没抽过签、没得过摆件。
     const w = state.world;

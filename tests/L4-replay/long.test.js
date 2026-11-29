@@ -42,11 +42,15 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   const first = structuredClone(createGame({ seed: 24 }).save());
   Object.assign(first.state.world.people.hero, { map: 'yard', x: 10, y: 9, dir: 'up' });
   first.state.world.packs.hero.items['egg.fine'] = 1;
+  first.state.world.packs.hero.items.potato = 1;
   const cook = createGame({ saved: first });
   assert.ok(cook.dispatch('sleep', {}).ok);
   const meal = { items: ['rice', 'egg.fine'], method: 'fry' };
   const at = { x: 10, y: 9, dir: 'up' };
   assert.ok(cook.dispatch('cook', { ...meal, log: bestFire(cook, meal), at }).ok);
+  // 再烤一个土豆：能随手吃的装进行囊（dish.pack）也难碰上
+  const roast = { items: ['potato'], method: 'roast' };
+  assert.ok(cook.dispatch('cook', { ...roast, log: bestFire(cook, roast), at }).ok);
   const save = structuredClone(cook.save());
   save.state.world.match.echo = {
     day: 1,
@@ -79,7 +83,8 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   const fair = structuredClone(createGame({ seed: 25 }).save());
   Object.assign(fair.state.world.clock, { day: 4, minute: 23 * 60 }); // 睡一觉就是第 5 日集日
   // 行囊里只带瓜：开局零碎多了，满了就领不了比瓜的彩头
-  fair.state.world.packs.hero.items = { pumpkin: 3 };
+  // 再带一匹绸缎：托桂嫂缝青绸衫要先托阿满捎，乱玩难凑上
+  fair.state.world.packs.hero.items = { pumpkin: 3, silk: 1 };
   fair.state.world.households.home.items.pumpkin = 30;
   fair.state.world.households.home.coins += 400;
   fair.state.world.dealTales.n = { zhou: 2, yun: 3 }; // 开春集日，云姑出摊，赶上晴天就留茶芽

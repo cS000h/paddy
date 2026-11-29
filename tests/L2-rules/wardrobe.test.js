@@ -88,9 +88,9 @@ test('野外做活时碰上：钓鱼碰上一件旧蓑衣，那段话写在事�
 
 // 这一条直接搭规则层：端口不让换插件，而要验的正是“少装一个插件”。
 test('衣装是单独的插件：不装它，照样开局、能问能做，人物就是底子的样子', () => {
-  // 门边挂钩（sim.gear）挂的蓑衣是衣箱里的衣裳，跟着衣装一起拿掉
-  const plugins = PLUGINS.filter(p => !['sim.wardrobe', 'sim.gear'].includes(p.id));
-  assert.equal(plugins.length, PLUGINS.length - 2);
+  // 门边挂钩（sim.gear）挂的蓑衣、桂嫂缝的青绸衫（sim.tailor）是衣箱里的衣裳，跟着衣装一起拿掉
+  const plugins = PLUGINS.filter(p => !['sim.wardrobe', 'sim.gear', 'sim.tailor'].includes(p.id));
+  assert.equal(plugins.length, PLUGINS.length - 3);
   const sim = createSim({ debug: true, plugins });
   const world = () => sim.dispatcher.snapshot().world;
   assert.equal('wardrobe' in world(), false);
