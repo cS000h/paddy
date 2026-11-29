@@ -27,7 +27,7 @@ export const ACT_HINT = {
   wardrobe: '照衣镜',
   cloth: '看看布摊上的衣裳',
   stall: '看看摊子上的货',
-  furnish: '换换屋里的摆设',
+  furnish: '收拾屋子：换摆设、摆摆件',
 };
 
 // 印上刻的字：一到两个字，竖着排，一眼看出按下去做什么

@@ -315,6 +315,8 @@ export function createFieldExtras(scene) {
           'match.cast',
           'prize.used',
           'gift.given',
+          'decor.changed',
+          'display.changed',
         ].includes(f.type)
       ) {
         needSync = true;

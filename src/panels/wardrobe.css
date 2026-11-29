@@ -176,6 +176,12 @@
 .decor-slot li.chosen b {
   color: var(--accent, inherit);
 }
+.decor-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
 .decor-on,
 .decor-town {
   font-size: 13px;
