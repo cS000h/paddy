@@ -300,3 +300,17 @@ test('A-40 补画：帽子戴在头上露出眼睛、高髻让给帽子；挂钩
   for (const name of art.DISPLAY_NAMES) assert.deepEqual(offPalette(art.displayArt(name).grid), []);
   assert.deepEqual(offPalette(art.yardFixArt('stoneDeck')), []);
 });
+
+test('做活的动作帧和锄地帧跟着外观戴上帽子', () => {
+  const differs = (a, b) => a.data.some((c, i) => c !== b.data[i]);
+  for (const name of ['chop', 'stir', 'cast']) {
+    const f = Math.floor(art.ACTS[name].frames / 2);
+    assert.ok(differs(art.actFrame(name, f, 'hero/plain/plain/0/douli'), art.actFrame(name, f)));
+  }
+  assert.ok(
+    differs(
+      art.farmFrame('hero/plain/plain/0/straw', 'hoe', 'right', 1),
+      art.farmFrame('hero', 'hoe', 'right', 1),
+    ),
+  );
+});
