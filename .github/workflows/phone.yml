@@ -1,0 +1,54 @@
+# 每个 PR 顺手打一个单文件手机版，挂在这次检查的结果里，合并前就能在手机上玩到这个 PR 的样子。
+# 怎么拿：PR 页下面的检查里点「手机版」的 Details → Summary 里点下载 → 解压出 稻-手机版.html → 手机浏览器打开。
+# 它和「PR 检查」分开跑，不拖慢它，也不在分支保护的必过名单里；只改文档的 PR 不打。
+# Actions 页里也能手动给任意分支打一份（选「PR 手机版」→ Run workflow）。
+name: PR 手机版
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一个 PR 又推了新提交，旧的那次就不打完了。
+concurrency:
+  group: phone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    name: 手机版
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 打单文件手机版
+        run: npm run build:offline
+      - name: 挂成附件
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: 稻-手机版
+          path: 发布/稻-手机版.html
+          retention-days: 7
+          if-no-files-found: error
+      - name: 写下载说明
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          {
+            echo "### 这一版的手机版"
+            echo
+            echo "[下载 稻-手机版]($URL)：一个 zip，解压出 稻-手机版.html，留 7 天。"
+            echo
+            echo "${PR:+PR #$PR，}提交 ${SHA:0:7}。用手机浏览器打开那个 html 就能玩；聊天软件和「文件」里的预览不运行脚本。"
+          } >> "$GITHUB_STEP_SUMMARY"
