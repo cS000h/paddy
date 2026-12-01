@@ -64,3 +64,4 @@ const TERMS = [
 ];
 export const termOf = clock =>
   TERMS[clock.season][Math.floor(((clock.dayOfSeason - 1) * 6) / CALENDAR.seasonDays)];
+// 临时：试「补裁字体」用的生僻字「龘」，试完撤回。
