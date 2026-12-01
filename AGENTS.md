@@ -158,6 +158,8 @@ export const example = {
    PR 里 `Closes` 的是子 Issue。
 6. **提 PR 前**：`npm run format`、`npm test` 全过；打了「要浏览器测」的再跑 `npm run test:browser`。
    测试不过就修代码，不删测试、不改断言凑通过；有意改了行为要改测试的，PR 里写为什么。
+   只有字体检查报「这些字还没裁进字体」可以先推：GitHub 的「补裁字体」会裁好、提交回这个分支，
+   之后再推之前先 `git pull`。
 7. **不碰 `docs/执行方案.md`**，整份只由 cS000h 改。
 8. **不合并 PR、不开自动合并、不往 main 推。** 只推自己的分支、开 PR；合并只由 cS000h 来。
 9. **README 只写不常变的东西**：游戏是什么、在哪玩、怎么操作、怎么跑起来、文档在哪。改了操作方式、
@@ -167,7 +169,8 @@ export const example = {
 **和 main 冲突时**（人说「同步最新 main，按 AGENTS.md 解决冲突」）：把 main 合进本分支，然后——
 
 - 回放指纹 `GOLDEN.fingerprint`：取 main 的，跑 `npm test`，按 L4 的提示写回新指纹。
-- 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，再跑 `npm run font:subset`。
+- 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，推上去，缺的字「补裁字体」会补上
+  （从 fork 提的 PR 补不了，要在本机跑 `npm run font:subset`）。
 - 存档版本：main 已经升过版本，本分支的版本号和迁移往后挪一版，重做样本存档（`node tools/make-fixture.mjs`）。
 - 登记表（`src/sim/index.js` 的 `PLUGINS`、`src/art/index.js`、`tests/chaos.js`、`TESTING.md` 的清单）：
   两边新加的都留下。

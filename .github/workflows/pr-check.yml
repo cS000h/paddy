@@ -1,18 +1,20 @@
 # 每个要合进 main 的 PR 都先跑一遍：快测试、格式、类型。几分钟出结果，不绿不合。
 # 浏览器测试（L5）慢，不在这里跑；PR 打了「要浏览器测」标签时，在本机跑 npm run test:browser。
 # 分支保护里要勾的检查名就是下面 jobs 里的「PR 检查」。
+# 也能手动在某个分支上跑：「补裁字体」往 PR 分支提交了字体以后，GitHub 不会自动再跑检查，靠它叫这一遍。
 name: PR 检查
 
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# 同一个 PR 又推了新提交，旧的那次检查就不跑完了。
+# 同一个 PR（或同一个分支）又推了新提交，旧的那次检查就不跑完了。
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number }}
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
