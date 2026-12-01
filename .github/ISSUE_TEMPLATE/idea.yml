@@ -1,0 +1,26 @@
+name: 新玩法
+description: 加一样新东西，或者改玩法的方向
+labels: [新玩法]
+body:
+  - type: markdown
+    attributes:
+      value: 新玩法和改方向的，等 cS000h 在这里回「可以做」再动手。会动存档的同一时间只放一个人做。
+  - type: textarea
+    id: what
+    attributes:
+      label: 想加什么
+      description: 玩家会看到什么、能做什么
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么
+      description: 试玩时缺了什么，或者想让玩家有什么感觉
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 能不能拆成几步
+      description: 每一步合进去游戏都还能玩。比如：先做规则和测试，再接界面，最后接图

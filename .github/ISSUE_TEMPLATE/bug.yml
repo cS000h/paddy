@@ -1,0 +1,44 @@
+name: 毛病
+description: 东西坏了、报错、卡住、显示不对、文字错
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 一个问题一条。发之前先搜一下有没有人发过。
+  - type: input
+    id: where
+    attributes:
+      label: 在哪儿
+      description: 哪张地图、哪个面板、哪个小窗
+      placeholder: 比如：灶台的掌火小窗
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么做出来的
+      description: 一步一步写，别人照着做能碰上
+      placeholder: |
+        1. 开新档
+        2. 去菜地锄一格
+        3. ……
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: 看到了什么
+      description: 能附截图就附；有报错就在「行囊 → 进度与玩法」导出出错记录贴上来
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 应该是什么样
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 网页右下角的那串小字

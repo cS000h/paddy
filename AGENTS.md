@@ -142,12 +142,32 @@ export const example = {
 
 ## 几个人一起写
 
-分工写在 `docs/执行方案.md` 的「分工与交接」。
+几个人各自带着 AI 在同一个仓库里写，靠 GitHub 的 Issue 和 PR 协作。给人看的那份在
+[docs/协作.md](docs/协作.md)（风险标签怎么判断也在那里）。AI 照下面做：
 
-- 拿到任务单（`docs/任务/`）只改单子上列出的文件。要新的查询、命令或存档字段，写进回报，不自己加。
-- 画面一侧的活在单独的工作区做（`../06_稻_Astra`，git worktree），不和规则一侧在同一个目录里同时改。
-- 提交前 `npm run test:all` 全过。别人的作品单独提交，说明开头写是谁的（「Astra：」「Gemini：」）。
+1. **一个 Issue 一个分支一个 PR。** 从最新的 main 开分支，名字带 Issue 编号（如 `fix/12-灶台按钮`）。
+   PR 描述照 `.github/pull_request_template.md` 填，第一行 `Closes #编号`。
+2. **先报再改。** 动手前告诉人：要改哪些文件、各为什么；照 docs/协作.md 属于哪几个风险标签；
+   要跑哪些测试；会不会改已有的测试。人点头再改。
+3. **只做这一件事。** 做的过程中发现别的问题，不要修，用 `gh issue create` 记成新 Issue
+   （用不了 `gh` 就把标题和内容写给人），在 PR 的「顺便发现的问题」里列出编号。不顺手重构、不顺手改格式。
+4. **新玩法、改玩法方向、改存档**，Issue 里没有 cS000h 的「可以做」就不动手。改存档的同一时间只能有一个 PR。
+5. **新玩法太大就拆成几个 PR**：规则插件和 L2 测试 → 端口和 L3 → 世界和面板 → 素材。每个合进去游戏都能玩。
+6. **提 PR 前**：`npm run format`、`npm test` 全过；打了「要浏览器测」的再跑 `npm run test:browser`。
+   测试不过就修代码，不删测试、不改断言凑通过；有意改了行为要改测试的，PR 里写为什么。
+7. **不碰 `docs/执行方案.md` 的状态表**，合并后由 cS000h 改。
+
+**和 main 冲突时**（人说「同步最新 main，按 AGENTS.md 解决冲突」）：把 main 合进本分支，然后——
+
+- 回放指纹 `GOLDEN.fingerprint`：取 main 的，跑 `npm test`，按 L4 的提示写回新指纹。
+- 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，再跑 `npm run font:subset`。
+- 存档版本：main 已经升过版本，本分支的版本号和迁移往后挪一版，重做样本存档（`node tools/make-fixture.mjs`）。
+- 登记表（`src/sim/index.js` 的 `PLUGINS`、`src/art/index.js`、`tests/chaos.js`、`TESTING.md` 的清单）：
+  两边新加的都留下。
+- 别的冲突看不明白两边各想做什么，就停下来问人，不要猜着删。
+
+别人的作品（Gemini 的文字、画的图）单独提交，说明开头写是谁的（「Gemini：」）。
 
 ## 接下来做什么
 
-见 [docs/执行方案.md](docs/执行方案.md)：按里程碑的顺序做，做完一个把它的状态从“待做”改成“完成”。
+见 [docs/执行方案.md](docs/执行方案.md)。要做的事以 GitHub 上的 Issue 为准，认领了再动手。
