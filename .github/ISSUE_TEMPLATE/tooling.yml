@@ -1,0 +1,26 @@
+name: 工程
+description: 流程、测试、自动检查、打包发布、文档，不改游戏本身
+labels: [工程]
+body:
+  - type: markdown
+    attributes:
+      value: 一件事一条。工程类的等 cS000h 在这里回「可以做」再动手。改的是游戏本身（坏了、手感、新玩法）的，用另外三种。
+  - type: textarea
+    id: now
+    attributes:
+      label: 现在是什么样，哪里不方便
+      description: 谁在什么时候卡住了、多花了什么工夫
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: 想改成什么样
+      description: 说清要达到的样子就行，不用想好怎么改
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: 大概动哪些地方
+      description: 不确定就空着，动手的 AI 会先报

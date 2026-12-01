@@ -12,12 +12,13 @@ Closes #
 
 ## 风险
 
-<!-- 照 docs/协作.md 的「四个标签怎么判断」勾选，可以多选。 -->
+<!-- 照 docs/协作.md 的「四个风险标签怎么判断」勾选，可以多选；四个都套不上就勾最后一个。 -->
 
 - [ ] 低风险：只改了 `src/content/`（不含 `maps/`）、`src/art/`、`docs/`
 - [ ] 改规则：`tests/L4-replay/replay.test.js` 里的 `GOLDEN` 指纹变了（写一句为什么变）
 - [ ] 改存档：改了 `src/port/migrations.js`，或加了 `tests/fixtures/save-v*.json`
-- [ ] 要浏览器测：改了 `src/world/`、`src/app/`、`src/panels/`、`src/content/maps/`，或动了开局
+- [ ] 要浏览器测：改了 `src/world/`、`src/app/`、`src/panels/`、`src/platform/`、`src/shell/`、`src/content/maps/`、`index.html`，或动了开局
+- [ ] 都不是：只改了 `tests/`、`tools/`、`.github/`、根目录的配置和说明，或者只是重构、指纹没变（由 cS000h 自己看）
 
 ## 怎么试的
 
