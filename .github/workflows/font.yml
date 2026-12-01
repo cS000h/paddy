@@ -1,6 +1,7 @@
 # PR 里加了新汉字时，GitHub 替大家把新字裁进内嵌字体，提交回这个 PR 的分支：本机不用装 Python。
 # 补完以后分支上会多一个「字体：补裁新加的字」的提交，作者再推之前先 git pull 把它拉下来。
-# 机器人推的提交不会让 GitHub 自动再跑检查，所以最后叫「PR 检查」「PR 手机版」在新提交上再跑一遍。
+# 机器人推的提交，GitHub 会把这个 PR 在新提交上的检查先挂起：维护者在 PR 页点
+# 「Approve workflows to run」，「PR 检查」等才会在新提交上跑（必过的检查这样才算数）。
 # 从 fork 提的 PR 没有往分支里提交的权限：这里只写缺哪些字，要在本机跑 npm run font:subset。
 name: 补裁字体
 
@@ -11,7 +12,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: font-${{ github.event.pull_request.number }}
@@ -101,12 +101,6 @@ jobs:
             echo "### 补裁了这些字：$CHARS"
             echo
             echo "已经提交回 \`$HEAD_REF\`。在本机接着改之前先 \`git pull\`，把这个提交拉下来。"
+            echo
+            echo "新提交上的检查要等维护者在 PR 页点「Approve workflows to run」才会跑。"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: 让检查在新提交上再跑一遍
-        if: steps.check.outputs.mode == 'fix'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          gh workflow run pr-check.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
-          gh workflow run phone.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" || echo "还没有「PR 手机版」，跳过"
