@@ -1,0 +1,27 @@
+name: 体验
+description: 没坏，但手感、数值、节奏、好不好看不对劲
+labels: [体验]
+body:
+  - type: markdown
+    attributes:
+      value: 一个问题一条。手感和数值可以自己认领自己改，PR 里写清楚改前改后。
+  - type: input
+    id: where
+    attributes:
+      label: 在哪儿
+      placeholder: 比如：钓鱼遛鱼那一段
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: 现在是什么样，哪里不舒服
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: 希望是什么样
+      description: 说感受就行，不用想好怎么改
+    validations:
+      required: true
