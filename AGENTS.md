@@ -58,7 +58,8 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 让画面知道一件新的事                   | 规则里 `fact(...)` 发事实，或 `queries.define(...)` 定义查询；再更新 L3 的端口清单                                                                       |
 | 加一张地图、一种物件                   | `src/content/maps/`（数据）+ `src/art/`（画法，登记进 `art/index.js`）                                                                                   |
 | 换一张图的画法，或换成手绘图           | `src/art/index.js` 里换它的来源，别处不动                                                                                                                |
-| 加一个村民会做的动作（借、帮、传……）   | 数和见闻的话在 `src/content/deeds.js`，能不能做、做了改什么在 `src/sim/deeds.js`                                                                         |
+| 加一个村民会做的动作（借、帮、传……）   | 数和见闻的话在 `src/content/deeds.js`（新动作往 `DEEDS` 末尾加），能不能做、做了改什么在 `src/sim/deeds.js`                                              |
+| 村民拿主意要看一样新的处境             | 在 `src/sim/deeds.js` 的 `SITUATION` 和 `situationOf` 各加一项，再在要用它的动作（`src/content/deeds.js`）的 `at` 里写权重                               |
 | 有热闹时让村民围过去                   | 在自己插件的 `'resident.positions'` 接口里调 `src/sim/crowd.js` 的 `gather`，站位写进那张地图的 `spots`                                                  |
 | 院里加一处能修的地方、修好招谁进院     | 名单、材料、话和进院的人在 `src/content/yard-fix.js`，修好的图在 `src/art/yard-fix-sketches.js`                                                          |
 | 院里加一件成就摆件、稻穗纪念           | 哪个成就、摆哪儿、谁看见说什么在 `src/content/keepsakes.js`（稻穗那三件在 `achievement-text.js` 的 `RICE_MARKS`），图在 `src/art/keepsake-sketches.js`   |
