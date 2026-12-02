@@ -1,21 +1,35 @@
-// 村志：不开画面跑 N 天，逐日打印谁对谁做了什么、各户的钱和年景、谁心烦、谁对谁的好感怎么变。
-// 用来调数（content/purse.js、deeds.js、stress.js），也用来看故事是不是自己冒出来了。
-// 主角什么也不做：每天只是过时辰、睡觉，村里照常过日子。
+// 村志：不开画面跑村子。主角什么也不做：每天只是过时辰、睡觉，村里照常过日子。
+// 用来调数（content/ 的 purse、deeds、debts、stress、opinion），也看故事是不是自己冒出来了。
+// 一局逐日看：谁对谁做了什么、各户的钱和年景、谁心烦、谁对谁的好感怎么变。
 //   node tools/village-sim.mjs [天数=30] [种子=1] [--quiet 只打印最后的总账]
-// 也可以在测试里 import { simulate } 拿一份日志。
+// 很多局一起量：按季汇成一张表，查红线和复现，能存成 JSON、和改之前的按种子配对比。
+//   node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]
+//                              [--json 出.json] [--against 底.json]
+//   改村里的数之前在 main 上加 --json .cache/底.json 跑一遍，改完加 --against .cache/底.json，
+//   PR 里贴总表和比较表。红线没守住、复现不了，以非零退出。
+// 测试里 import { simulate } 拿一局的日志，{ measure } 拿多局的数；算数在 village-stats.mjs。
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createGame } from '../src/port/game.js';
 import { PEOPLE, ON_MAP } from '../src/content/people.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
+import { WEATHER_TYPES } from '../src/content/weather.js';
+import {
+  FIELDS,
+  tally,
+  redLines,
+  compare,
+  formatSummary,
+  formatCompare,
+} from './village-stats.mjs';
 
 const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
 
-/**
- * 跑 days 天，返回 {days: [{day, date, weather, lines}], totals}。
- * 工具读存档里的世界是为了看全貌（钱数、心烦），画面一侧不许这样做。
- */
-export function simulate({ days = 30, seed = 1 } = {}) {
+/** 开一局：主角每局都用这一张落脚单，落了脚就什么也不做。 */
+function settle(seed) {
   const game = createGame({ seed });
   game.dispatch('origin.settle', {
     reason: 'keeper',
@@ -24,6 +38,21 @@ export function simulate({ days = 30, seed = 1 } = {}) {
     own: 'calm',
     friend: 'gui',
   });
+  return game;
+}
+
+/** 一个钟头一个钟头地过，过到晚上八点（时间停住也停）。 */
+function toEvening(game) {
+  while (!game.ask('clock').stopped && game.ask('clock').minute < 20 * 60)
+    game.dispatch('clock.advance', { minutes: CALENDAR.tickMinutes * 6 });
+}
+
+/**
+ * 跑 days 天，返回 {days: [{day, date, weather, lines}], totals}。
+ * 工具读存档里的世界是为了看全貌（钱数、心烦），画面一侧不许这样做。
+ */
+export function simulate({ days = 30, seed = 1 } = {}) {
+  const game = settle(seed);
   const out = [];
   const totals = { deeds: {}, spent: 0, short: 0, snapped: 0, coped: 0 };
   let lines = [];
@@ -48,8 +77,7 @@ export function simulate({ days = 30, seed = 1 } = {}) {
   for (let i = 0; i < days; i++) {
     const c = game.ask('clock');
     const head = `第${c.day}天 ${c.year}年${c.seasonName}季第${c.dayOfSeason}日 ${game.ask('weather').name}`;
-    while (!game.ask('clock').stopped && game.ask('clock').minute < 20 * 60)
-      game.dispatch('clock.advance', { minutes: CALENDAR.tickMinutes * 6 });
+    toEvening(game);
     const w = world();
     for (const x of w.witness.list)
       if (!witnessSeen.has(x.id) && ['snap', 'cope'].includes(x.act)) {
@@ -108,10 +136,208 @@ export function printLog({ days, totals }, quiet = false) {
   return rows.join('\n');
 }
 
+// 见闻里的一件事记到哪一格：[做的人, 对着的人]。
+const ACT_FIELDS = {
+  chat: ['chat'],
+  treat: ['treat'],
+  withdraw: ['withdraw'],
+  borrow: ['borrow', 'lend'],
+  repay: ['repay'],
+  welsh: ['welsh', 'welshed'],
+  relief: ['relief', 'reliefGot'],
+  reliefQuiet: ['relief', 'reliefGot'],
+  take: ['take'],
+  snap: ['snap'],
+  cope: ['cope'],
+};
+// 事实记到哪一格（事实落在哪天，就记进哪一季）。
+const FACT_FIELDS = {
+  'hope.stage': 'hopeStage',
+  'hope.done': 'hopeDone',
+  'hope.failed': 'hopeFailed',
+  'debt.asked': 'asked',
+};
+
+/**
+ * 跑一局，按季记下每位村民的数，和查红线要看的东西。两类「有事」、红线怎么判在 village-stats.mjs。
+ * 见闻每晚八点翻一遍：新的一条记在它发生的那天；早先的一条多了人知道，记成那天有人听来、有人被传。
+ */
+export function runSeed(seed, days) {
+  const game = settle(seed);
+  const span = CALENDAR.seasonDays,
+    count = Math.ceil(days / span);
+  const seasonOf = day => Math.floor((day - 1) / span);
+  const rows = [],
+    seasons = [];
+  for (let s = 0; s < count; s++) {
+    seasons.push({ season: s, wetDays: 0, chats: {}, opinions: [] });
+    for (const who of ON_MAP)
+      rows.push({
+        seed,
+        season: s,
+        who,
+        ...Object.fromEntries(FIELDS.map(f => [f, 0])),
+        maxStress: 0,
+        days30: 0,
+        days60: 0,
+        coinsEnd: 0,
+        coinsMin: Infinity,
+      });
+  }
+  const rowOf = (s, who) => rows[s * ON_MAP.length + ON_MAP.indexOf(who)];
+  const bump = (day, who, f, n = 1) => {
+    if (ON_MAP.includes(who) && seasonOf(day) < count) rowOf(seasonOf(day), who)[f] += n;
+  };
+  const watch = {
+    honest: [],
+    asks: [],
+    coins: { n: Infinity, house: '', day: 0 },
+    stress: { lo: Infinity, hi: -Infinity },
+  };
+  const hash = createHash('sha256');
+  game.onCommit(facts => {
+    const day = game.ask('clock').day;
+    for (const f of facts) {
+      hash.update(f.type + JSON.stringify(f.data) + '\n');
+      const d = f.data;
+      if (f.type === 'purse.spent') {
+        bump(day, d.house, 'spent');
+        if (d.short) bump(day, d.house, 'short');
+      } else if (Object.hasOwn(FACT_FIELDS, f.type)) bump(day, d.who, FACT_FIELDS[f.type]);
+      if (f.type === 'debt.asked') watch.asks.push(day);
+    }
+  });
+  const seen = new Map(); // 见闻编号 → 头一回翻到时有几个人知道
+  const scan = w => {
+    for (const x of w.witness.list) {
+      if (!seen.has(x.id)) {
+        seen.set(x.id, x.knows.length);
+        const [mine, theirs] = Object.hasOwn(ACT_FIELDS, x.act) ? ACT_FIELDS[x.act] : [];
+        if (mine) bump(x.day, x.who, mine);
+        if (theirs) bump(x.day, x.to, theirs);
+        if (x.act === 'chat' && x.to && seasonOf(x.day) < count) {
+          const chats = seasons[seasonOf(x.day)].chats,
+            pair = [x.who, x.to].sort().join('-');
+          chats[pair] = (chats[pair] || 0) + 1;
+        }
+      } else if (x.knows.length > seen.get(x.id)) {
+        const grown = x.knows.slice(seen.get(x.id));
+        seen.set(x.id, x.knows.length);
+        for (const k of grown) bump(w.clock.day, k, 'heard');
+        bump(w.clock.day, x.who, 'spreadAbout', grown.length);
+      }
+    }
+  };
+  let w;
+  for (let i = 0; i < days; i++) {
+    toEvening(game);
+    w = game.save().state.world;
+    const day = w.clock.day,
+      s = seasonOf(day);
+    scan(w);
+    if (WEATHER_TYPES[w.weather.now]?.tags.includes('wet')) seasons[s].wetDays++;
+    for (const id of ON_MAP) {
+      const r = rowOf(s, id),
+        stress = w.persona[id].stress,
+        coins = w.purses.houses[id].coins;
+      r.maxStress = Math.max(r.maxStress, stress);
+      if (stress >= 30) r.days30++;
+      if (stress >= 60) r.days60++;
+      r.coinsEnd = coins;
+      r.coinsMin = Math.min(r.coinsMin, coins);
+    }
+    for (const [house, h] of Object.entries(w.purses.houses))
+      if (h.coins < watch.coins.n) watch.coins = { n: h.coins, house, day };
+    for (const p of Object.values(w.persona)) {
+      watch.stress.lo = Math.min(watch.stress.lo, p.stress);
+      watch.stress.hi = Math.max(watch.stress.hi, p.stress);
+    }
+    if ((i + 1) % span === 0 || i === days - 1)
+      for (const a of ON_MAP)
+        for (const b of ON_MAP)
+          if (a !== b) seasons[s].opinions.push(game.ask('opinion', a, b).value);
+    game.dispatch('sleep', {});
+  }
+  watch.honest = ON_MAP.filter(id => w.persona[id].tempers.includes('honest'));
+  return { seed, rows, seasons, watch, hash: hash.digest('hex').slice(0, 16) };
+}
+
+/**
+ * 很多局一起量：每个种子跑一局，查红线；头一个种子再跑一遍，全部事实的摘要要一样。
+ * 返回的就是 --json 写出去的那份（耗时 ms 由命令行补上，这里同样的参数每回一样）。
+ */
+export function measure({ seeds = 200, days = 42, from = 1, onSeed = () => {} } = {}) {
+  const data = {
+    meta: { seeds, from, days, seasonDays: CALENDAR.seasonDays, again: true },
+    rows: [],
+    seasons: [],
+    hashes: {},
+    problems: [],
+  };
+  for (let seed = from; seed < from + seeds; seed++) {
+    const raw = runSeed(seed, days);
+    const t = tally(raw);
+    data.rows.push(...t.rows);
+    data.seasons.push(...t.seasons);
+    data.hashes[seed] = raw.hash;
+    data.problems.push(...redLines(raw));
+    onSeed(seed - from + 1);
+  }
+  data.meta.again = runSeed(from, days).hash === data.hashes[from];
+  if (!data.meta.again) data.problems.push(`种子 ${from} 跑两遍，事实不一样`);
+  return data;
+}
+
+const USAGE =
+  '用法：node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]' +
+  ' [--json 出.json] [--against 底.json]';
+
+/** 多种子的命令行。返回退出码：红线没守住、复现不了是 1，参数不对是 2。 */
+function main(argv) {
+  const opt = (key, fallback) => {
+    const i = argv.indexOf('--' + key);
+    return i >= 0 ? argv[i + 1] : fallback;
+  };
+  const [seeds, days, from] = [opt('seeds'), opt('days', 42), opt('from', 1)].map(Number);
+  if (![seeds, days, from].every(n => Number.isInteger(n) && n >= 1)) {
+    console.error(USAGE);
+    return 2;
+  }
+  const against = opt('against');
+  const base = against && JSON.parse(readFileSync(against, 'utf8'));
+  if (base && (base.meta.days !== days || base.meta.seasonDays !== CALENDAR.seasonDays)) {
+    console.error(
+      `${against} 跑的是 ${base.meta.days} 天（一季 ${base.meta.seasonDays} 天），对不上`,
+    );
+    return 2;
+  }
+  const t0 = Date.now();
+  const data = measure({
+    seeds,
+    days,
+    from,
+    onSeed: n => process.stderr.write(`\r已跑 ${n}/${seeds} 局`),
+  });
+  process.stderr.write('\n');
+  data.meta.ms = Date.now() - t0;
+  console.log(formatSummary(data).join('\n'));
+  const out = opt('json');
+  if (out) {
+    mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+    writeFileSync(out, JSON.stringify(data));
+  }
+  if (base) console.log('\n' + formatCompare(compare(base, data), against).join('\n'));
+  return data.problems.length ? 1 : 0;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
-  const quiet = process.argv.includes('--quiet');
-  const days = Number(args[0] || 30),
-    seed = Number(args[1] || 1);
-  console.log(printLog(simulate({ days, seed }), quiet));
+  const argv = process.argv.slice(2);
+  if (argv.includes('--seeds')) process.exitCode = main(argv);
+  else {
+    const args = argv.filter(a => !a.startsWith('--'));
+    const quiet = argv.includes('--quiet');
+    const days = Number(args[0] || 30),
+      seed = Number(args[1] || 1);
+    console.log(printLog(simulate({ days, seed }), quiet));
+  }
 }
