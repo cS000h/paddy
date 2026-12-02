@@ -10,14 +10,22 @@ import {
   HARD,
   DARK,
   quantile,
-  contrast,
-  compare,
   redLines,
   formatSummary,
-  formatCompare,
 } from '../../tools/village-stats.mjs';
 
-const bySeed = o => new Map(Object.entries(o).map(([k, v]) => [Number(k), v]));
+import {
+  wilson,
+  newcombe,
+  pairedNewcombe,
+  zeroUpper,
+  connor,
+  mcnemar,
+  fisher,
+  holm,
+} from '../../tools/stats-math.mjs';
+import { expandFocus, contrast, compare, formatCompare } from '../../tools/village-compare.mjs';
+
 const sumOf = (r, list) => list.reduce((n, f) => n + r[f], 0);
 
 test('「有事」两类：清单不重叠、都是记下的数，闲聊、送吃的、躲清静、盼头进一段、闲话两类都不算', () => {
@@ -61,9 +69,18 @@ test('3 个种子 × 14 天：行的样子对、红线都守住、同一种子�
   }
   const self = compare(data, data);
   assert.ok(self.paired);
-  assert.ok(self.items.every(x => x.diff === 0 && x.lo === 0 && x.hi === 0 && !x.flagged));
+  assert.ok(
+    self.items.every(
+      x =>
+        (x.diff === null
+          ? x.lo === null && x.hi === null
+          : x.diff === 0 && x.lo <= 0 && x.hi >= 0) &&
+        x.p === 1 &&
+        !x.flagged,
+    ),
+  );
   assert.match(formatSummary(data).join('\n'), /红线：都守住了/);
-  assert.match(formatCompare(self).join('\n'), /★ 0 项/);
+  assert.match(formatCompare(self).join('\n'), /没说好看哪几项/);
 });
 
 test('红线查得出来：厚道的人拿了、上门借钱隔不到 7 天、钱出负数、心烦出界', () => {
@@ -107,46 +124,92 @@ test('分位数照底数的取法：排好序取第 ⌊p·n⌋ 个，不动原�
   assert.deepEqual(ten, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
 });
 
-test('改前改后：差和 95% 区间对得上手算的数，同样的输入每回一样', () => {
-  const before = bySeed({ 1: 2, 2: 4, 3: 6 });
-  // 一模一样：差 0，区间 [0, 0]，不标
-  assert.deepEqual(contrast(before, before), {
-    paired: true,
-    before: 4,
-    after: 4,
-    diff: 0,
-    lo: 0,
-    hi: 0,
-    flagged: false,
-  });
-  // 每个种子都多 1：怎么重抽差都是 1，区间收成 [1, 1]，标出来
-  assert.deepEqual(contrast(before, bySeed({ 1: 3, 2: 5, 3: 7 })), {
-    paired: true,
-    before: 4,
-    after: 5,
-    diff: 1,
-    lo: 1,
-    hi: 1,
-    flagged: true,
-  });
-  // 差是 1、1、3，均值 5/3。重抽三个全是 1 的机会 (2/3)³ ≈ 30%，全是 3 的 (1/3)³ ≈ 3.7%，
-  // 都多过 2.5%，所以区间正好是 [1, 3]
-  const mixed = contrast(before, bySeed({ 1: 3, 2: 5, 3: 9 }));
-  assert.equal(mixed.diff, 5 / 3);
-  assert.deepEqual([mixed.lo, mixed.hi, mixed.flagged], [1, 3, true]);
-  assert.deepEqual(contrast(before, bySeed({ 1: 3, 2: 5, 3: 9 })), mixed);
-  // 差是 +1、−1、+1、−1，均值 0。四个全抽到同一边的机会各 1/16 ≈ 6%，区间 [−1, 1]，不标
-  const noise = contrast(bySeed({ 1: 0, 2: 0, 3: 0, 4: 0 }), bySeed({ 1: 1, 2: -1, 3: 1, 4: -1 }));
-  assert.deepEqual([noise.diff, noise.lo, noise.hi, noise.flagged], [0, -1, 1, false]);
-  // 不是同一批种子，两边各自重抽：改前 1、3，改后 5、7，均值差 4。
-  // 改前抽到两个 3、改后抽到两个 5 的机会 1/16，差最小 2；反过来最大 6，区间 [2, 6]
-  assert.deepEqual(contrast(bySeed({ 1: 1, 2: 3 }), bySeed({ 3: 5, 4: 7 })), {
-    paired: false,
-    before: 2,
-    after: 6,
-    diff: 4,
-    lo: 2,
-    hi: 6,
-    flagged: true,
-  });
+test('每局一个数：整局重抽的区间与手算相同，置换和重抽都可复现', () => {
+  const map = (v, start = 0) => new Map(v.map((x, i) => [i + start, x]));
+  for (const [a, b, offset, diff, lo, hi] of [
+    [[2, 4, 6], [2, 4, 6], 0, 0, 0, 0],
+    [[2, 4, 6], [3, 5, 7], 0, 1, 1, 1],
+    [[2, 4, 6], [3, 5, 9], 0, 5 / 3, 1, 3],
+    [[0, 0, 0, 0], [1, -1, 1, -1], 0, 0, -1, 1],
+    [[1, 3], [5, 7], 3, 4, 2, 6],
+  ]) {
+    const run = () => contrast(map(a), map(b, offset)),
+      res = run();
+    assert.equal(res.paired, offset === 0);
+    assert.ok(Math.abs(res.diff - diff) < 1e-12);
+    assert.deepEqual([res.lo, res.hi], [lo, hi]);
+    if (!diff) assert.equal(res.p, 1);
+    else if (offset === 0) assert.ok(Math.abs(res.p - 0.25) < 0.02);
+    assert.deepEqual(run(), res);
+  }
+  const zero = Array(200).fill(0),
+    five = zero.map((_, i) => +(i < 5));
+  for (const [start, lo, hi] of [
+    [0, 0.0525, 0.0725],
+    [200, 0.051, 0.071],
+  ]) {
+    const { p } = contrast(map(zero), map(five, start));
+    assert.ok(p >= lo && p <= hi, String(p));
+  }
+});
+
+test('精确检验、得分区间、Holm 和所需对数核对独立算例', () => {
+  const close = (actual, expected, tol = 1e-6) => {
+    assert.equal(actual.length, expected.length);
+    actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= tol, String(v)));
+  };
+  close(wilson(36, 200), [0.132946, 0.239115]);
+  close(wilson(0, 200), [0, 0.018845]);
+  close(wilson(4, 200), [0.007804, 0.050287]);
+  close([zeroUpper(200)], [0.014867]);
+  close(newcombe(48, 80, 56, 70), [0.0524, 0.3339], 0.00005);
+  close(newcombe(0, 29, 5, 56), [-0.0381, 0.1926], 0.00005);
+  close(pairedNewcombe(0, 0, 4, 196), [-0.002447, 0.050287]);
+  close(pairedNewcombe(30, 10, 20, 140), [-0.003482, 0.103978]);
+  close(
+    [mcnemar(0, 4), mcnemar(10, 20), fisher(0, 200, 4, 200), fisher(36, 200, 49, 200)],
+    [0.125, 0.098737, 0.123123, 0.142172],
+  );
+  close(holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06]);
+  assert.deepEqual([0.1, 0.2, 0.04].map(connor), [312, 626, null]);
+});
+
+test('关注项按输入顺序展开、去重，错误名字立即拒绝', () => {
+  const meta = { days: 42, seasonDays: 14 };
+  assert.deepEqual(expandFocus('dark,borrow,2.borrow', meta), [
+    'dark',
+    '0.borrow',
+    '1.borrow',
+    '2.borrow',
+  ]);
+  assert.deepEqual(expandFocus('2.borrow', meta), ['2.borrow']);
+  assert.throws(() => expandFocus('nope', meta), /可用.*borrow/);
+});
+
+test('按件合并镜像，分母为零留空；比值先加总再相除', () => {
+  const data = measure({ seeds: 2, days: 1 });
+  for (const r of data.rows) for (const f of FIELDS) r[f] = 0;
+  const row = data.rows[0],
+    other = data.rows.find(r => r.seed !== row.seed);
+  Object.assign(row, { borrow: 1, lend: 1, relief: 2, reliefGot: 2, chat: 1 });
+  Object.assign(other, { hopeDone: 3, treat: 4 });
+  const run = () => compare(data, data, { rounds: 100, focus: ['0.take', '0.borrow'] });
+  const get = key => run().items.find(x => x.key === key);
+  assert.equal(get('0.lend'), undefined);
+  assert.equal(get('0.borrow').before, 0.5);
+  assert.equal(get('0.warm').before, 2.5);
+  assert.equal(get('0.warmTop').before, 0.6);
+  assert.equal(get('0.chatShare').before, 0.2);
+  assert.deepEqual(
+    run()
+      .items.slice(0, 2)
+      .map(x => x.key),
+    ['0.take', '0.borrow'],
+  );
+  assert.match(formatCompare(run()).join('\n'), /welshRate 分母为 0/);
+  row.lend++;
+  assert.match(formatCompare(run()).join('\n'), /镜像不符.*借钱.*2 季/);
+  row.borrow = 0;
+  assert.equal(get('welshRate').before, null);
+  assert.equal(get('welshRate').p, 1);
 });

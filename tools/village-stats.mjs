@@ -1,4 +1,4 @@
-// 村志的算数部分：「有事」两类的清单、红线、分位数、汇总成表、改前改后按种子配对比。
+// 村志的算数部分：「有事」两类的清单、红线、分位数、汇总成表、为按种子整局比较保留分子、分母。
 // 不跑游戏，只吃 tools/village-sim.mjs 记下的数，测试直接拿来核。
 // 数的样子（--json 写出去、--against 读回来的都是它）：
 //   meta     {seeds, from, days, seasonDays, again 头一个种子跑两遍一样不一样, ms}
@@ -127,9 +127,15 @@ export function redLines({ seed, rows, watch }) {
   return out;
 }
 
+export const MIRRORS = {
+  borrow: ['lend', '借钱（笔，借进＝借出）'],
+  welsh: ['welshed', '赖账（笔，赖账＝被赖）'],
+  relief: ['reliefGot', '接济（回，接济＝受接济）'],
+  heard: ['spreadAbout', '闲话（回，听来＝被传）'],
+};
 /**
- * 每局一个数的那些量，汇总和比较都按它们来。key 不变，--against 就按 key 对上；
- * share 为真的是「占几成」，digits 是打印几位小数；values 是「种子 → 这一局的数」。
+ * 汇总和比较按 key 对上。kind 区分每局 0/1、普通数、比值的各个分量。
+ * share 为真的是「占几成」，digits 是打印几位小数；values 按种子保留数值或各分量，供整局重抽。
  */
 export function measures({ meta, rows, seasons }) {
   const seeds = [...new Set(seasons.map(x => x.seed))];
@@ -145,25 +151,49 @@ export function measures({ meta, rows, seasons }) {
       key,
       label,
       season,
+      kind: 'number',
       share: false,
       digits: 2,
       ...how,
       values: new Map(seeds.map(seed => [seed, value(seed)])),
     });
   const share = { share: true };
+  const binary = { ...share, kind: 'binary' };
+  const ratio = { ...share, kind: 'ratio' };
   for (let s = 0; s < seasonCount(meta); s++) {
     const R = seed => rowsAt.get(`${seed}:${s}`) || [];
     const S = seed => seasonAt.get(`${seed}:${s}`);
-    add(`${s}.allSixWarm`, '六人各有烟火人情类的事的局', s, seed => +S(seed).allSixWarm, share);
-    add(`${s}.allSixHard`, '六人各有拮据摩擦类的事的局', s, seed => +S(seed).allSixHard, share);
+    add(`${s}.allSixWarm`, '六人各有烟火人情类的事的局', s, seed => +S(seed).allSixWarm, binary);
+    add(`${s}.allSixHard`, '六人各有拮据摩擦类的事的局', s, seed => +S(seed).allSixHard, binary);
     for (const kind of ['warm', 'hard'])
       for (const id of ON_MAP) {
         const has = seed => +R(seed).some(r => r.who === id && r[kind] > 0);
-        add(`${s}.${kind}.${id}`, `${who(id)}有${KIND[kind]}的事`, s, has, share);
+        add(`${s}.${kind}.${id}`, `${who(id)}有${KIND[kind]}的事`, s, has, binary);
       }
-    add(`${s}.warm`, '烟火人情类（件）', s, seed => fieldSum(R(seed), 'warm'));
-    add(`${s}.hard`, '拮据摩擦类（件）', s, seed => fieldSum(R(seed), 'hard'));
-    for (const f of FIELDS) add(`${s}.${f}`, LABELS[f], s, seed => fieldSum(R(seed), f));
+    const total = (seed, fields) => sum(fields.map(f => fieldSum(R(seed), f)));
+    const warm = ['relief', 'hopeDone', 'hopeFailed'];
+    const hard = HARD.filter(f => !['lend', 'welshed'].includes(f));
+    add(`${s}.warm`, '烟火人情类（件）', s, seed => total(seed, warm));
+    add(`${s}.hard`, '拮据摩擦类（件）', s, seed => total(seed, hard));
+    for (const f of FIELDS)
+      add(`${s}.${f}`, LABELS[f], s, seed => fieldSum(R(seed), f), {
+        mirror: MIRRORS[f]?.[0],
+        compareLabel: MIRRORS[f]?.[1],
+      });
+    add(
+      `${s}.warmTop`,
+      '烟火人情最多的一样占比（按件）',
+      s,
+      seed => warm.map(f => fieldSum(R(seed), f)),
+      { ...ratio, top: true },
+    );
+    add(
+      `${s}.chatShare`,
+      '闲聊占日常三样比例',
+      s,
+      seed => [fieldSum(R(seed), 'chat'), total(seed, ['chat', 'treat', 'withdraw'])],
+      ratio,
+    );
     const each = (seed, f) => mean(R(seed).map(f));
     add(`${s}.maxStress`, '各人季内心烦最高', s, seed => each(seed, r => r.maxStress), {
       digits: 1,
@@ -179,70 +209,23 @@ export function measures({ meta, rows, seasons }) {
   }
   const dark = new Set(rows.filter(r => DARK.some(f => r[f] > 0)).map(r => r.seed));
   const label = `${seasonCount(meta)} 季里出过赖账、顺手拿、憋不住的局`;
-  add('dark', label, null, seed => +dark.has(seed), share);
+  add('dark', label, null, seed => +dark.has(seed), binary);
+  const debts = new Map(seeds.map(seed => [seed, [0, 0]]));
+  for (const r of rows) {
+    const pair = debts.get(r.seed);
+    pair[0] += r.welsh;
+    pair[1] += r.borrow;
+  }
+  add('welshRate', '整局赖账占借钱比例', null, seed => debts.get(seed), ratio);
   return list;
 }
 /** 几行里同一样数的合计。 */
 const fieldSum = (rows, f) => sum(rows.map(r => r[f]));
 
-/**
- * 一项的改前改后，a、b 是「种子 → 这一局的数」。种子一样就配对：每个种子改后减改前，
- * 重抽种子取差的均值；不一样就两边各自重抽、均值相减。重抽 rounds 回，掐掉两头各 2.5%
- * 是 95% 区间（自助法），不含 0 的标出来。重抽的随机按 key 定，同样的输入每回算出一样的区间。
- */
-export function contrast(a, b, { key = '', rounds = 2000 } = {}) {
-  const sa = [...a.keys()].sort((x, y) => x - y),
-    sb = [...b.keys()].sort((x, y) => x - y);
-  const paired = sa.length === sb.length && sa.every((s, i) => s === sb[i]);
-  const xs = sa.map(s => a.get(s)),
-    ys = sb.map(s => b.get(s));
-  const rand = randomFor(key);
-  const resample = v => {
-    let t = 0;
-    for (let i = 0; i < v.length; i++) t += v[Math.floor(rand() * v.length)];
-    return t / v.length;
-  };
-  const diffs = paired ? ys.map((y, i) => y - xs[i]) : [];
-  const draws = Array.from({ length: rounds }, () =>
-    paired ? resample(diffs) : resample(ys) - resample(xs),
-  );
-  const lo = quantile(draws, 0.025),
-    hi = quantile(draws, 0.975);
-  const before = mean(xs),
-    after = mean(ys);
-  const diff = paired ? mean(diffs) : after - before;
-  return { paired, before, after, diff, lo, hi, flagged: lo > 1e-12 || hi < -1e-12 };
-}
-
-/** 按名字定的随机（FNV-1a 落种，mulberry32 往下抽），只给重抽用。 */
-function randomFor(text) {
-  let a = 2166136261;
-  for (const ch of text) a = Math.imul(a ^ ch.codePointAt(0), 16777619);
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** 改前改后，按 measures 的 key 对上，一项一项比。 */
-export function compare(before, after, { rounds = 2000 } = {}) {
-  const old = new Map(measures(before).map(m => [m.key, m]));
-  const items = measures(after)
-    .filter(m => old.has(m.key))
-    .map(({ values, ...m }) => ({
-      ...m,
-      ...contrast(old.get(m.key).values, values, { key: m.key, rounds }),
-    }));
-  return { paired: items.every(x => x.paired), rounds, items };
-}
-
 // 打印：中文一个字占两格，按显示宽度补空格，表才对得齐。
 const widthOf = s => [...s].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
 const padEnd = (s, w) => s + ' '.repeat(Math.max(0, w - widthOf(s)));
-const padStart = (s, w) => ' '.repeat(Math.max(0, w - widthOf(s))) + s;
-const pct = (v, digits = 0) => `${(100 * v).toFixed(digits)}%`;
+export const pct = (v, digits = 0) => `${(100 * v).toFixed(digits)}%`;
 
 /** 总表，照底数_总表.txt 的样子，「有事」两类分开。返回一行一行的字。 */
 export function formatSummary(data) {
@@ -298,43 +281,5 @@ export function formatSummary(data) {
     );
   }
   if (problems.length) lines.push('', '没守住的红线：', ...problems.map(p => `  ${p}`));
-  return lines;
-}
-
-/** 改前改后那张表，改数的 PR 里贴的就是它。两边都是 0 的项不列。 */
-export function formatCompare({ paired, rounds, items }, name = '改前') {
-  const show = (x, v, sign = false) => {
-    const text = x.share ? pct(v, 1) : v.toFixed(x.digits);
-    return sign && v >= 0 ? `+${text}` : text;
-  };
-  const lines = [
-    `和 ${name} 比：` +
-      (paired ? '同一批种子，按种子配对' : '不是同一批种子，两边各自重抽') +
-      `；95% 区间用自助法重抽 ${rounds} 回，★ 是区间不含 0 的`,
-    `  ${padEnd('', 34)}${padStart('改前', 9)}${padStart('改后', 9)}${padStart('差', 9)}  95% 区间`,
-  ];
-  let zero = 0,
-    group;
-  for (const x of items) {
-    if (x.before === 0 && x.after === 0) {
-      zero++;
-      continue;
-    }
-    const head = x.season === null ? '整局' : `第 ${x.season + 1} 季`;
-    if (head !== group) lines.push((group = head));
-    lines.push(
-      `${x.flagged ? '★' : ' '} ${padEnd(x.label, 34)}${padStart(show(x, x.before), 9)}` +
-        `${padStart(show(x, x.after), 9)}${padStart(show(x, x.diff, true), 9)}` +
-        `  [${show(x, x.lo, true)}, ${show(x, x.hi, true)}]`,
-    );
-  }
-  const marked = items.filter(x => x.flagged).length;
-  // 很多项一起比，就算改动不相干、只是换了运气，也会有百分之五上下碰巧标出来；
-  // 一边全是 0 的少见事，种子少时区间偏窄。所以 ★ 只说明值得看，要看它落在哪几项上。
-  lines.push(
-    `★ ${marked} 项区间不含 0。${items.length} 项一起比，碰巧标出几项是常事，` +
-      `少见的事种子少时也容易误标；看 ★ 是不是落在这回改动该动的那几项上。` +
-      `两边都是 0 的 ${zero} 项没列。`,
-  );
   return lines;
 }
