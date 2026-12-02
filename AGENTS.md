@@ -74,7 +74,7 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 改村民的盼头                           | `src/content/hopes.js`；你能插手的那一件在 `scenes.js` 的 `hope.*`                                                                                       |
 | 改头半个月怎么攒出性情                 | `src/content/leaning.js`（攒多少冒一句、跟家里性情顶着的话）                                                                                             |
 | 改借钱还钱、接济、传闲话、顺手拿       | 数和答应不答应的话在 `src/content/debts.js`（开口借、还钱的话在 `purse-lines.js`）；借和还在 `src/sim/plugins/debts.js`，接济、拿、传在 `quiet-deeds.js` |
-| 调村里的数以后，看改了多少             | 改前在 main 上跑 `node tools/village-sim.mjs --seeds 200 --json .cache/底.json`，改完加 `--against .cache/底.json` 再跑，PR 里贴表                       |
+| 调村里的数以后，看改了多少             | 子 Issue 写明 `--focus`，一批种子调数，换 `--from 201` 确认，PR 贴两张比较表。命令见 `tools/village-sim.mjs` 开头                                        |
 | 村民拿主意时要用随机                   | 在 `src/sim/streams.js` 的 `STREAM` 末尾登一个新编号、写一句用在哪儿，再调 `roll`；别用 `core.random`，也别拿 `meta.seed` 当种子                         |
 | 让一件活在世界里演出来（采、劈、做饭） | 动作帧画在 `src/art/acts-*.js`（共用的小人在 `worker.js`）；演哪几步写在 `src/world/scripts.js`                                                          |
 | 支持一种新的输入设备（比如手柄）       | `src/world/input.js` 里加一个适配器，发的还是那几种意图                                                                                                  |
