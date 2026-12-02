@@ -9,9 +9,10 @@ import { refuse } from '../kernel/dispatch.js';
 
 /** 这棵菜要多湿才长：爱喝水的要更湿。空地按一般作物算。 */
 const needOf = p => (p.crop && CROPS[p.crop].thirsty ? SOIL.moist : SOIL.wet);
+/** 土够润：明早就算晴天，这格地也还够菜长。 */
+const moistEnough = p => p.water - SOIL.dryLoss >= needOf(p);
 /** 该浇了：明早要是晴天，这格地就不够菜长。熟了的不用浇。 */
-export const needsWater = p =>
-  !(p.crop && isRipe(p.crop, p.age)) && p.water - SOIL.dryLoss < needOf(p);
+export const needsWater = p => !(p.crop && isRipe(p.crop, p.age)) && !moistEnough(p);
 /** 这格地的水最多能到多少：开了沟的存不住那么多水。 */
 const capOf = p => (p.drained ? SOIL.drainedMax : SOIL.waterMax);
 /** 施肥用家里的哪样：堆肥最肥，钓鱼钩上来的水草团和灶膛里的草木灰次之（草木灰还防虫）。 */
@@ -113,8 +114,7 @@ export function installLandCare(ctx, plotAt) {
       if (kind !== 'farm' || !p) return;
       const { fert, moist, dry, weeds, bugs } = FIELD_ODDS;
       compute.part(r, 'field.fert', '地力' + p.fert, (p.fert - 5) * fert);
-      if (p.water >= SOIL.moist && p.water <= SOIL.soggy)
-        compute.part(r, 'field.moist', '土润着', moist);
+      if (moistEnough(p) && p.water <= SOIL.soggy) compute.part(r, 'field.moist', '土润着', moist);
       if (p.water < SOIL.wet) compute.part(r, 'field.dry', '土干了', dry);
       if (p.weeds) compute.part(r, 'field.weeds', '长了草', weeds);
       if (p.bugs) compute.part(r, 'field.bugs', '生了虫', bugs);

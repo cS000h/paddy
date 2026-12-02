@@ -263,13 +263,14 @@ export const land = {
     );
     queries.define('farm.why', (w, action, x, y, at, seed) => why(w, action, x, y, at, seed));
 
-    /** 你那块地（小院）现在的样子：种着没有、长到第几段、最干那格多干、排水沟挖了没有。 */
+    /** 你那块地（小院）现在的样子：种着没有、长到第几段、最干那格多干、有没有哪格该浇、排水沟挖了没有。 */
     function fieldSummary(w) {
       const plots = Object.values(w.land.yard.plots).filter(p => p.crop);
       return {
         planted: plots.length > 0,
         growth: Math.max(0, ...plots.map(p => cropStage(p.crop, p.age))),
         water: plots.length ? Math.min(...plots.map(p => p.water)) : SOIL.waterMax,
+        needsWater: plots.some(needsWater),
         drained: plots.length > 0 && plots.every(p => p.drained),
       };
     }
