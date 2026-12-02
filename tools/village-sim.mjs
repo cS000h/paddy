@@ -5,8 +5,12 @@
 // 很多局一起量：按季汇成一张表，查红线和复现，能存成 JSON、和改之前的按种子配对比。
 //   node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]
 //                              [--json 出.json] [--against 底.json --focus borrow,dark]
-//   子 Issue 先写明看哪几项。在 main 上为两批种子分别存底；改数时用第一批调，
-//   再用没用过的第二批（--from 201）确认。两批各和自己的底比，PR 里贴两张比较表。
+//   子 Issue 先写明看哪几项（--focus 的名字，比如 borrow,dark）。在 main 上为两批种子各存一份底：
+//     node tools/village-sim.mjs --seeds 200 --json .cache/底.json
+//     node tools/village-sim.mjs --seeds 200 --from 201 --json .cache/底-201.json
+//   改数时拿第一批调，最后拿没用过的第二批确认，两张比较表都贴进 PR：
+//     node tools/village-sim.mjs --seeds 200 --against .cache/底.json --focus borrow,dark
+//     node tools/village-sim.mjs --seeds 200 --from 201 --against .cache/底-201.json --focus 同上
 // 测试里 import { simulate } 拿一局的日志，{ measure } 拿多局的数；汇总和比较分别在 village-stats.mjs、village-compare.mjs。
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

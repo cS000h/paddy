@@ -1,3 +1,6 @@
+// 村志比较用的式子（#76）：Wilson 区间、Newcombe 区间（配对、不配对）、精确 McNemar、双侧 Fisher、
+// Holm 校正、Connor 算要几对，和一边全是 0 或全是 1 时的精确界。不认识村子、不碰 src/，
+// 所以单独放：测试直接拿手算的数核，以后别处要比两组「占几成」也能拿去用。
 const Z = 1.959963984540054;
 export function wilson(x, n) {
   const p = x / n,

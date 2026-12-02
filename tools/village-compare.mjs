@@ -1,3 +1,7 @@
+// 村志的改前改后比较（#76），`node tools/village-sim.mjs --against 底.json --focus …` 打出来的就是这张表。
+// 项一多，总有几项碰巧过线，所以 ★ 只打在子 Issue 事先写下的几项上，一起做 Holm 校正。
+// 每局 0/1 的项用精确检验；其余整局重抽种子求区间、置换求 p：少见的事一边常是全 0，
+// 这时重抽算的 p 偏小，置换不会。镜像的两边（借进＝借出这种）只取一边。
 import { measures, MIRRORS, pct } from './village-stats.mjs';
 import {
   wilson,
@@ -328,7 +332,8 @@ export function formatCompare(
     lines.push(parts.join(' | '));
   }
   lines.push(
-    `其余 ${M} 项要是都没变，碰巧 p < 0.05 的最多约 0.05 × ${M} = ${(M * 0.05).toFixed(2)} 项；实际 ${K} 项。`,
+    `其余 ${M} 项就算都没变，平均也有约 ${(M * 0.05).toFixed(1)} 项（${M} × 5%）碰巧 p < 0.05，` +
+      `每回有多有少；实际 ${K} 项。`,
     `两边都是 0 的 ${zero} 项没列。`,
   );
   for (const [label, n] of Object.entries(mirrorCounts))
