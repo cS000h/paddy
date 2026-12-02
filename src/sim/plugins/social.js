@@ -173,7 +173,7 @@ export const social = {
         c.field.growth === 0 &&
         c.field.water <= SOIL.soggy &&
         c.place === 'field';
-      const soil = c.field.water < SOIL.wet ? 'dry' : 'wet';
+      const soil = c.field.needsWater ? 'dry' : 'wet';
       const key = w.clock.day + c.slot + mark(to);
       const greeting = lifeLine(to, c, key, true);
       return {

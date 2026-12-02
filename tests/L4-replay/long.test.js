@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
-import { bestFire } from '../helpers.js';
+import { bestFire, must, stocked, carried } from '../helpers.js';
 
 const show = errors =>
   errors
@@ -91,6 +91,29 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   const market = createChaos(25, { debug: false, saved: fair }).run(1500);
   assert.deepEqual(market.errors, [], show(market.errors));
   for (const [type, t] of Object.entries(market.tally)) done[type] = (done[type] || 0) + t.ok;
+  // 交货要恰好遇上有单、货在家、阿满在村：从第九天的真实单子取一份送过去。
+  const spring = createGame({ seed: 1 });
+  while (spring.ask('clock').day < 9) must(spring, 'sleep');
+  const { item } = spring.ask('town').order.need[0];
+  const delivery = stocked(spring, { [item]: 1 });
+  const before = carried(delivery, item);
+  assert.ok(must(delivery, 'pack.put', { item, n: 1, at }).includes('pack.changed'));
+  assert.equal(carried(delivery, item), before + 1);
+  const aman = delivery.ask('residents').find(p => p.id === 'aman');
+  assert.ok(aman.visible);
+  if (delivery.ask('hero').map !== aman.map) must(delivery, 'travel.to', { to: aman.map });
+  assert.ok(
+    must(delivery, 'town.hand', { item, at: { x: aman.x, y: aman.y } }).includes('town.handed'),
+  );
+  assert.ok(delivery.ask('town').order.need.find(n => n.item === item).got > 0);
+  for (const type of ['pack.put', 'town.hand']) done[type] = (done[type] || 0) + 1;
+  // 端整锅得先在灶上拨出多份；单份炒饭和随手吃的土豆都碰不到这个动作。
+  const stove = stocked(createGame({ seed: 24 }), { rice: 4, pork: 2, egg: 2, wood: 4 });
+  must(stove, 'cook', { items: ['rice', 'pork', 'egg'], method: 'fry', servings: 4, at });
+  const pot = stove.ask('kitchen', at).dishes[0].pot;
+  must(stove, 'pot.carry', { pot, at });
+  assert.equal(stove.ask('table').hands.length, 4);
+  done['pot.carry'] = (done['pot.carry'] || 0) + 1;
   // 以后加了命令，乱玩的人不会用，这里就提醒去 tests/chaos.js 里教它
   const never = createGame()
     .commands()

@@ -1,5 +1,6 @@
 // 看天、挑菜种、看一格地并照料它。
 import { CROPS, ITEMS, SOIL } from '../content/items.js';
+import { FIELD_WEATHER_TIP } from '../content/weather.js';
 import { CALENDAR } from '../content/calendar.js';
 import { costText } from '../shell/words.js';
 import { button, actions, close, title, para, itemRow, itemList } from './html.js';
@@ -12,7 +13,7 @@ export function weatherView(m, game) {
   const why = body.parts.map(p => p.label).join('、');
   const ground = w.tags.includes('wet')
     ? '雨水替你润地，连雨记得开沟；林边也许有新菌子。'
-    : '土里的水不会一夜消失。去地里摸摸干湿，再决定要不要浇。';
+    : FIELD_WEATHER_TIP;
   const sowable = Object.values(CROPS)
     .filter(crop => crop.seasons.includes(clock.season))
     .map(crop => crop.name)

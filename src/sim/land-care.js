@@ -7,6 +7,12 @@ import { refuse } from '../kernel/dispatch.js';
 // 田地的照料：拔草、捉虫、开沟、施肥，以及每天早上地里的变化（干湿、生长、草和虫）。
 // 仍由 land 插件拥有并写入田地，拆文件只为让单个文件保持短小。
 
+/** 这棵菜要多湿才长：爱喝水的要更湿。空地按一般作物算。 */
+const needOf = p => (p.crop && CROPS[p.crop].thirsty ? SOIL.moist : SOIL.wet);
+/** 土够润：明早就算晴天，这格地也还够菜长。 */
+const moistEnough = p => p.water - SOIL.dryLoss >= needOf(p);
+/** 该浇了：明早要是晴天，这格地就不够菜长。熟了的不用浇。 */
+export const needsWater = p => !(p.crop && isRipe(p.crop, p.age)) && !moistEnough(p);
 /** 这格地的水最多能到多少：开了沟的存不住那么多水。 */
 const capOf = p => (p.drained ? SOIL.drainedMax : SOIL.waterMax);
 /** 施肥用家里的哪样：堆肥最肥，钓鱼钩上来的水草团和灶膛里的草木灰次之（草木灰还防虫）。 */
@@ -19,7 +25,7 @@ export function fieldAdvice(p) {
       ? FIELD_ADVICE.ripe
       : p.water > SOIL.soggy
         ? FIELD_ADVICE.soggy
-        : p.water < (c.thirsty ? SOIL.moist : SOIL.wet)
+        : needsWater(p)
           ? FIELD_ADVICE.dry
           : p.bugs
             ? FIELD_ADVICE.bugs
@@ -77,6 +83,7 @@ export function installLandCare(ctx, plotAt) {
     return {
       ...p,
       advice: fieldAdvice(p),
+      needsWater: needsWater(p),
       name: c?.name || '空地',
       days: c?.days || 0,
       // 照现在的样子收，出极品的机会多大、哪几样加减的
@@ -107,8 +114,7 @@ export function installLandCare(ctx, plotAt) {
       if (kind !== 'farm' || !p) return;
       const { fert, moist, dry, weeds, bugs } = FIELD_ODDS;
       compute.part(r, 'field.fert', '地力' + p.fert, (p.fert - 5) * fert);
-      if (p.water >= SOIL.moist && p.water <= SOIL.soggy)
-        compute.part(r, 'field.moist', '土润着', moist);
+      if (moistEnough(p) && p.water <= SOIL.soggy) compute.part(r, 'field.moist', '土润着', moist);
       if (p.water < SOIL.wet) compute.part(r, 'field.dry', '土干了', dry);
       if (p.weeds) compute.part(r, 'field.weeds', '长了草', weeds);
       if (p.bugs) compute.part(r, 'field.bugs', '生了虫', bugs);
@@ -123,8 +129,7 @@ export function installLandCare(ctx, plotAt) {
         t = weather.view(w);
       for (const [map, m] of Object.entries(w.land))
         for (const [key, p] of Object.entries(m.plots)) {
-          const delta = t.water - (t.code === 'sunny' && si === 1 ? 2 : 0);
-          p.water = Math.max(0, Math.min(capOf(p), p.water + delta));
+          p.water = Math.max(0, Math.min(capOf(p), p.water + t.water));
           p.wet = p.water >= SOIL.wet;
           if (!p.crop) continue;
           const c = CROPS[p.crop];
@@ -136,7 +141,7 @@ export function installLandCare(ctx, plotAt) {
             !flooded &&
             !slow &&
             c.seasons.includes(si) &&
-            p.water >= (c.thirsty ? SOIL.moist : SOIL.wet) &&
+            p.water >= needOf(p) &&
             p.water <= SOIL.soggy &&
             !isRipe(p.crop, p.age)
           ) {

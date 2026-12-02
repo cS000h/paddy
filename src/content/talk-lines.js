@@ -129,7 +129,7 @@ export const HEARD = Object.freeze({
 /** 问“近况”：没听说你什么事的时候，说说村里的小事。函数按情形给一句，不合适时给 null。 */
 // prettier-ignore
 export const NEWS = Object.freeze({
-  aman: [c => (c.field.planted && c.field.water < 8 ? '“路过你那块菜畦，土都发白了，记得浇浇水啊。”' : null), '“今天没啥新鲜事——哦对了，小乔又跟那只猫斗上了，又输了。”', '“东头老李家的母鸡又跑丢了，满村找。那只鸡比人还爱串门。”'],
+  aman: [c => (c.field.needsWater && c.field.water < 8 ?'“路过你那块菜畦，土都发白了，记得浇浇水啊。”' : null), '“今天没啥新鲜事——哦对了，小乔又跟那只猫斗上了，又输了。”', '“东头老李家的母鸡又跑丢了，满村找。那只鸡比人还爱串门。”'],
   gui: [c => `“${SEASON_SIGHT[c.season]}。”`, '“小乔那孩子，嘴贫，心眼倒好。你有空多去店里坐坐。”'],
   shi: [c => (c.field.planted && !c.field.drained && c.wet ? '“雨水多，你那畦该挖条排水沟了。”' : null), '“没什么新鲜事。地里的事，天天都一样，又天天不一样。”'],
   qiao: ['“今天进了新菜种，要不要看看？”', '“掌柜昨晚抓了只老鼠，摆在柜台上，跟邀功似的。”'],

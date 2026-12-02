@@ -1,4 +1,5 @@
 // L2 规则：种田。一律通过端口发命令。
+import { createGame } from '../../src/port/game.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, must, refused, plant, growOne, plotAt, carried, FIELD } from '../helpers.js';
@@ -19,6 +20,7 @@ test('锄地、播种、浇水，各扣各的体力和物料', () => {
     x: 6,
     y: 19,
     wet: true,
+    needsWater: false,
     crop: 'qingcai',
     stage: 0,
     ripe: false,
@@ -58,21 +60,74 @@ test('土里的水会保留，雨水补湿，足够湿润的青菜能生长', ()
   assert.ok(must(g, 'sleep').includes('crop.grew'));
   assert.equal(plotAt(g, 6, 19).stage, 1);
   assert.equal(plotAt(g, 6, 19).wet, true);
-  assert.equal(g.ask('farm.detail', 6, 19).water, 16);
+  assert.equal(g.ask('farm.detail', 6, 19).water, 14);
   assert.equal(refused(g, 'farm.water', FIELD), '土还润着，不必再浇');
   must(g, 'sleep');
   assert.ok(g.ask('farm.detail', 6, 19).age >= 1);
 });
 
+for (const seedItem of ['seed.qingcai', 'seedCuke']) {
+  test(seedItem + ' 连晴两天：首日照长并提示该浇，次日缺水停长', () => {
+    let g = newGame(5);
+    const summer = seedItem === 'seedCuke';
+    for (let day = 0; day < (summer ? 14 : 1); day++) must(g, 'sleep');
+    if (summer) {
+      // 夏初的对照局只备一包黄瓜种，锄、种、浇和过夜仍走真实命令。
+      const saved = structuredClone(g.save());
+      const w = saved.state.world;
+      w.packs[w.player.controls].items.seedCuke = 1;
+      g = createGame({ saved, debug: true });
+    }
+    must(g, 'farm.till', FIELD);
+    must(g, 'farm.sow', { ...FIELD, seed: seedItem });
+    must(g, 'farm.water', FIELD);
+    const detail = () => g.ask('farm.detail', FIELD.x, FIELD.y);
+    assert.equal(detail().water, 18);
+    assert.equal(detail().needsWater, false);
+    assert.equal(refused(g, 'farm.water', FIELD), '土还润着，不必再浇');
+    assert.ok(must(g, 'sleep').includes('crop.grew'));
+    assert.equal(g.ask('weather').code, 'sunny');
+    assert.equal(detail().water, 12);
+    assert.equal(detail().needsWater, true);
+    assert.equal(plotAt(g, FIELD.x, FIELD.y).needsWater, true);
+    must(g, 'sleep');
+    assert.equal(g.ask('weather').code, 'sunny');
+    assert.equal(detail().age, 1);
+    must(g, 'farm.water', FIELD);
+    assert.equal(detail().water, 18);
+  });
+}
+
+test('开过沟的菜地连下两场大雨仍然生长，两天都不用浇', () => {
+  const g = newGame(57);
+  must(g, 'sleep');
+  must(g, 'farm.till', FIELD);
+  must(g, 'farm.sow', FIELD);
+  must(g, 'farm.care', { ...FIELD, kind: 'drain' });
+  must(g, 'farm.water', FIELD);
+  for (let morning = 1; morning <= 2; morning++) {
+    must(g, 'sleep');
+    assert.equal(g.ask('weather').code, 'rain');
+    const plot = g.ask('farm.detail', FIELD.x, FIELD.y);
+    assert.equal(plot.water, 24);
+    assert.equal(plot.age, morning);
+    assert.equal(plot.needsWater, false);
+    assert.equal(refused(g, 'farm.water', FIELD), '土还润着，不必再浇');
+  }
+});
+
 test('采收：菜进了行囊，这一格还是锄过的地', () => {
   const g = newGame();
   growOne(g);
+  assert.equal(g.ask('farm.detail', FIELD.x, FIELD.y).needsWater, false);
+  assert.equal(refused(g, 'farm.water', FIELD), '已经能收了。');
   assert.ok(must(g, 'farm.harvest', FIELD).includes('crop.harvested'));
   assert.equal(carried(g, 'veg.qingcai'), 1);
   assert.deepEqual(plotAt(g, 6, 19), {
     x: 6,
     y: 19,
     wet: plotAt(g, 6, 19).wet,
+    needsWater: plotAt(g, 6, 19).needsWater,
     crop: null,
     stage: -1,
     ripe: false,
@@ -127,7 +182,7 @@ test('收过第一茬以后地里会长草：画地的答案里看得见，拔�
   must(g, 'farm.sow', FIELD);
   let plot = plotAt(g, FIELD.x, FIELD.y);
   for (let day = 0; day < 30 && !plot.weeds; day++) {
-    if (g.ask('farm.detail', FIELD.x, FIELD.y).water < 14) must(g, 'farm.water', FIELD);
+    if (plot.needsWater) must(g, 'farm.water', FIELD);
     must(g, 'sleep');
     plot = plotAt(g, FIELD.x, FIELD.y);
   }

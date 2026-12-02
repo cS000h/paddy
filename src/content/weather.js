@@ -1,13 +1,14 @@
 // 采集先用到每日天气；日内变化与预报在M5接上。
+export const FIELD_WEATHER_TIP = '晴天地干得快，留心哪畦该浇。连雨时地里水多，开沟能排水。';
 export const WEATHER_TYPES = {
-  sunny: { name: '晴', temp: 2, water: -4, tags: ['clear', 'bright'] },
-  cloudy: { name: '多云', temp: 0, water: -2, tags: [] },
-  overcast: { name: '阴', temp: -1, water: -1, tags: ['dim'] },
+  sunny: { name: '晴', temp: 2, water: -6, tags: ['clear', 'bright'] },
+  cloudy: { name: '多云', temp: 0, water: -4, tags: [] },
+  overcast: { name: '阴', temp: -1, water: -2, tags: ['dim'] },
   drizzle: { name: '小雨', temp: -3, water: 6, tags: ['wet', 'dim'] },
   rain: { name: '大雨', temp: -4, water: 10, tags: ['wet', 'heavy', 'dim'] },
   storm: { name: '雷阵雨', temp: -3, water: 12, tags: ['wet', 'heavy', 'storm', 'dim'] },
-  fog: { name: '雾', temp: -2, water: 1, tags: ['fog', 'dim'] },
-  snow: { name: '雪', temp: -3, water: 3, tags: ['wet', 'snow', 'cold'] },
+  fog: { name: '雾', temp: -2, water: 0, tags: ['fog', 'dim'] },
+  snow: { name: '雪', temp: -3, water: 2, tags: ['wet', 'snow', 'cold'] },
 };
 const CODES = Object.keys(WEATHER_TYPES);
 // Relative frequency per season [春, 夏, 秋, 冬]. Tweak here; nothing else needs to change.

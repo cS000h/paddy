@@ -114,6 +114,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       x: 8,
       y: 20,
       wet: false,
+      needsWater: true,
       crop: null,
       stage: -1,
       ripe: false,

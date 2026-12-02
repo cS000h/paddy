@@ -14,6 +14,7 @@ import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../src/content/settle.js';
 import { TEMPERS } from '../src/content/traits.js';
 import { ON_MAP } from '../src/content/people.js';
 import { CUTS, METHODS } from '../src/content/recipes.js';
+import { dishSize } from '../src/sim/dish.js';
 import { handheld } from '../src/content/table.js';
 import { FAIR_GAMES } from '../src/content/fair-games.js';
 import { isFairDay } from '../src/content/calendar.js';
@@ -292,7 +293,7 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     const snack = !tally['dish.pack']?.ok && k.dishes.find(d => handheld(d));
     if (snack) {
       const full = game.ask('pack', at);
-      const spare = full.room < 1 && full.items.find(x => x.id !== 'basket');
+      const spare = full.room < dishSize(snack) && full.items.find(x => x.id !== 'basket');
       if (spare) send('pack.take', { item: spare.id, n: 'all', at });
       return send('dish.pack', { id: snack.id, at });
     }
@@ -920,8 +921,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     // 灶台上有能随手吃的、还一回都没装进过行囊：在院里就走到灶前装（不抽随机数）
     if (!tally['dish.pack']?.ok && hero().map === 'yard') {
       const stove = layout('yard').things.find(t => t.act === 'kitchen');
-      if (stove && game.ask('kitchen', standBy(stove)).dishes.some(d => handheld(d)))
-        return kitchenWork(standBy(stove));
+      const snack = stove && game.ask('kitchen', standBy(stove)).dishes.find(d => handheld(d));
+      // 带汤的菜占两格；腾不出地方就继续做别的，别一直守在灶台前。
+      if (snack && pack.room >= dishSize(snack)) return kitchenWork(standBy(stove));
     }
     // 集日货郎出摊、还没套成过圈：去摊前扔一圈（不抽随机数）
     if (!tally['fair.toss']?.ok && game.ask('stalls').includes('peddler')) {
