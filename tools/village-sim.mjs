@@ -4,10 +4,10 @@
 //   node tools/village-sim.mjs [天数=30] [种子=1] [--quiet 只打印最后的总账]
 // 很多局一起量：按季汇成一张表，查红线和复现，能存成 JSON、和改之前的按种子配对比。
 //   node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]
-//                              [--json 出.json] [--against 底.json]
-//   改村里的数之前在 main 上加 --json .cache/底.json 跑一遍，改完加 --against .cache/底.json，
-//   PR 里贴总表和比较表。红线没守住、复现不了，以非零退出。
-// 测试里 import { simulate } 拿一局的日志，{ measure } 拿多局的数；算数在 village-stats.mjs。
+//                              [--json 出.json] [--against 底.json --focus borrow,dark]
+//   子 Issue 先写明看哪几项。在 main 上为两批种子分别存底；改数时用第一批调，
+//   再用没用过的第二批（--from 201）确认。两批各和自己的底比，PR 里贴两张比较表。
+// 测试里 import { simulate } 拿一局的日志，{ measure } 拿多局的数；汇总和比较分别在 village-stats.mjs、village-compare.mjs。
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -17,14 +17,8 @@ import { PEOPLE, ON_MAP } from '../src/content/people.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
-import {
-  FIELDS,
-  tally,
-  redLines,
-  compare,
-  formatSummary,
-  formatCompare,
-} from './village-stats.mjs';
+import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
+import { expandFocus, compare, formatCompare } from './village-compare.mjs';
 
 const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
 
@@ -290,7 +284,7 @@ export function measure({ seeds = 200, days = 42, from = 1, onSeed = () => {} } 
 
 const USAGE =
   '用法：node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]' +
-  ' [--json 出.json] [--against 底.json]';
+  ' [--json 出.json] [--against 底.json --focus borrow,dark]';
 
 /** 多种子的命令行。返回退出码：红线没守住、复现不了是 1，参数不对是 2。 */
 function main(argv) {
@@ -304,6 +298,19 @@ function main(argv) {
     return 2;
   }
   const against = opt('against');
+  let focus = [];
+  if (argv.includes('--focus')) {
+    if (!against) {
+      console.error('--focus 需要 --against');
+      return 2;
+    }
+    try {
+      focus = expandFocus(opt('focus') ?? '', { days, seasonDays: CALENDAR.seasonDays });
+    } catch (error) {
+      console.error(error.message);
+      return 2;
+    }
+  }
   const base = against && JSON.parse(readFileSync(against, 'utf8'));
   if (base && (base.meta.days !== days || base.meta.seasonDays !== CALENDAR.seasonDays)) {
     console.error(
@@ -326,13 +333,13 @@ function main(argv) {
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     writeFileSync(out, JSON.stringify(data));
   }
-  if (base) console.log('\n' + formatCompare(compare(base, data), against).join('\n'));
+  if (base) console.log('\n' + formatCompare(compare(base, data, { focus }), against).join('\n'));
   return data.problems.length ? 1 : 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  if (argv.includes('--seeds')) process.exitCode = main(argv);
+  if (argv.includes('--seeds') || argv.includes('--focus')) process.exitCode = main(argv);
   else {
     const args = argv.filter(a => !a.startsWith('--'));
     const quiet = argv.includes('--quiet');
