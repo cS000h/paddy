@@ -10,7 +10,7 @@
 //   查询 scenes → 今天挂着的几件（谁、在哪儿）
 import { refuse } from '../../kernel/dispatch.js';
 import { is } from '../../kernel/schema.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { ITEMS } from '../../content/items.js';
 import { ON_MAP, PEOPLE } from '../../content/people.js';
 import { checkChance } from '../../content/events.js';
@@ -95,7 +95,7 @@ export const scenes = {
       const list = ON_MAP.filter(
         id => id !== not && persona.get(w, id)?.tempers.some(t => role.tempers.includes(t)),
       )
-        .map((id, i) => ({ id, r: noise(w.meta.seed, w.clock.day, 941 + salt, i) }))
+        .map((id, i) => ({ id, r: roll(w, STREAM.sceneCast, w.clock.day, salt, i) }))
         .sort((a, b) => a.r - b.r);
       return list[0]?.id || null;
     }
@@ -132,7 +132,7 @@ export const scenes = {
         const f = almanac.feast(w);
         if (f && FEASTS[f.id].big) {
           const pool = IDS.filter(id => SCENES[id].feast === f.id)
-            .map((id, i) => ({ id, r: noise(w.meta.seed, day, 953, i) }))
+            .map((id, i) => ({ id, r: roll(w, STREAM.feastScenes, day, i) }))
             .sort((a, b) => a.r - b.r);
           pool.some(({ id }, i) => open(w, id, day, null, i * 2));
         }
@@ -273,9 +273,9 @@ export const scenes = {
       let out = opt;
       if (opt.check) {
         const chance = checkChance(persona.attrs(w, hero).values[opt.check.attr], SCENE_CHECK.dc);
-        const roll = core.random(w) * 100;
-        ok = roll < chance;
-        if (!ok && roll < chance + SCENE_CHECK.near) notes.push(opt.check.near);
+        const dice = core.random(w) * 100;
+        ok = dice < chance;
+        if (!ok && dice < chance + SCENE_CHECK.near) notes.push(opt.check.near);
         out = { ...opt, ...(ok ? opt.check.ok : opt.check.bad) };
       }
       const why2 = `${name(e.a)}那件事`;

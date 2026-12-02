@@ -9,7 +9,7 @@
 //        almanac.join(w) 你在今天的大日子上插了手
 //   查询 almanac → 这一季的年景、今天和下一个节令
 import { is } from '../../kernel/schema.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { ON_MAP } from '../../content/people.js';
 import { mapOfPlace } from '../../content/people.js';
 import { dateOf, CALENDAR } from '../../content/calendar.js';
@@ -69,8 +69,8 @@ export const almanac = {
       const t = w.purses.tally;
       if (t.wet >= YEAR_RULE.flood || t.heavy >= YEAR_RULE.heavy) return 'flood';
       if (t.wet <= YEAR_RULE.drought) return 'drought';
-      const roll = noise(w.meta.seed, w.clock.day, 977, 0);
-      return roll < YEAR_RULE.pest ? 'pest' : roll < YEAR_RULE.good ? 'good' : 'plain';
+      const r = roll(w, STREAM.yearKind, w.clock.day);
+      return r < YEAR_RULE.pest ? 'pest' : r < YEAR_RULE.good ? 'good' : 'plain';
     }
     const seasonStart = w => dateOf(w.clock.day).dayOfSeason === 1 && w.clock.day > 1;
     /** 大日子碰上灾年：换一段旁白和一句话。 */

@@ -11,7 +11,7 @@
 //   查询 stress → 主角的心烦、到了哪一档、是不是憋不住了（给挑的毛病）
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { HERO, ON_MAP } from '../../content/people.js';
 import { TEMPERS, TAGS, COPING } from '../../content/traits.js';
 import { tierOf } from '../../content/talk.js';
@@ -101,7 +101,7 @@ export const stress = {
       if (id === people.who(w)) {
         if (!left.length) return void persona.vex(w, id, -STRESS.snapDrop);
         const order = left
-          .map((c, i) => ({ c, r: noise(w.meta.seed, w.clock.day, 907, i) }))
+          .map((c, i) => ({ c, r: roll(w, STREAM.copingPick, w.clock.day, i) }))
           .sort((a, b) => a.r - b.r)
           .map(x => x.c);
         v.snap = order.slice(0, STRESS.choices);

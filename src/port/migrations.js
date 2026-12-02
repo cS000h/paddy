@@ -19,6 +19,14 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  52(state) {
+    // 村里的随机钉在开局种子上（sim/streams.js）：旧档记不得开局种子，拿眼下存档里的随机数顶上，
+    // 从这一版起它不再变。
+    const w = state.world;
+    w.meta.version = 53;
+    w.meta.root = w.meta.seed;
+    return state;
+  },
   51(state) {
     // 托桂嫂缝衣（sim/plugins/tailor.js）：旧档没托她缝过。
     const w = state.world;
