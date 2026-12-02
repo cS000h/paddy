@@ -1,13 +1,13 @@
 // 家底：村里另外几户和杂货铺钱匣的钱、年景和手头紧的那一笔。玩家家里的钱照旧归 sim.household。
 // 每天清早按营生和年景进出一点钱；有时碰上一笔大开销（修船、抓药），钱不够的那一截记成「手头紧」，
 // 以后进的钱先填它。换季那天按上一季的天气和一点运气重定年景。玩家在杂货铺买卖，钱从铺子的钱匣进出。
-// 随机都用「固定的随机」（sim/noise.js）：不动存档里的随机数，家底的事不会把别处的收成带偏。
+// 随机都用村里的随机（sim/streams.js）：只看开局种子，不动存档里的随机数，家底和别处的收成互不带偏。
 //   服务 purse.houseOf(人) → 户、purse.coins(w, 户)、purse.short(w, 户)、purse.fortune(w, 户)、
 //        purse.move(w, 户, 加减, 缘由) → 实际动了多少（钱不够时只给到 0）、purse.shift(w, 户, 档) 年景压抬几档
 //   查询 purse → 各户叫什么、什么营生、年景怎样、是不是手头紧（钱数只有自己家的看得见，在 home 里）
 //   事实 purse.spent {house, id, title, n, short}、purse.fortune {house, fortune, word, line}
 import { is } from '../../kernel/schema.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { dateOf, isFairDay } from '../../content/calendar.js';
 import {
   HOUSES,
@@ -134,8 +134,8 @@ export const purse = {
         )
         .map(([k, e]) => [k, (e.house ? 2 : 1) * (wet && e.wet ? 2 : 1)]);
       const total = pool.reduce((n, [, x]) => n + x, 0);
-      let roll = noise(w.meta.seed, w.clock.day, 811, i) * total;
-      for (const [k, x] of pool) if ((roll -= x) < 0) return k;
+      let r = roll(w, STREAM.expensePick, w.clock.day, i) * total;
+      for (const [k, x] of pool) if ((r -= x) < 0) return k;
       return pool[pool.length - 1][0];
     }
 
@@ -148,7 +148,7 @@ export const purse = {
           d = dateOf(w.clock.day);
         if (d.dayOfSeason === 1 && w.clock.day > 1) {
           IDS.forEach((id, i) => {
-            const luck = Math.floor(noise(w.meta.seed, w.clock.day, 733, i) * 3) - 1;
+            const luck = Math.floor(roll(w, STREAM.fortuneLuck, w.clock.day, i) * 3) - 1;
             const n = fortuneOf(TRADES[HOUSES[id].trade], p.tally, d.season, luck);
             p.houses[id].fortune = n;
             const say = n > 0 ? 'good' : n < 0 ? 'bad' : null;
@@ -163,13 +163,13 @@ export const purse = {
         IDS.forEach((id, i) => {
           const h = p.houses[id],
             t = TRADES[HOUSES[id].trade];
-          const jitter = Math.floor(noise(w.meta.seed, w.clock.day, 701, i) * 3) - 1;
+          const jitter = Math.floor(roll(w, STREAM.earnJitter, w.clock.day, i) * 3) - 1;
           const earn = Math.max(0, t.earn + h.fortune * t.swing + (fair ? t.fair || 0 : 0));
           move(w, id, earn + jitter > 0 ? earn + jitter : 0);
           move(w, id, -t.spend);
           if (h.short) return;
           const odds = EXPENSE_ODDS.base + Math.max(0, -h.fortune) * EXPENSE_ODDS.bad;
-          if (noise(w.meta.seed, w.clock.day, 757, i) < odds)
+          if (roll(w, STREAM.expenseOdds, w.clock.day, i) < odds)
             spend(w, id, pickExpense(w, id, i), emit);
         });
       },

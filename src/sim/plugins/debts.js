@@ -9,7 +9,7 @@
 import { refuse } from '../../kernel/dispatch.js';
 import { is } from '../../kernel/schema.js';
 import { KINDS, debtOk, askOk, fill, debtsView } from '../debts.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { ON_MAP, PEOPLE } from '../../content/people.js';
 import { EXPENSES } from '../../content/purse.js';
 import { EXPENSE_TEXT } from '../../content/purse-lines.js';
@@ -204,7 +204,7 @@ export const debts = {
           day >= L.ask.from &&
           !(G.asked[id] && day - G.asked[id] < L.ask.again) &&
           opinion.of(w, id, HERO).value >= L.ask.opinion &&
-          noise(w.meta.seed, day, 977, i) < L.ask.odds;
+          roll(w, STREAM.askHero, day, i) < L.ask.odds;
         const lenders = ON_MAP.filter(x => x !== id)
           .map(x => ({ x, will: lendWill(w, x, id) }))
           .sort((a, b) => b.will - a.will || ON_MAP.indexOf(a.x) - ON_MAP.indexOf(b.x));

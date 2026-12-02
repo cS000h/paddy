@@ -1,0 +1,106 @@
+# PR 里加了新汉字时，GitHub 替大家把新字裁进内嵌字体，提交回这个 PR 的分支：本机不用装 Python。
+# 补完以后分支上会多一个「字体：补裁新加的字」的提交，作者再推之前先 git pull 把它拉下来。
+# 机器人推的提交，GitHub 会把这个 PR 在新提交上的检查先挂起：维护者在 PR 页点
+# 「Approve workflows to run」，「PR 检查」等才会在新提交上跑（必过的检查这样才算数）。
+# 从 fork 提的 PR 没有往分支里提交的权限：这里只写缺哪些字，要在本机跑 npm run font:subset。
+name: 补裁字体
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'index.html']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: font-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# 原字体固定用 noto-cjk 的 Serif2.003，下载后按 git 的文件哈希核对；裁字工具的版本也固定，
+# 同样的字每次裁出来的文件才一样。
+env:
+  FONT_URL: https://raw.githubusercontent.com/notofonts/noto-cjk/Serif2.003/Serif/Variable/TTF/Subset/NotoSerifSC-VF.ttf
+  FONT_BLOB: 914d51db3ef9841a98ccb8f48db9e8bddb0b0d72
+  TOOLS: fonttools==4.63.0 brotli==1.2.1
+
+jobs:
+  font:
+    name: 字体
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: 看缺不缺字
+        id: check
+        env:
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          missing="$(node tools/font-subset.mjs --missing)"
+          if [ -z "$missing" ]; then
+            echo "不缺字"
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          elif [ "$FORK" = "true" ]; then
+            echo "mode=fork" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=fix" >> "$GITHUB_OUTPUT"
+          fi
+          echo "chars=$missing" >> "$GITHUB_OUTPUT"
+      - name: 从 fork 提的 PR：只写缺哪些字
+        if: steps.check.outputs.mode == 'fork'
+        env:
+          CHARS: ${{ steps.check.outputs.chars }}
+        run: |
+          {
+            echo "### 缺这些字：$CHARS"
+            echo
+            echo "从 fork 提的 PR 没法自动补。请在本机跑 \`npm run font:subset\`，把 \`src/panels/fonts/\` 下的两个文件一起提交。"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/setup-python@v7
+        if: steps.check.outputs.mode == 'fix'
+        with:
+          python-version: '3.12'
+      - name: 装裁字工具
+        if: steps.check.outputs.mode == 'fix'
+        run: pip install $TOOLS
+      - uses: actions/cache@v6
+        if: steps.check.outputs.mode == 'fix'
+        with:
+          path: .cache/fonts
+          key: noto-serif-sc-Serif2.003-fonttools-4.63.0
+      - name: 取原字体
+        if: steps.check.outputs.mode == 'fix'
+        run: |
+          f=.cache/fonts/NotoSerifSC-VF.ttf
+          if [ ! -f "$f" ]; then
+            mkdir -p .cache/fonts
+            curl -fsSL -o "$f" "$FONT_URL"
+          fi
+          test "$(git hash-object "$f")" = "$FONT_BLOB"
+      - name: 裁字
+        if: steps.check.outputs.mode == 'fix'
+        run: npm run font:subset
+      - name: 提交回 PR 的分支
+        if: steps.check.outputs.mode == 'fix'
+        env:
+          CHARS: ${{ steps.check.outputs.chars }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/panels/fonts/chars.txt src/panels/fonts/noto-serif-sc.woff2
+          git commit -m '字体：补裁新加的字（GitHub 自动）'
+          git push origin "HEAD:$HEAD_REF"
+          {
+            echo "### 补裁了这些字：$CHARS"
+            echo
+            echo "已经提交回 \`$HEAD_REF\`。在本机接着改之前先 \`git pull\`，把这个提交拉下来。"
+            echo
+            echo "新提交上的检查要等维护者在 PR 页点「Approve workflows to run」才会跑。"
+          } >> "$GITHUB_STEP_SUMMARY"

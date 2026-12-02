@@ -73,6 +73,8 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 改村民的盼头                           | `src/content/hopes.js`；你能插手的那一件在 `scenes.js` 的 `hope.*`                                                                                       |
 | 改头半个月怎么攒出性情                 | `src/content/leaning.js`（攒多少冒一句、跟家里性情顶着的话）                                                                                             |
 | 改借钱还钱、接济、传闲话、顺手拿       | 数和答应不答应的话在 `src/content/debts.js`（开口借、还钱的话在 `purse-lines.js`）；借和还在 `src/sim/plugins/debts.js`，接济、拿、传在 `quiet-deeds.js` |
+| 调村里的数以后，看改了多少             | 改前在 main 上跑 `node tools/village-sim.mjs --seeds 200 --json .cache/底.json`，改完加 `--against .cache/底.json` 再跑，PR 里贴表                       |
+| 村民拿主意时要用随机                   | 在 `src/sim/streams.js` 的 `STREAM` 末尾登一个新编号、写一句用在哪儿，再调 `roll`；别用 `core.random`，也别拿 `meta.seed` 当种子                         |
 | 让一件活在世界里演出来（采、劈、做饭） | 动作帧画在 `src/art/acts-*.js`（共用的小人在 `worker.js`）；演哪几步写在 `src/world/scripts.js`                                                          |
 | 支持一种新的输入设备（比如手柄）       | `src/world/input.js` 里加一个适配器，发的还是那几种意图                                                                                                  |
 | 上一个新的运行环境（桌面壳、小游戏）   | 照 `src/platform/web.js` 的形状再写一个平台                                                                                                              |
@@ -159,16 +161,25 @@ export const example = {
    PR 里 `Closes` 的是子 Issue。
 6. **提 PR 前**：`npm run format`、`npm test` 全过；打了「要浏览器测」的再跑 `npm run test:browser`。
    测试不过就修代码，不删测试、不改断言凑通过；有意改了行为要改测试的，PR 里写为什么。
+   只有字体检查报「这些字还没裁进字体」可以先推：GitHub 的「补裁字体」会裁好、提交回这个分支，
+   之后再推之前先 `git pull`。补完以后新提交上的检查要等 cS000h 在 PR 页批准才会跑，不用管它。
 7. **不碰 `docs/执行方案.md`**，整份只由 cS000h 改。
 8. **不合并 PR、不开自动合并、不往 main 推。** 只推自己的分支、开 PR；合并只由 cS000h 来。
 9. **README 只写不常变的东西**：游戏是什么、在哪玩、怎么操作、怎么跑起来、文档在哪。改了操作方式、
    运行命令、网址或文档位置，在同一个 PR 里改 README 对应的那一段；加玩法、调数值不碰 README，
    进度只写在 `docs/执行方案.md`。
+10. **Issue 和 PR 这样写**（读的是一起开发的人，要一读就懂）：
+    - 标题动词开头，说清做什么，再用「以便」「用来」「以免」带出目的，一行写完。
+      例：「让村民的决定单独取随机数，以免受其他抽签干扰」。不要写成过程描述或一串要点。
+    - 正文最前面三句：**为什么**、**做了什么**（Issue 写「做成什么样」）、**结果**；文件、数据、对比表放在后面。
+    - 总 Issue 的清单一步一行：`- [ ] #编号 第 N 步：标题`，最多补半句；怎么做写在子 Issue 正文开头，一两句话。
+    - 术语（村志、回放指纹、存档版本……）第一次出现时解释一次；不写只有写的人自己懂的说法。
 
 **和 main 冲突时**（人说「同步最新 main，按 AGENTS.md 解决冲突」）：把 main 合进本分支，然后——
 
 - 回放指纹 `GOLDEN.fingerprint`：取 main 的，跑 `npm test`，按 L4 的提示写回新指纹。
-- 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，再跑 `npm run font:subset`。
+- 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，推上去，缺的字「补裁字体」会补上
+  （从 fork 提的 PR 补不了，要在本机跑 `npm run font:subset`）。
 - 存档版本：main 已经升过版本，本分支的版本号和迁移往后挪一版，重做样本存档（`node tools/make-fixture.mjs`）。
 - 登记表（`src/sim/index.js` 的 `PLUGINS`、`src/art/index.js`、`tests/chaos.js`、`TESTING.md` 的清单）：
   两边新加的都留下。

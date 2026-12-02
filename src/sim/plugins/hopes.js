@@ -7,7 +7,7 @@
 //   过了日子还没攒满，办不成：他心烦涨一大截 → hope.failed {who, line, notes}
 //   查询 hopes → 六位村民各盼什么、到了哪一段、办成没有
 import { is } from '../../kernel/schema.js';
-import { noise } from '../noise.js';
+import { STREAM, roll } from '../streams.js';
 import { PEOPLE } from '../../content/people.js';
 import { HOPES, HOPE_PACE as P } from '../../content/hopes.js';
 import { FEASTS } from '../../content/almanac.js';
@@ -97,7 +97,7 @@ export const hopes = {
             return;
           }
           const house = purse.houseOf(id);
-          const jitter = Math.floor(noise(w.meta.seed, day, 991, i) * (P.jitter + 1));
+          const jitter = Math.floor(roll(w, STREAM.hopeJitter, day, i) * (P.jitter + 1));
           const gain = Math.max(
             0,
             P.base + (house ? purse.fortune(w, house) : 0) * P.fortune + jitter,

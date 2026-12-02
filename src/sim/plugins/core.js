@@ -5,7 +5,7 @@ import { ITEMS } from '../../content/items.js';
 import { BUFFS, LEDGER_LABELS } from '../../content/body.js';
 import { MODIFIERS } from '../../content/modifiers.js';
 
-export const SAVE_VERSION = 52;
+export const SAVE_VERSION = 53;
 
 const LEDGER_MAX = 60;
 
@@ -28,12 +28,20 @@ export const core = {
   install(ctx) {
     const { schema, queries } = ctx.services;
 
+    // seed：存档里的随机数，core.random 每抽一次往前走一格。
+    // root：开局种子，一局里不变；村里拿主意的随机只认它（sim/streams.js 的 roll）。
     schema.slice('meta', {
-      initial: env => ({ version: SAVE_VERSION, seed: env.seed >>> 0, nextId: 1 }),
+      initial: env => ({
+        version: SAVE_VERSION,
+        seed: env.seed >>> 0,
+        root: env.seed >>> 0,
+        nextId: 1,
+      }),
       validate: m =>
         check([
           [m.version === SAVE_VERSION, 'version'],
           [is.int(m.seed, 0, 0xffffffff), 'seed'],
+          [is.int(m.root, 0, 0xffffffff), 'root'],
           [is.int(m.nextId, 1), 'nextId'],
         ]),
     });
@@ -84,6 +92,7 @@ export const core = {
     );
 
     // 带种子的随机数：同一个存档、同一串命令，结果永远相同（可回放、可测试）。
+    // 你这边的抽签用它；村里拿主意用 sim/streams.js 的 roll，不跟着它走。
     const random = ctx.own(w => {
       w.meta.seed = (Math.imul(w.meta.seed, 1664525) + 1013904223) >>> 0;
       return w.meta.seed / 4294967296;

@@ -2,8 +2,10 @@
 // 稻间 0.12 的正文就是这套宋体；手机上不一定装着，所以字体跟着游戏走。只裁用到的字，单文件版才不会太大。
 // 原字体是可变字重的，只留 400–700 这一段：正文 400，标题 600，印上的字 700，一个文件全有。
 //
-// 什么时候跑：加了新的中文字以后（L1 的字体检查会报出缺哪些字）。
-// 要先准备：
+// 什么时候跑：加了新的中文字以后（L1 的字体检查会报出缺哪些字）。PR 里不用自己跑：GitHub 的
+// 「补裁字体」（.github/workflows/font.yml）会替你裁好、提交回 PR 的分支。
+// 只想看缺哪些字：node tools/font-subset.mjs --missing（不用 Python，没缺就打印空行）。
+// 要在本机裁，先准备：
 //   1. Python 装好 fonttools 和 brotli：pip install fonttools brotli
 //   2. 原字体 NotoSerifSC-VF.ttf 放在 .cache/fonts/（Windows 装了思源宋体时直接从 C:\Windows\Fonts 取）。
 //      下载：https://github.com/notofonts/noto-cjk/tree/main/Serif/Variable/TTF/Subset
@@ -48,7 +50,16 @@ function python(args) {
   process.exit(1);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** 用到了、但还没裁进字体的字。 */
+export function missingCharacters() {
+  const covered = new Set(readFileSync(path.join(out, 'chars.txt'), 'utf8'));
+  return [...usedCharacters()].filter(ch => !covered.has(ch)).join('');
+}
+
+const main = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (main && process.argv.includes('--missing')) {
+  console.log(missingCharacters());
+} else if (main) {
   const source = SOURCES.find(existsSync);
   if (!source) {
     console.error(
