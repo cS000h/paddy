@@ -1,7 +1,7 @@
 import { daylight } from '../art/daylight.js';
 // 世界里不依赖画面的算法：寻路、面前是哪一格、点一下该做什么。
 // 这个文件不引用 Phaser，也不碰浏览器，所以能在 Node 里直接测试。
-import { TOOLS, SOIL, isRipe } from '../content/items.js';
+import { TOOLS, isRipe } from '../content/items.js';
 import { routeTo, walkable, groundAt } from '../content/maps/index.js';
 
 export const TILE = 16;
@@ -110,9 +110,8 @@ export function sideSpot(walk, from, target, toll = null) {
 export function fieldTool(plot) {
   if (!plot) return 'hoe';
   if (plot.crop && isRipe(plot.crop, plot.age)) return 'hand';
-  if (plot.water < SOIL.wet) return 'can';
-  if (!plot.crop) return 'seed';
-  return plot.water < SOIL.moist ? 'can' : null;
+  if (!plot.crop) return plot.wet ? 'seed' : 'can';
+  return plot.needsWater ? 'can' : null;
 }
 
 /** 工具 → 对应的命令。 */

@@ -52,6 +52,7 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 想做的事                               | 改哪里                                                                                                                                                   |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 加一种作物、物品、台词，调数值         | `src/content/`                                                                                                                                           |
+| 改浇水、干湿、天气给地加减的水         | `src/content/items.js` 的 `SOIL`、`src/content/weather.js`；跑 `node tools/farm-sim.mjs 100 all` 看四季                                                  |
 | 改乡邻去哪儿、几点回家                 | `src/content/people.js` 的 `ROUTINES`、`ROUTINE_DAY`                                                                                                     |
 | 改做完一件事后的那段话                 | `src/content/life-text.js`；规则把它写进事实的 `line`，画面照着显示                                                                                      |
 | 加一条玩法规则                         | `src/sim/plugins/` 里加一个插件，列进 `src/sim/index.js` 的 `PLUGINS`                                                                                    |

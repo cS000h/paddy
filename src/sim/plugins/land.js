@@ -16,7 +16,7 @@ import { FIRST_FINE, fineId, prizeLine } from '../../content/quality.js';
 import { fill } from '../../content/text.js';
 import { MAPS, farmable, waterSource, isHome } from '../../content/maps/index.js';
 import { dateOf } from '../../content/calendar.js';
-import { fieldAdvice, installLandCare } from '../land-care.js';
+import { fieldAdvice, installLandCare, needsWater } from '../land-care.js';
 import { near } from './people.js';
 
 const key = (x, y) => `${x},${y}`;
@@ -121,7 +121,8 @@ export const land = {
         return home ? null : '菜种在家里的橱柜里，先回去拿上';
       }
       if (action === 'can') {
-        if (plot.water >= SOIL.moist) return '土还润着，不必再浇';
+        if (plot.crop && isRipe(plot.crop, plot.age)) return fieldAdvice(plot);
+        if (!needsWater(plot)) return '土还润着，不必再浇';
         return store.water(w) > 0 ? null : '水壶空了，去水缸、水井或溪边打水';
       }
       if (action === 'hand') {
@@ -183,7 +184,8 @@ export const land = {
       farm('can', (w, map, x, y, fact) => {
         store.pour(w);
         const p = plotAt(w, map, x, y);
-        p.water = Math.min(p.drained ? SOIL.drainedMax : SOIL.waterMax, p.water + SOIL.pour);
+        const cap = p.drained ? SOIL.drainedMax : SOIL.waterMax;
+        p.water = Math.max(p.water, Math.min(cap, SOIL.soak));
         p.wet = p.water >= SOIL.wet;
         fact('plot.watered', { map, x, y });
       }),
@@ -249,6 +251,7 @@ export const land = {
           x,
           y,
           wet: p.wet,
+          needsWater: needsWater(p),
           crop: p.crop,
           ...(withAdvice && p.crop ? { name: CROPS[p.crop].name, advice: fieldAdvice(p) } : {}),
           stage: p.crop ? cropStage(p.crop, p.age) : -1,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame } from '../src/port/game.js';
 import { bestLog } from '../src/sim/cook-fire.js';
 import { LEVELS } from '../src/content/growth.js';
+import { SOIL } from '../src/content/items.js';
 import { MAPS, walkable } from '../src/content/maps/index.js';
 
 /** 新开一局，写入检查总是开着。 */
@@ -74,8 +75,8 @@ export function growOne(game, spot = FIELD) {
   plant(game, spot);
   for (let day = 0; day < 12 && !plotAt(game, spot.x, spot.y).ripe; day++) {
     const p = game.ask('farm.detail', spot.x, spot.y);
-    if (p.water > 26 && !p.drained) must(game, 'farm.care', { ...spot, kind: 'drain' });
-    if (p.water < 14) must(game, 'farm.water', spot);
+    if (p.water > SOIL.soggy && !p.drained) must(game, 'farm.care', { ...spot, kind: 'drain' });
+    if (p.needsWater) must(game, 'farm.water', spot);
     must(game, 'sleep');
   }
   assert.ok(plotAt(game, spot.x, spot.y).ripe, '照料后的青菜应当成熟');
