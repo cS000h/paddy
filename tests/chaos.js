@@ -150,6 +150,11 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   };
   const standBy = spot => ({ ...pick(spot.around), dir: pick(DIRS) });
   const goods = at => game.ask('goods', at);
+  // 手上空着、也没抱着脏碗，才端得起一锅
+  const handsFree = () => {
+    const tb = game.ask('table');
+    return !tb.hands.length && !sum(tb.ware.stack);
+  };
   const some = (list, n) => {
     const rest = [...list];
     const out = [];
@@ -297,6 +302,9 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       if (spare) send('pack.take', { item: spare.id, n: 'all', at });
       return send('dish.pack', { id: snack.id, at });
     }
+    // 灶上有拨了几份的一锅、还一回都没连锅端成过：手上空着就连锅端走（不抽随机数）
+    const whole = !tally['pot.carry']?.ok && k.dishes.find(d => d.pot && !handheld(d));
+    if (whole && handsFree()) return send('pot.carry', { pot: whole.pot, at });
     // 灶台上的饭端走或吃掉，身上的饭收回灶台或吃掉，否则做一锅
     if (k.dishes.length && roll < 0.5) {
       if (chance(0.4)) return send('dish.eat', { id: pick(k.dishes).id, at });
@@ -925,14 +933,23 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
       // 带汤的菜占两格；腾不出地方就继续做别的，别一直守在灶台前。
       if (snack && pack.room >= dishSize(snack)) return kitchenWork(standBy(stove));
     }
+    // 灶上有拨了几份的一锅、还一回都没连锅端成过、手上空着：在院里就走到灶前端（不抽随机数；
+    // 抱着脏碗端不起，不去，免得一直守在灶前）
+    if (!tally['pot.carry']?.ok && hero().map === 'yard' && handsFree()) {
+      const stove = layout('yard').things.find(t => t.act === 'kitchen');
+      const near = stove && { ...stove.around[0], dir: 'up' };
+      if (near && game.ask('kitchen', near).dishes.some(d => d.pot && !handheld(d)))
+        return kitchenWork(near);
+    }
     // 集日货郎出摊、还没套成过圈：去摊前扔一圈（不抽随机数）
     if (!tally['fair.toss']?.ok && game.ask('stalls').includes('peddler')) {
       const q = game.ask('fair.game', 'toss');
       if (!q.reason && q.cost <= game.ask('home').coins) return peddlerToss();
     }
-    // 集日身上带着瓜、还没比成过：去集上比一回（不抽随机数）
-    const fairDay = isFairDay(game.ask('clock').day);
-    if (fairDay && carried && pack.room > 0 && !tally['fair.weigh']?.ok) return fairWeigh(carried);
+    // 集日身上带着瓜、还没比成过：去集上比一回（不抽随机数）。菜摊没摆出来的集日不去：
+    // 去了只在菜摊前被拒、时辰不走，下一步又去，这一局就卡在这一天
+    const vegFair = isFairDay(game.ask('clock').day) && game.ask('stalls').includes('veg');
+    if (vegFair && carried && pack.room > 0 && !tally['fair.weigh']?.ok) return fairWeigh(carried);
     const town = game.ask('town');
     const coins = game.ask('home').coins;
     const want = !town.away && town.room > 0 && town.offer.find(o => !o.had && o.coins <= coins);

@@ -51,6 +51,9 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   // 再烤一个土豆：能随手吃的装进行囊（dish.pack）也难碰上
   const roast = { items: ['potato'], method: 'roast' };
   assert.ok(cook.dispatch('cook', { ...roast, log: bestFire(cook, roast), at }).ok);
+  // 再熬一锅白粥拨两份：连锅端（pot.carry）也难碰上
+  const congee = { items: ['rice'], method: 'stew' };
+  assert.ok(cook.dispatch('cook', { ...congee, servings: 2, log: bestFire(cook, congee), at }).ok);
   const save = structuredClone(cook.save());
   save.state.world.match.echo = {
     day: 1,
