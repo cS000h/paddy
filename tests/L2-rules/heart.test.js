@@ -10,7 +10,7 @@ import { TEMPERS, TAGS, COPING } from '../../src/content/traits.js';
 import { FACT_TAGS, PLACE_TAGS, DAY_TAGS } from '../../src/content/stress.js';
 import { UP_LINES, DOWN_LINES, COPE_TEXT } from '../../src/content/stress-lines.js';
 import { EXPENSE_TEXT } from '../../src/content/purse-lines.js';
-import { aiOf, scoreOf } from '../../src/sim/deeds.js';
+import { profileOf, scoreOf } from '../../src/sim/deeds.js';
 import { simulate, printLog } from '../../tools/village-sim.mjs';
 
 /** 从存档里摆一个场面再读进来（写入检查开着）。 */
@@ -265,15 +265,15 @@ test('村民按性情做事：每段时辰打一轮分，同一个种子结果�
 });
 
 test('打分：性情的分量给足——怕生的人不爱闲聊，热络的人爱；抠门的人不送吃的', () => {
-  const ai = tempers => aiOf({ tempers });
+  const who = tempers => profileOf({ tempers }, 'resident');
   const mid = { roll: 0.5 };
   assert.ok(
-    scoreOf(DEEDS.chat, ai(['gregarious']), mid, 12) > scoreOf(DEEDS.chat, ai(['shy']), mid, 12),
+    scoreOf(DEEDS.chat, who(['gregarious']), mid, 12) > scoreOf(DEEDS.chat, who(['shy']), mid, 12),
   );
   // 就算起伏抽到最高、好感五十，抠门又怕生的人也过不了送吃的门槛
   const top = { roll: 1, opinion: 50 };
-  assert.ok(scoreOf(DEEDS.treat, ai(['stingy', 'shy']), top, 12) < 25);
-  assert.ok(scoreOf(DEEDS.treat, ai(['generous', 'gregarious']), top, 12) >= 25);
+  assert.ok(scoreOf(DEEDS.treat, who(['stingy', 'shy']), top, 12) < 25);
+  assert.ok(scoreOf(DEEDS.treat, who(['generous', 'gregarious']), top, 12) >= 25);
 });
 
 test('村志工具：不开画面跑 30 天，逐日打印得出一份日志', () => {
