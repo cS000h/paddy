@@ -107,6 +107,13 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   );
   assert.ok(delivery.ask('town').order.need.find(n => n.item === item).got > 0);
   for (const type of ['pack.put', 'town.hand']) done[type] = (done[type] || 0) + 1;
+  // 端整锅得先在灶上拨出多份；单份炒饭和随手吃的土豆都碰不到这个动作。
+  const stove = stocked(createGame({ seed: 24 }), { rice: 4, pork: 2, egg: 2, wood: 4 });
+  must(stove, 'cook', { items: ['rice', 'pork', 'egg'], method: 'fry', servings: 4, at });
+  const pot = stove.ask('kitchen', at).dishes[0].pot;
+  must(stove, 'pot.carry', { pot, at });
+  assert.equal(stove.ask('table').hands.length, 4);
+  done['pot.carry'] = (done['pot.carry'] || 0) + 1;
   // 以后加了命令，乱玩的人不会用，这里就提醒去 tests/chaos.js 里教它
   const never = createGame()
     .commands()
