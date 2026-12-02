@@ -12,7 +12,7 @@ import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import { PLACE_TAGS, DAY_TAGS, STRESS } from '../../content/stress.js';
 import { isFairDay } from '../../content/calendar.js';
-import { DEED_RULES, aiOf, situationOf, scoreOf, choose, rested } from '../deeds.js';
+import { DEED_RULES, profileOf, situationOf, scoreOf, choose, rested } from '../deeds.js';
 import { witnessLine } from './witness.js';
 
 const DEED_IDS = Object.keys(DEEDS);
@@ -54,7 +54,8 @@ export const deeds = {
 
     /** 一个人在这一段里最想做的那件：{id, to, score}，没有过门槛的就是 null。 */
     function best(w, a, here, slot) {
-      const ai = aiOf(persona.get(w, a)),
+      // 这一步打分的只有 ON_MAP 那六位，都是常驻；起伏的随机编号也用 ON_MAP 里的序号，流动人（#86）来了要另编
+      const who = profileOf(persona.get(w, a), 'resident'),
         d = w.deeds;
       const ai_ = ON_MAP.indexOf(a);
       const list = [];
@@ -69,7 +70,7 @@ export const deeds = {
             ...situationOf(w, a, b, api),
             roll: roll(w, STREAM.deedJitter, w.clock.day, slot, ai_, di, bi),
           };
-          list.push({ id, to: b, score: scoreOf(def, ai, at, DEED_ROLL.jitter) });
+          list.push({ id, to: b, score: scoreOf(def, who, at, DEED_ROLL.jitter) });
         }
       });
       return choose(list, DEED_ROLL.threshold);
