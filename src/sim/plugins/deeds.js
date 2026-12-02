@@ -1,6 +1,7 @@
 // 村民自己做事：每段时辰（清晨、午前、午后、傍晚，见 content/people.js 的 ROUTINE_DAY）打一轮分。
-// 同一处的乡邻，每人把能做的动作对每个在场的人打一遍分（sim/deeds.js），挑最高的那件，过了门槛才做；
-// 一段时辰一人最多做一件。待在哪儿本身也算做法（田里算干农活，后山算独处），心烦跟着涨落；
+// 同一处的乡邻，每人把能做的动作对每个在场的人打一遍分，挑最高的那件，过了门槛才做；
+// 读处境、打分、挑选都在 sim/deeds.js，这里只管什么时候打一轮、对谁打。一段时辰一人最多做一件。
+// 待在哪儿本身也算做法（田里算干农活，后山算独处），心烦跟着涨落；
 // 心烦高、带着毛病的，用毛病解一回闷。做了的事留一条见闻，在场的人都知道。
 // 起伏用村里的随机（sim/streams.js）：只看开局种子和哪天、哪段、谁对谁，你那边多抽几回签也带不偏。
 //   事实 deed.done {who, to, id, name, map, place, line}
@@ -11,7 +12,7 @@ import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import { PLACE_TAGS, DAY_TAGS, STRESS } from '../../content/stress.js';
 import { isFairDay } from '../../content/calendar.js';
-import { DEED_RULES, aiOf, scoreOf, rested } from '../deeds.js';
+import { DEED_RULES, profileOf, situationOf, scoreOf, choose, rested } from '../deeds.js';
 import { witnessLine } from './witness.js';
 
 const DEED_IDS = Object.keys(DEEDS);
@@ -42,7 +43,7 @@ export const deeds = {
     const { schema, queries, reactions, weather, persona, residents, opinion, stress, witness } =
       ctx.services;
     const { purse } = ctx.services;
-    const api = { opinion, stress, purse };
+    const api = { opinion, stress, purse, persona };
 
     // at：最近打过分的是哪一天的第几段（天 × 4 + 段），免得同一段打两回；done：今天谁做了几回什么
     schema.slice('deeds', {
@@ -53,36 +54,26 @@ export const deeds = {
 
     /** 一个人在这一段里最想做的那件：{id, to, score}，没有过门槛的就是 null。 */
     function best(w, a, here, slot) {
-      const p = persona.get(w, a),
-        ai = aiOf(p),
+      // 这一步打分的只有 ON_MAP 那六位，都是常驻；起伏的随机编号也用 ON_MAP 里的序号，流动人（#86）来了要另编
+      const who = profileOf(persona.get(w, a), 'resident'),
         d = w.deeds;
       const ai_ = ON_MAP.indexOf(a);
-      let top = null;
+      const list = [];
       DEED_IDS.forEach((id, di) => {
         const def = DEEDS[id];
         if ((d.done[`${a}:${id}`] || 0) >= def.daily) return;
         const targets = def.target === 'self' ? [null] : here.filter(b => b !== a);
         for (const b of targets) {
           if (!rested(w, id, a, b) || DEED_RULES[id].can(w, a, b, api) !== true) continue;
+          const bi = b ? ON_MAP.indexOf(b) + 1 : 0;
           const at = {
-            opinion: b ? opinion.of(w, a, b).value : 0,
-            stress: p.stress,
-            roll: roll(
-              w,
-              STREAM.deedJitter,
-              w.clock.day,
-              slot,
-              ai_,
-              di,
-              b ? ON_MAP.indexOf(b) + 1 : 0,
-            ),
+            ...situationOf(w, a, b, api),
+            roll: roll(w, STREAM.deedJitter, w.clock.day, slot, ai_, di, bi),
           };
-          const score = scoreOf(def, ai, at, DEED_ROLL.jitter);
-          if (score >= DEED_ROLL.threshold && (!top || score > top.score))
-            top = { id, to: b, score };
+          list.push({ id, to: b, score: scoreOf(def, who, at, DEED_ROLL.jitter) });
         }
       });
-      return top;
+      return choose(list, DEED_ROLL.threshold);
     }
 
     function round(w, slot, emit) {
