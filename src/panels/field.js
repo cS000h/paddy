@@ -29,25 +29,29 @@ export function weatherView(m, game) {
     )}`;
 }
 
-export function seedsView(m, game) {
-  const carried = game.ask('pack').items;
-  const season = game.ask('clock').season;
-  const rows = Object.values(CROPS).map(crop => {
-    const n = carried.find(i => i.id === crop.seed)?.n || 0;
-    const when = crop.seasons.map(i => CALENDAR.seasons[i]).join('、');
-    const grow = `${when} · ${crop.days}日长成${crop.regrow ? ' · 留根再长' : ''}`;
-    return itemRow({
-      icon: crop.seed,
-      name: ITEMS[crop.seed].name,
-      count: n,
-      notes: [grow],
-      acts: button('seedChoose', '拿来播种', {
-        data: { seed: crop.seed },
-        disabled: !n || !crop.seasons.includes(season),
-      }),
+export function seedsView(m, game, at) {
+  const rows = game
+    .ask('farm.seeds', at)
+    .map(({ seed, crop: id, n, where, why, canSow, inTime }) => {
+      const crop = CROPS[id];
+      const when = crop.seasons.map(i => CALENDAR.seasons[i]).join('、');
+      const grow = `${when} · ${crop.days}日长成${crop.regrow ? ' · 留根再长' : ''}`;
+      return itemRow({
+        icon: crop.seed,
+        name: ITEMS[crop.seed].name,
+        count: n,
+        notes: [
+          grow,
+          why ||
+            (inTime ? (where === 'home' ? '从橱柜取' : '先用行囊里的') : '季末了，这茬来不及长成'),
+        ],
+        acts: button('seedChoose', '拿来播种', {
+          data: { seed: crop.seed },
+          disabled: !canSow,
+        }),
+      });
     });
-  });
-  return `${title('挑菜种', '从阿满那里捎来后，记得装进行囊')}
+  return `${title('挑菜种', '在自家院里，也能用橱柜里的菜种')}
     ${itemList(rows, '')}
     ${actions(close('收好', false))}`;
 }
@@ -75,13 +79,15 @@ export function fieldView(m, game) {
     p.bugs ? '叶子被虫啃了，晚间来捉。' : '叶子没有虫眼。',
     p.drained ? '水沟已经开好。' : '连雨时可以开沟防涝。',
   ].join('');
-  const rows = p.options.map(o =>
-    itemRow({
-      name: CARE[o.kind],
-      notes: [o.reason || costText(o.cost)],
-      acts: button('fieldCare', '动手', { data: { kind: o.kind }, disabled: !!o.reason }),
-    }),
-  );
+  const rows = p.options
+    .filter(o => Object.hasOwn(CARE, o.kind))
+    .map(o =>
+      itemRow({
+        name: CARE[o.kind],
+        notes: [o.reason || costText(o.cost)],
+        acts: button('fieldCare', '动手', { data: { kind: o.kind }, disabled: !!o.reason }),
+      }),
+    );
   return `${title(p.name, p.crop ? `已长 ${p.age}/${p.days} 日` : '等你下种')}
     ${para(`水分 ${p.water}/${SOIL.waterMax}（${moisture(p.water)}） · 地力 ${p.fert}/${SOIL.fertMax}`)}
     ${para(state)}

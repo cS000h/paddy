@@ -2,7 +2,19 @@
 import { createGame } from '../../src/port/game.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, must, refused, plant, growOne, plotAt, carried, FIELD } from '../helpers.js';
+import {
+  newGame,
+  must,
+  refused,
+  plant,
+  growOne,
+  plotAt,
+  carried,
+  stored,
+  stocked,
+  HOME,
+  FIELD,
+} from '../helpers.js';
 
 test('锄地、播种、浇水，各扣各的体力和物料', () => {
   const g = newGame();
@@ -20,6 +32,8 @@ test('锄地、播种、浇水，各扣各的体力和物料', () => {
     x: 6,
     y: 19,
     wet: true,
+    paused: null,
+    resumes: null,
     needsWater: false,
     crop: 'qingcai',
     stage: 0,
@@ -68,8 +82,8 @@ test('土里的水会保留，雨水补湿，足够湿润的青菜能生长', ()
 
 for (const seedItem of ['seed.qingcai', 'seedCuke']) {
   test(seedItem + ' 连晴两天：首日照长并提示该浇，次日缺水停长', () => {
-    let g = newGame(5);
     const summer = seedItem === 'seedCuke';
+    let g = newGame(summer ? 13 : 5);
     for (let day = 0; day < (summer ? 14 : 1); day++) must(g, 'sleep');
     if (summer) {
       // 夏初的对照局只备一包黄瓜种，锄、种、浇和过夜仍走真实命令。
@@ -127,6 +141,8 @@ test('采收：菜进了行囊，这一格还是锄过的地', () => {
     x: 6,
     y: 19,
     wet: plotAt(g, 6, 19).wet,
+    paused: null,
+    resumes: null,
     needsWater: plotAt(g, 6, 19).needsWater,
     crop: null,
     stage: -1,
@@ -190,4 +206,108 @@ test('收过第一茬以后地里会长草：画地的答案里看得见，拔�
   assert.equal(plot.weeds, g.ask('farm.detail', FIELD.x, FIELD.y).weeds);
   must(g, 'farm.care', { ...FIELD, kind: 'weed' });
   assert.equal(plotAt(g, FIELD.x, FIELD.y).weeds, false);
+});
+
+test('春末青菜能播，过夏停长且不催浇水，入秋恢复；南瓜能跨季长', () => {
+  const g = newGame();
+  while (g.ask('clock').day < 14) must(g, 'sleep');
+  const seeds = g.ask('farm.seeds', FIELD.at);
+  const last = seeds.find(s => s.crop === 'qingcai');
+  assert.deepEqual([last.room, last.canSow, last.inTime], [0, true, false]);
+  assert.equal(seeds.find(s => s.crop === 'pumpkin').room, 28);
+  must(g, 'farm.till', FIELD);
+  const sown = g.dispatch('farm.sow', FIELD);
+  assert.match(
+    sown.facts.find(f => f.type === 'plot.sown').data.line,
+    /来不及.*入夏停着，入秋接着长/,
+  );
+  while (g.ask('clock').day < 29) {
+    must(g, 'sleep');
+    const p = g.ask('farm.detail', FIELD.x, FIELD.y);
+    if (g.ask('clock').day < 29) {
+      assert.deepEqual(
+        [p.age, p.paused, p.resumes, p.needsWater],
+        [0, 'season', '入秋接着长', false],
+      );
+      assert.equal(plotAt(g, FIELD.x, FIELD.y).paused, 'season');
+    } else assert.equal(p.paused, null);
+  }
+  for (let i = 0; i < 6 && !g.ask('farm.detail', FIELD.x, FIELD.y).age; i++) {
+    if (plotAt(g, FIELD.x, FIELD.y).needsWater) must(g, 'farm.water', FIELD);
+    must(g, 'sleep');
+  }
+  assert.ok(g.ask('farm.detail', FIELD.x, FIELD.y).age > 0);
+});
+
+test('夏天播萝卜提示入秋天数；县城菜种按送达那天算', () => {
+  const g = newGame();
+  while (g.ask('clock').day < 12) must(g, 'sleep');
+  assert.match(refused(g, 'town.ask', { item: 'seed.eggplant' }), /季末.*来不及/);
+  while (g.ask('clock').day < 23) must(g, 'sleep');
+  must(g, 'farm.till', FIELD);
+  assert.match(
+    refused(g, 'farm.sow', { ...FIELD, seed: 'seedRadish' }),
+    /秋天、冬天才能种，还有6天入秋/,
+  );
+  while (g.ask('clock').day < 27) must(g, 'sleep');
+  for (const day of [27, 28]) {
+    if (day === 28) must(g, 'sleep');
+    assert.match(refused(g, 'town.ask', { item: 'seed.bitterGourd' }), /入秋.*得等明年夏天/);
+  }
+});
+
+test('三种菜种合一格，装满其他五格仍能往袋里添种子', () => {
+  const g = stocked(newGame(), { seedCuke: 2, seedBean: 3, seedPumpkin: 1 });
+  for (const item of ['seedCuke', 'seedBean']) must(g, 'pack.put', { item, n: 'all', at: HOME });
+  const bag = g.ask('pack').slots.find(s => s.slot === 'seeds');
+  assert.equal(bag.size, 1);
+  assert.deepEqual(
+    bag.members.map(m => [m.id, m.n]),
+    [
+      ['seed.qingcai', 12],
+      ['seedCuke', 2],
+      ['seedBean', 3],
+    ],
+  );
+  for (const item of ['rice', 'egg', 'potato', 'herb']) must(g, 'pack.put', { item, at: HOME });
+  assert.equal(g.ask('pack').room, 0);
+  must(g, 'pack.put', { item: 'seedPumpkin', at: HOME });
+  assert.equal(g.ask('pack').used, 6);
+});
+
+test('当天铲能收回种子，袋满退回橱柜，地况保留并可换种', () => {
+  const g = stocked(newGame(), { seedPumpkin: 1, salt: 1 });
+  must(g, 'pack.take', { item: 'seed.qingcai', n: 'all', at: HOME });
+  for (const item of ['rice', 'egg', 'potato', 'herb', 'seedPumpkin'])
+    must(g, 'pack.put', { item, at: HOME });
+  must(g, 'farm.till', FIELD);
+  must(g, 'farm.sow', { ...FIELD, seed: 'seedPumpkin' });
+  must(g, 'pack.put', { item: 'salt', at: HOME });
+  must(g, 'farm.care', { ...FIELD, kind: 'drain' });
+  const detail = () => g.ask('farm.detail', FIELD.x, FIELD.y);
+  const before = detail();
+  assert.equal(g.ask('pack').room, 0);
+  const out = g.dispatch('farm.care', { ...FIELD, kind: 'uproot' });
+  assert.equal(out.facts.find(f => f.type === 'plot.cared').data.recovered, true);
+  assert.equal(stored(g, 'seedPumpkin'), 1);
+  assert.deepEqual(
+    [detail().crop, detail().water, detail().fert, detail().drained],
+    [null, before.water, before.fert, before.drained],
+  );
+  must(g, 'farm.sow', FIELD);
+});
+
+test('铲掉长过的菜可回放，成熟后只能收', () => {
+  const g = newGame();
+  plant(g);
+  must(g, 'sleep');
+  const saved = g.save();
+  const recover = () =>
+    createGame({ saved, debug: true })
+      .dispatch('farm.care', { ...FIELD, kind: 'uproot' })
+      .facts.find(f => f.type === 'plot.cared').data;
+  assert.deepEqual(recover(), recover());
+  const ripe = newGame();
+  growOne(ripe);
+  assert.equal(refused(ripe, 'farm.care', { ...FIELD, kind: 'uproot' }), '已经能收了，收下来吧');
 });

@@ -122,6 +122,7 @@ test('人物：地图上的人都有作息、台词和回礼，作息指向存�
 
 test('作物和物品：种子、作物、收成互相指得上', () => {
   for (const crop of Object.values(CROPS)) {
+    assert.deepEqual(ITEMS[crop.seed].season, crop.seasons, crop.name);
     assert.equal(ITEMS[crop.seed].crop, crop.id);
     assert.ok(ITEMS[crop.produce].cook && ITEMS[crop.produce].sell > 0, '收成能下锅、能卖');
     assert.equal(cropStage(crop.id, 0), 0);

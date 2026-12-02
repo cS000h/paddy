@@ -1,3 +1,5 @@
+import { pauseOf } from './sowing.js';
+import { SOWING } from '../content/sowing.js';
 import { FIELD_ADVICE } from '../content/encounters.js';
 import { CROPS, SOIL, isRipe } from '../content/items.js';
 import { FIELD_ODDS } from '../content/quality.js';
@@ -12,12 +14,15 @@ const needOf = p => (p.crop && CROPS[p.crop].thirsty ? SOIL.moist : SOIL.wet);
 /** 土够润：明早就算晴天，这格地也还够菜长。 */
 const moistEnough = p => p.water - SOIL.dryLoss >= needOf(p);
 /** 该浇了：明早要是晴天，这格地就不够菜长。熟了的不用浇。 */
-export const needsWater = p => !(p.crop && isRipe(p.crop, p.age)) && !moistEnough(p);
+export const needsWater = (p, day) =>
+  !pauseOf(p, day).paused && !(p.crop && isRipe(p.crop, p.age)) && !moistEnough(p);
 /** 这格地的水最多能到多少：开了沟的存不住那么多水。 */
 const capOf = p => (p.drained ? SOIL.drainedMax : SOIL.waterMax);
 /** 施肥用家里的哪样：堆肥最肥，钓鱼钩上来的水草团和灶膛里的草木灰次之（草木灰还防虫）。 */
 const MANURES = ['compost', 'waterweed', 'ash'];
-export function fieldAdvice(p) {
+export function fieldAdvice(p, day) {
+  const { resumes } = pauseOf(p, day);
+  if (resumes) return resumes;
   const c = CROPS[p.crop];
   return !c
     ? FIELD_ADVICE.tilled
@@ -25,7 +30,7 @@ export function fieldAdvice(p) {
       ? FIELD_ADVICE.ripe
       : p.water > SOIL.soggy
         ? FIELD_ADVICE.soggy
-        : needsWater(p)
+        : needsWater(p, day)
           ? FIELD_ADVICE.dry
           : p.bugs
             ? FIELD_ADVICE.bugs
@@ -39,6 +44,8 @@ export function installLandCare(ctx, plotAt) {
     ctx.services;
   const careWhy = (w, p, kind) => {
     if (!p) return '先锄松一格地';
+    if (kind === 'uproot')
+      return !p.crop ? SOWING.bare : isRipe(p.crop, p.age) ? SOWING.ripe : null;
     if (kind === 'weed') return p.weeds ? null : '没有杂草';
     if (kind === 'bugs')
       return !p.bugs ? '没有菜虫' : w.clock.minute < CALENDAR.dark ? '晚上打着灯再捉' : null;
@@ -74,7 +81,15 @@ export function installLandCare(ctx, plotAt) {
       plot.fed = w.clock.day;
       if (item === 'ash') plot.bugs = false;
     }
-    fact('plot.cared', { who: people.who(w), kind: input.kind, x: input.x, y: input.y });
+    let result = {};
+    if (input.kind === 'uproot') {
+      const crop = CROPS[plot.crop];
+      const recovered = core.random(w) < 1 - plot.age / crop.days;
+      if (recovered) ctx.services.pack.deliver(w, people.who(w), crop.seed, 1, '铲掉菜苗');
+      Object.assign(plot, { crop: null, age: 0, weeds: false, bugs: false });
+      result = { recovered, line: recovered ? SOWING.recovered : SOWING.lost };
+    }
+    fact('plot.cared', { ...result, who: people.who(w), kind: input.kind, x: input.x, y: input.y });
   });
   queries.define('farm.detail', (w, x, y) => {
     const p = plotAt(w, people.me(w).map, x, y);
@@ -82,13 +97,14 @@ export function installLandCare(ctx, plotAt) {
     const c = p.crop ? CROPS[p.crop] : null;
     return {
       ...p,
-      advice: fieldAdvice(p),
-      needsWater: needsWater(p),
+      ...pauseOf(p, w.clock.day),
+      advice: fieldAdvice(p, w.clock.day),
+      needsWater: needsWater(p, w.clock.day),
       name: c?.name || '空地',
       days: c?.days || 0,
       // 照现在的样子收，出极品的机会多大、哪几样加减的
       odds: c ? quality.chance(w, people.who(w), 'farm', { plot: p }) : null,
-      options: ['weed', 'bugs', 'drain', 'manure'].map(kind => ({
+      options: ['weed', 'bugs', 'drain', 'manure', 'uproot'].map(kind => ({
         kind,
         reason: careWhy(w, p, kind),
         cost: people.quote(w, kind),

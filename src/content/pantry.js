@@ -129,16 +129,16 @@ const RAW = {
   // —— 种子（播种的季节）
   'seed.qingcai': seed('青菜种子', 2, [0, 2], { crop: 'qingcai', short: '菜种' }),
   seedCuke: seed('黄瓜种', 3, [1], { crop: 'cucumber' }),
-  seedBean: seed('豆角种', 3, [1], { crop: 'longbean' }),
-  seedPumpkin: seed('南瓜种', 4, [0], { crop: 'pumpkin' }),
-  seedRadish: seed('萝卜种', 2, [2], { crop: 'radish' }),
+  seedBean: seed('豆角种', 3, [1, 2], { crop: 'longbean' }),
+  seedPumpkin: seed('南瓜种', 4, [0, 1, 2], { crop: 'pumpkin' }),
+  seedRadish: seed('萝卜种', 2, [2, 3], { crop: 'radish' }),
   seedCabbage: seed('白菜种', 2, [2, 3], { crop: 'cabbage' }),
   // 县城菜种：不在铺子里卖，托阿满捎，一包四份
   seedEggplant: seed('紫皮长茄种', 5, [0], { crop: 'eggplant', ...NO }),
   seedBitterGourd: seed('白玉苦瓜种', 5, [1], { crop: 'bitterGourd', ...NO }),
   seedSweetPotato: seed('红心蜜薯藤', 6, [2], { crop: 'sweetPotato', ...NO }),
   seedPeaShoot: seed('霜打豌豆苗种', 5, [3], { crop: 'peaShoot', ...NO }),
-  seedChive: seed('韭菜根', 4, [0, 1], { crop: 'chive' }),
+  seedChive: seed('韭菜根', 4, [0, 1, 2], { crop: 'chive' }),
   // —— 材料和手艺活
   wood: stuff('柴', 'material', 2),
   log: stuff('木头', 'material', 2, { ...NO, text: '山上砍的，回院劈开就是柴' }),

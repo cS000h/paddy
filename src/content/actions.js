@@ -7,6 +7,7 @@ export const ACTIONS = Object.freeze({
   hawk: { id: 'hawk', label: '吆喝卖菜', kind: 'social', energy: 4, outdoor: true },
   teaChat: { id: 'teaChat', label: '茶摊闲坐', kind: 'social', energy: 0 },
   sky: { id: 'sky', kind: 'sky', energy: 0, outdoor: true, label: '抬头看天' },
+  uproot: { id: 'uproot', kind: 'farm', energy: 2, outdoor: true, label: '铲掉' },
   weed: { id: 'weed', kind: 'farm', energy: 4, outdoor: true, label: '拔草' },
   bugs: { id: 'bugs', kind: 'farm', energy: 2, outdoor: true, label: '捉虫' },
   manure: { id: 'manure', kind: 'farm', energy: 3, outdoor: true, label: '施肥' },
