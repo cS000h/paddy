@@ -5,7 +5,8 @@
 //   town.hand  {item, at}  交大单的货（身上有多少交多少，交够为止）→ town.handed {item, n, done, coins, line}
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
-import { ITEMS } from '../../content/items.js';
+import { deliveryWarning } from '../sowing.js';
+import { CROPS, ITEMS } from '../../content/items.js';
 import { kindOf } from '../../content/pantry.js';
 import { dateOf } from '../../content/calendar.js';
 import { fill } from '../../content/text.js';
@@ -61,6 +62,13 @@ export const town = {
     // 菜种只在当季捎
     const offered = (w, id) =>
       ERRANDS[id].season === undefined || ERRANDS[id].season === dateOf(w.clock.day).season;
+    function lateSeed(w, id) {
+      const crop = CROPS[ITEMS[ERRANDS[id].item]?.crop];
+      if (!crop) return null;
+      let arrival = w.clock.day + 2;
+      while (!isBackDay(arrival)) arrival++;
+      return deliveryWarning(crop, arrival);
+    }
     schema.slice('town', {
       initial: () => ({ errands: [], order: null, last: 0, done: 0 }),
       validate: t =>
@@ -168,6 +176,8 @@ export const town = {
     commands.register('town.ask', ({ draft, input, fact }) => {
       const w = draft.world;
       if (!ERRAND_IDS.includes(input.item)) refuse('阿满捎不来这个');
+      const warning = offered(w, input.item) && lateSeed(w, input.item);
+      if (warning) refuse(warning);
       atAman(w, input.at);
       if (!offered(w, input.item)) refuse('这时节县城不卖这个种');
       if (w.town.errands.length >= R.perTrip) refuse(W.full);
@@ -243,7 +253,7 @@ export const town = {
             key: ['town.ask', day, e.id, t.room].join('.'),
             group: '进县城',
             label: `托捎${e.name} · ${e.coins}文`,
-            reason: t.room < 1 ? W.full : '',
+            reason: e.reason || (t.room < 1 ? W.full : ''),
             confirm: `托阿满捎${e.name}（货钱加脚钱${e.coins}文）`,
             command: 'town.ask',
             input: { item: e.id },
@@ -263,6 +273,7 @@ export const town = {
           id,
           name: styleOf(id).name,
           coins: styleOf(id).price + ERRANDS[id].fee,
+          reason: lateSeed(w, id),
           had: owns(w, id) || w.town.errands.some(e => e.item === id),
         })),
         room: R.perTrip - w.town.errands.length,

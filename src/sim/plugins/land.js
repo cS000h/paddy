@@ -15,7 +15,8 @@ import { CROPS, ITEMS, CAN_CAPACITY, SOIL, cropStage, isRipe } from '../../conte
 import { FIRST_FINE, fineId, prizeLine } from '../../content/quality.js';
 import { fill } from '../../content/text.js';
 import { MAPS, farmable, waterSource, isHome } from '../../content/maps/index.js';
-import { dateOf } from '../../content/calendar.js';
+import { pauseOf, sowingWindow } from '../sowing.js';
+import { SOWING } from '../../content/sowing.js';
 import { fieldAdvice, installLandCare, needsWater } from '../land-care.js';
 import { near } from './people.js';
 
@@ -92,6 +93,38 @@ export const land = {
 
     const plotAt = (w, map, x, y) => w.land[map].plots[key(x, y)] || null;
 
+    function seedInfo(w, crop, at) {
+      const me = people.me(w);
+      const here = at || me;
+      const map = MAPS[me.map];
+      const accessible = map.cupboardSeeds || isHome(map, here.x, here.y);
+      const seed = crop.seed;
+      const carried = pack.count(w, people.who(w), seed);
+      const stored = store.count(w, seed);
+      const n = carried + (accessible ? stored : 0);
+      const { why: seasonWhy, room, inTime } = sowingWindow(crop, w.clock.day);
+      const empty = ITEMS[seed].buy ? SOWING.empty : SOWING.county;
+      const why = seasonWhy || (n ? null : stored ? SOWING.cupboard : empty);
+      return {
+        seed,
+        crop: crop.id,
+        name: ITEMS[seed].name,
+        n,
+        where: carried ? 'pack' : 'home',
+        canSow: !why,
+        why,
+        seasons: crop.seasons,
+        days: crop.days,
+        room,
+        inTime,
+      };
+    }
+    queries.define('farm.seeds', (w, at) =>
+      Object.values(CROPS)
+        .map(c => seedInfo(w, c, at))
+        .sort((a, b) => Number(b.canSow) - Number(a.canSow) || Number(b.inTime) - Number(a.inTime)),
+    );
+
     // 在 (x, y) 做 action 为什么不行；能做就返回 null。只读。
     function why(w, action, x, y, at = null, seed = SEED) {
       const p = people.me(w);
@@ -115,14 +148,12 @@ export const land = {
         if (plot.crop) return '这一格已经种上了';
         const crop = cropOf(seed);
         if (!crop) return '没有这种菜种';
-        if (!crop.seasons.includes(dateOf(w.clock.day).season)) return `这个时节种不了${crop.name}`;
-        if (pack.count(w, id, seed) > 0) return null;
-        if (store.count(w, seed) < 1) return '种子用完了，去村口杂货铺买一些';
-        return home ? null : '菜种在家里的橱柜里，先回去拿上';
+        return seedInfo(w, crop, here).why;
       }
       if (action === 'can') {
-        if (plot.crop && isRipe(plot.crop, plot.age)) return fieldAdvice(plot);
-        if (!needsWater(plot)) return '土还润着，不必再浇';
+        if (plot.crop && isRipe(plot.crop, plot.age)) return fieldAdvice(plot, w.clock.day);
+        if (pauseOf(plot, w.clock.day).paused) return fieldAdvice(plot, w.clock.day);
+        if (!needsWater(plot, w.clock.day)) return '土还润着，不必再浇';
         return store.water(w) > 0 ? null : '水壶空了，去水缸、水井或溪边打水';
       }
       if (action === 'hand') {
@@ -171,11 +202,13 @@ export const land = {
       'farm.sow',
       farm('seed', (w, map, x, y, fact, id, input) => {
         const seed = input.seed || SEED;
-        pack.use(w, id, seed, 1, '播种');
+        if (pack.count(w, id, seed)) pack.take(w, id, seed, 1, '播种');
+        else store.take(w, seed, 1, '播种');
         const plot = plotAt(w, map, x, y);
         plot.crop = cropOf(seed).id;
         plot.age = 0;
-        fact('plot.sown', { map, x, y, crop: plot.crop });
+        const { line } = sowingWindow(CROPS[plot.crop], w.clock.day);
+        fact('plot.sown', { map, x, y, crop: plot.crop, ...(line ? { line } : {}) });
       }),
     );
 
@@ -251,9 +284,12 @@ export const land = {
           x,
           y,
           wet: p.wet,
-          needsWater: needsWater(p),
+          ...pauseOf(p, w.clock.day),
+          needsWater: needsWater(p, w.clock.day),
           crop: p.crop,
-          ...(withAdvice && p.crop ? { name: CROPS[p.crop].name, advice: fieldAdvice(p) } : {}),
+          ...(withAdvice && p.crop
+            ? { name: CROPS[p.crop].name, advice: fieldAdvice(p, w.clock.day) }
+            : {}),
           stage: p.crop ? cropStage(p.crop, p.age) : -1,
           ripe: p.crop ? isRipe(p.crop, p.age) : false,
           weeds: p.weeds,
@@ -270,7 +306,7 @@ export const land = {
         planted: plots.length > 0,
         growth: Math.max(0, ...plots.map(p => cropStage(p.crop, p.age))),
         water: plots.length ? Math.min(...plots.map(p => p.water)) : SOIL.waterMax,
-        needsWater: plots.some(needsWater),
+        needsWater: plots.some(p => needsWater(p, w.clock.day)),
         drained: plots.length > 0 && plots.every(p => p.drained),
       };
     }

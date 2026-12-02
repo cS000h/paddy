@@ -114,6 +114,8 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       x: 8,
       y: 20,
       wet: false,
+      paused: null,
+      resumes: null,
       needsWater: true,
       crop: null,
       stage: -1,
@@ -123,7 +125,9 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
     });
     await tap(page, 8, 20); // 先润土
     await frames(page, 40);
-    await tap(page, 8, 20); // 湿润的空地上播种
+    await page.locator('[data-slot="seeds"]').click();
+    await page.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
+    await tap(page, 8, 20); // 拿着挑好的菜种在湿润的空地上播种
     await frames(page, 40);
     const planted = await plot(page, 8, 20);
     assert.deepEqual([planted.crop, planted.wet], ['qingcai', true]);

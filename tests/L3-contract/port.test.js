@@ -122,6 +122,7 @@ const QUERIES = [
   'drink.why',
   'farm.detail',
   'farm.plots',
+  'farm.seeds',
   'farm.why',
   'fishing',
   'fish.fight',
@@ -211,6 +212,7 @@ test('每个查询开局就能回答，答案是纯数据', () => {
     'action.cost': ['hoe'],
     'drink.why': [18, 18, { x: 17, y: 18, dir: 'right' }],
     'farm.plots': ['yard'],
+    'farm.seeds': [FIELD.at],
     'farm.why': ['hoe', 6, 19, FIELD.at],
   };
   for (const name of QUERIES) {

@@ -215,7 +215,7 @@ test('行囊一格一格摆出来：顺序是放进去的先后，底栏照这�
   assert.deepEqual(
     slots.map(s => [s.key, s.slot, s.n]),
     [
-      ['seed.qingcai', 'item', 12],
+      ['seeds', 'seeds', 12],
       ['cake', 'item', 2],
       ['rice', 'item', 2],
       ['egg', 'item', 1],
@@ -225,7 +225,7 @@ test('行囊一格一格摆出来：顺序是放进去的先后，底栏照这�
   must(g, 'pack.take', { item: 'cake', n: 'all', at: HOME });
   assert.deepEqual(
     g.ask('pack').slots.map(s => s.key),
-    ['seed.qingcai', 'rice', 'egg'],
+    ['seeds', 'rice', 'egg'],
   );
 });
 
@@ -257,14 +257,14 @@ test('行囊满了收不了菜，有提示；回家放下一样就好了', () =>
   assert.equal(carried(g, 'veg.qingcai'), 1);
 });
 
-test('菜种放在家里，到了地里就够不着', () => {
+test('菜种放在家里，到了菜地也能直接用', () => {
   const g = newGame();
   must(g, 'pack.take', { item: 'seed.qingcai', n: 'all', at: HOME });
   must(g, 'farm.till', FIELD);
-  assert.equal(refused(g, 'farm.sow', FIELD), '菜种在家里的橱柜里，先回去拿上');
-  must(g, 'pack.put', { item: 'seed.qingcai', n: 3, at: HOME });
+  const seed = g.ask('farm.seeds', FIELD.at).find(row => row.seed === 'seed.qingcai');
+  assert.deepEqual([seed.where, seed.canSow, seed.n], ['home', true, 12]);
   must(g, 'farm.sow', FIELD);
-  assert.deepEqual([carried(g, 'seed.qingcai'), stored(g, 'seed.qingcai')], [2, 9]);
+  assert.deepEqual([carried(g, 'seed.qingcai'), stored(g, 'seed.qingcai')], [0, 11]);
 });
 
 test('吃得太饱会撑：干重活更费劲，过一个时辰消一点', () => {

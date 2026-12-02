@@ -22,7 +22,7 @@ test('七种作物按时令下种，十四天换季', () => {
     must(g, 'sleep');
     must(g, 'farm.till', FIELD);
     if (!c.seasons.includes(0))
-      assert.match(refused(g, 'farm.sow', { ...FIELD, seed: c.seed }), /这个时节/);
+      assert.match(refused(g, 'farm.sow', { ...FIELD, seed: c.seed }), /才能种，还有\d+天入/);
     while (!c.seasons.includes(g.ask('clock').season)) must(g, 'sleep');
     must(g, 'farm.sow', { ...FIELD, seed: c.seed });
     assert.equal(g.ask('farm.detail', 6, 19).crop, c.id);

@@ -33,7 +33,7 @@ export function rng(seed) {
 }
 
 const DIRS = ['up', 'down', 'left', 'right'];
-const CARE = ['weed', 'bugs', 'drain', 'manure'];
+const CARE = ['weed', 'bugs', 'drain', 'manure', 'uproot'];
 
 // 每张地图算一次：能站的格、能互动的物件、菜地、水边，各带上旁边能站的格。
 const layouts = new Map();

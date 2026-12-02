@@ -165,7 +165,7 @@ function start() {
       shell.set({ tool: id, manualTool: !(shell.get().manualTool && shell.get().tool === id) });
   });
   intents.on('tool.step', data => !shell.paused() && shell.stepTool(data.by));
-  // 拿起行囊里的一格：种子拿在手里就是要播这一种；再点同一格是放下，空着手
+  // 拿起行囊里的一格：点种子袋先挑一种菜种；再点同一格是放下，空着手
   intents.on('hold', data => {
     if (shell.paused()) return;
     const slots = game.ask('pack', here()).slots;
@@ -175,8 +175,10 @@ function start() {
       const seedHeld = now.manualTool && now.tool === 'seed' && now.held;
       return shell.set({ held: null, ...(seedHeld ? { manualTool: false } : {}) });
     }
-    if (slot.slot === 'item' && slot.kind === 'seed')
-      return shell.set({ held: slot.key, seed: slot.id, tool: 'seed', manualTool: true });
+    if (slot.slot === 'seeds') {
+      shell.set({ held: null });
+      return actions.seeds();
+    }
     return shell.set({ held: slot.key, manualTool: false });
   });
 

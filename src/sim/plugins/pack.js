@@ -35,12 +35,13 @@ export const pack = {
     // 带着竹篮，野货和鸡蛋都装进篮里，不另占格（篮子自己占一格）
     const WILD = new Set(BASKET_GOODS);
     const inBasket = (items, k) => (items.basket || 0) > 0 && WILD.has(plainOf(k));
+    const isSeed = k => ITEMS[k].kind === 'seed';
     const sizeOf = items => {
       const keys = Object.keys(items);
       const creel = keys.some(inCreel) ? 1 : 0;
       return keys.reduce(
-        (sum, k) => sum + (inCreel(k) || inBasket(items, k) ? 0 : ITEMS[k].size),
-        creel,
+        (sum, k) => sum + (isSeed(k) || inCreel(k) || inBasket(items, k) ? 0 : ITEMS[k].size),
+        creel + Number(keys.some(isSeed)),
       );
     };
 
@@ -93,6 +94,7 @@ export const pack = {
     const fits = (w, id, item) =>
       !!ITEMS[item]?.carry &&
       (count(w, id, item) > 0 ||
+        (isSeed(item) && Object.keys(w.packs[id].items).some(isSeed)) ||
         (inCreel(item) && Object.keys(w.packs[id].items).some(inCreel)) ||
         inBasket(w.packs[id].items, item) ||
         room(w, id) >= ITEMS[item].size);
@@ -255,7 +257,8 @@ export const pack = {
         if (id !== 'basket') group[key].n += n;
       };
       for (const [id, n] of Object.entries(p.items)) {
-        if (inCreel(id)) join('creel', '鱼篓', id, id, n);
+        if (isSeed(id)) join('seeds', '种子袋', 'seed.qingcai', id, n);
+        else if (inCreel(id)) join('creel', '鱼篓', id, id, n);
         else if (id === 'basket' || inBasket(p.items, id)) join('basket', '竹篮', 'basket', id, n);
         else out.push({ ...view([id, n]), key: id, slot: 'item', icon: id });
       }

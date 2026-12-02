@@ -153,6 +153,7 @@ const objects = [
 
 export const yard = Object.freeze({
   id: 'yard',
+  cupboardSeeds: true,
   name: '小院',
   width: W,
   height: H,
