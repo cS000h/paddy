@@ -1,4 +1,5 @@
 // L1 素材：程序画的图是确定的、尺寸对、只用调色板里的颜色，地图用到的物件都有画法。
+import { CROPS } from '../../src/content/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as art from '../../src/art/index.js';
@@ -148,9 +149,9 @@ test('物品图标：每样物品都有一张，16×16，只用调色板的颜�
   for (const t of art.TRACE_NAMES) assert.deepEqual(offPalette(art.prizeTrace(t)), [], t);
 });
 
-test('地块和图标：32 张土、4 个作物阶段、5 个图标、草和虫两种记号，都是 16×16', () => {
+test('地块和图标：64 张土、4 个作物阶段、5 个图标、四种地块记号，都是 16×16', () => {
   const soil = art.soilSet();
-  assert.equal(Object.keys(soil).length, 32);
+  assert.equal(Object.keys(soil).length, 64);
   const small = [...Object.values(soil), ...art.cropFrames(), art.cursor(true), art.cursor(false)];
   for (const name of ['hoe', 'seed', 'can', 'hand', 'coin']) small.push(art.icon(name));
   for (const name of art.PLOT_MARKS) small.push(art.plotMark(name));
@@ -158,21 +159,29 @@ test('地块和图标：32 张土、4 个作物阶段、5 个图标、草和虫�
     assert.deepEqual([g.w, g.h], [16, 16]);
     assert.deepEqual(offPalette(g), []);
   }
-  assert.notDeepEqual(soil['dry.15'].data, soil['wet.15'].data, '干土和湿土要看得出区别');
-  assert.ok(soil['wet.15'].data.includes(P.wet2), '湿土用深泥色');
-  assert.ok(!soil['wet.15'].data.includes(P.m2), '草色不能覆盖泥色');
-  assert.deepEqual(art.PLOT_MARKS, ['weeds', 'bugs']);
+  assert.notDeepEqual(soil['dry.15'].data, soil['moist.15'].data, '干土和湿土要看得出区别');
+  assert.ok(soil['moist.15'].data.includes(P.wet2), '湿土用深泥色');
+  assert.ok(!soil['moist.15'].data.includes(P.m2), '草色不能覆盖泥色');
+  assert.deepEqual([...art.PLOT_MARKS].sort(), ['bugs', 'drop', 'ripe', 'weeds']);
+  for (let mask = 0; mask < 16; mask++) {
+    const grids = ['dry', 'thirsty', 'moist', 'soggy'].map(state => soil[state + '.' + mask]);
+    assert.equal(new Set(grids.map(g => g.data.join(','))).size, 4);
+  }
   // 记号留出正中给作物：中间 6×6 一个像素都不画
-  for (const name of art.PLOT_MARKS)
+  for (const name of ['weeds', 'bugs'])
     for (let y = 5; y < 11; y++)
       for (let x = 5; x < 11; x++) assert.equal(art.plotMark(name).get(x, y), 0, name);
 });
 
 test('四季换色与七种作物都只用调色板，四阶段彼此可分', () => {
-  for (const id of ['qingcai', 'chive', 'cucumber', 'longbean', 'pumpkin', 'radish', 'cabbage']) {
+  for (const id of Object.keys(CROPS)) {
     const frames = art.cropSet(id);
     assert.equal(frames.length, 4);
-    for (const g of frames) {
+    for (const [stage, g] of frames.entries()) {
+      const wilted = art.wiltedCrop(g, stage);
+      assert.deepEqual([wilted.w, wilted.h], [16, 16]);
+      assert.deepEqual(offPalette(wilted), []);
+      assert.notDeepEqual(wilted.data, g.data);
       assert.equal(g.w, 16);
       for (let season = 0; season < 4; season++) {
         const colored = art.seasonGrid(g, season);

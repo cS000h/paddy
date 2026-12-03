@@ -117,15 +117,20 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       paused: null,
       resumes: null,
       needsWater: true,
+      soil: 'dry',
+      daysLeft: null,
       crop: null,
       stage: -1,
       ripe: false,
       weeds: false,
       bugs: false,
     });
+    const tag = page.locator('.plot-tag');
+    assert.equal(await tag.innerText(), '锄好的地 · 先浇水');
     await tap(page, 8, 20); // 先润土
     await frames(page, 40);
     await page.locator('[data-slot="seeds"]').click();
+    await tag.waitFor({ state: 'hidden' });
     await page.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
     await tap(page, 8, 20); // 拿着挑好的菜种在湿润的空地上播种
     await frames(page, 40);

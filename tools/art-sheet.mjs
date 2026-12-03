@@ -50,7 +50,7 @@ for (const [key, plot] of demo) {
   const has = (dx, dy) => demo.has(`${x + dx},${y + dy}`);
   const mask =
     (has(0, -1) ? 1 : 0) | (has(1, 0) ? 2 : 0) | (has(0, 1) ? 4 : 0) | (has(-1, 0) ? 8 : 0);
-  over(scene, soil[`${plot.wet ? 'wet' : 'dry'}.${mask}`], x * TILE, y * TILE);
+  over(scene, soil[`${plot.wet ? 'moist' : 'dry'}.${mask}`], x * TILE, y * TILE);
 }
 
 // 物件和人按“脚下的位置”从上到下画，下面的盖住上面的
@@ -111,7 +111,7 @@ art.LOOK_NAMES.forEach((n, i) => over(sheet, sheets[n], i * 98, 0));
 crops.forEach((c, i) => over(sheet, c, 110 + i * 20, 134));
 [0, 5, 10, 15].forEach((m, i) => {
   over(sheet, soil[`dry.${m}`], 200 + i * 18, 134);
-  over(sheet, soil[`wet.${m}`], 200 + i * 18, 152);
+  over(sheet, soil[`moist.${m}`], 200 + i * 18, 152);
 });
 writeFileSync(path.join(out, 'sprites.png'), gridToPng(enlarge(sheet, 4)));
 

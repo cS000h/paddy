@@ -20,3 +20,18 @@ export function careNote(detail) {
   if (detail.weeds) return '长了草';
   return detail.bugs ? '叶上有虫' : '';
 }
+
+/** 标签留给两眼能看清的农情，更多缘由放在看地小窗里。 */
+export function plotWords(p) {
+  if (!p.crop) return p.soil === 'dry' ? '锄好的地 · 先浇水' : '锄好的地 · 能播种';
+  let note;
+  if (p.ripe) note = '能收了';
+  else if (p.paused) note = '过季停着';
+  else if (p.soil === 'soggy') note = p.name.length > 4 ? '积水，停长' : '积水，泡着不长';
+  else if (p.soil === 'dry') note = '干了，不长';
+  else if (p.soil === 'thirsty') note = '该浇了';
+  else if (p.weeds) note = '长了草';
+  else if (p.bugs) note = '有虫';
+  else note = `再长 ${p.daysLeft} 日`;
+  return p.name.length + 3 + note.length <= 12 ? `${p.name} · ${note}` : `${p.name}·${note}`;
+}

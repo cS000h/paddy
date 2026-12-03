@@ -6,9 +6,15 @@ import { P } from './palette.js';
  * 一格翻过的土。mask 的四个二进制位表示上、右、下、左有没有同样翻过的格子（1、2、4、8），
  * 有邻居的那一边不留边，所以连成片的地看起来是一整块。
  */
-export function soilTile(mask, wet) {
+export function soilTile(mask, soil) {
   const g = new Grid(16, 16);
-  const [hi, mid, lo] = wet ? [P.wet0, P.wet1, P.wet2] : [P.d0, P.d1, P.d2];
+  const colors = {
+    dry: [P.e1, P.e2, P.d1],
+    thirsty: [P.d0, P.d1, P.d2],
+    moist: [P.wet0, P.wet1, P.wet2],
+    soggy: [P.wet0, P.wet1, P.wet2],
+  };
+  const [hi, mid, lo] = colors[soil];
   const n = mask & 1;
   const e = mask & 2;
   const s = mask & 4;
@@ -28,12 +34,17 @@ export function soilTile(mask, wet) {
       let c = mid;
       if (y % 5 === 3) c = lo;
       else if (y % 5 === 4) c = hi;
-      if (hash2(x, y, mask + (wet ? 97 : 0)) < 0.05) c = lo;
+      if (hash2(x, y, mask) < 0.05) c = lo;
       if ((!n && y === y0) || (!w && x === x0)) c = hi;
       if ((!s && y === y1) || (!e && x === x1)) c = lo;
-      if (wet && y % 5 === 2 && (x + y) % 11 < 3) c = P.w3;
+
       g.set(x, y, c);
     }
+  if (soil === 'dry') g.line(4, 5, 6, 7, lo).line(6, 7, 5, 10, lo).hline(6, 8, 7, lo);
+  if (soil === 'soggy') {
+    g.hline(2, 7, 5, P.x3).hline(3, 6, 5, P.x1);
+    g.hline(7, 13, 11, P.x3).hline(9, 12, 10, P.x1).set(11, 10, P.w0);
+  }
   return g;
 }
 

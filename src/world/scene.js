@@ -14,7 +14,8 @@ import { Walker, Villager } from './actors.js';
 import { createEffects } from './effects.js';
 import { weatherEffects } from './weather.js';
 import { fieldInspection } from './field-inspection.js';
-import { refreshPlots } from './plots.js';
+import { createPlotTag } from './plot-tag.js';
+import { refreshPlots, animatePlotMarks } from './plots.js';
 import { repeatField, bindAction, bindKeyboard, bindPointer } from './input.js';
 import { hintFor, touchThing, drawWater, poke, eatHeld, giveHeld } from './interactions.js';
 import { swing } from './farm-motion.js';
@@ -86,6 +87,7 @@ export class VillageScene extends Phaser.Scene {
       }
     }
     this.plots = new Map();
+    this.updatePlotTag = createPlotTag(this);
     this.cursor = this.add
       .image(0, 0, 'cursor:ok')
       .setOrigin(0)
@@ -168,6 +170,8 @@ export class VillageScene extends Phaser.Scene {
   }
   frame(time, delta) {
     this.inspectField();
+    this.updatePlotTag();
+    animatePlotMarks(this, time);
     this.ambient.update(time, delta);
     this.extras.frame(delta);
     this.weatherFx.update(time, this.map.indoor ? 'sunny' : this.weather.code);
