@@ -60,7 +60,7 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 加一张地图、一种物件                   | `src/content/maps/`（数据）+ `src/art/`（画法，登记进 `art/index.js`）                                                                                   |
 | 换一张图的画法，或换成手绘图           | `src/art/index.js` 里换它的来源，别处不动                                                                                                                |
 | 加一个村民会做的动作（借、帮、传……）   | 数和见闻的话在 `src/content/deeds.js`（新动作往 `DEEDS` 末尾加），能不能做、做了改什么在 `src/sim/deeds.js`                                              |
-| 村民拿主意要看一样新的处境             | 在 `src/sim/deeds.js` 的 `SITUATION` 和 `situationOf` 各加一项，再在要用它的动作（`src/content/deeds.js`）的 `at` 里写权重                               |
+| 村民拿主意要看一样新的处境             | 在 `src/sim/deeds.js` 的 `SITUATION` 和 `READ` 各加一项，再在要用它的动作（`src/content/deeds.js`）的 `at` 里写权重                                      |
 | 有热闹时让村民围过去                   | 在自己插件的 `'resident.positions'` 接口里调 `src/sim/crowd.js` 的 `gather`，站位写进那张地图的 `spots`                                                  |
 | 院里加一处能修的地方、修好招谁进院     | 名单、材料、话和进院的人在 `src/content/yard-fix.js`，修好的图在 `src/art/yard-fix-sketches.js`                                                          |
 | 院里加一件成就摆件、稻穗纪念           | 哪个成就、摆哪儿、谁看见说什么在 `src/content/keepsakes.js`（稻穗那三件在 `achievement-text.js` 的 `RICE_MARKS`），图在 `src/art/keepsake-sketches.js`   |
@@ -73,7 +73,7 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 改节令、年景                           | `src/content/almanac.js`（节日、年景的话和哪户受累），聚人和传话在 `src/sim/plugins/almanac.js`                                                          |
 | 改村民的盼头                           | `src/content/hopes.js`；你能插手的那一件在 `scenes.js` 的 `hope.*`                                                                                       |
 | 改头半个月怎么攒出性情                 | `src/content/leaning.js`（攒多少冒一句、跟家里性情顶着的话）                                                                                             |
-| 改借钱还钱、接济、传闲话、顺手拿       | 数和答应不答应的话在 `src/content/debts.js`（开口借、还钱的话在 `purse-lines.js`）；借和还在 `src/sim/plugins/debts.js`，接济、拿、传在 `quiet-deeds.js` |
+| 改借钱还钱、接济、传闲话、顺手拿       | 做不做的权重在 `src/content/deeds.js`，别的数和话在 `debts.js`（开口借、还钱的在 `purse-lines.js`）；规则在 `src/sim/plugins/debts.js`、`quiet-deeds.js` |
 | 调村里的数以后，看改了多少             | 子 Issue 写明 `--focus`，一批种子调数，换 `--from 201` 确认，PR 贴两张比较表。命令见 `tools/village-sim.mjs` 开头                                        |
 | 村民拿主意时要用随机                   | 在 `src/sim/streams.js` 的 `STREAM` 末尾登一个新编号、写一句用在哪儿，再调 `roll`；别用 `core.random`，也别拿 `meta.seed` 当种子                         |
 | 让一件活在世界里演出来（采、劈、做饭） | 动作帧画在 `src/art/acts-*.js`（共用的小人在 `worker.js`）；演哪几步写在 `src/world/scripts.js`                                                          |

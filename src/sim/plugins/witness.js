@@ -4,6 +4,7 @@
 //   服务 witness.record(w, {who, to?, act, map, place?, coping?, seenBy?}) → 这条见闻；witness.knows(w, 人)
 //        witness.tell(w, 谁说, 对谁, 秘密?) → 说出去的那一条（谁说知道、对谁不知道、不是秘密的，挑最新的；
 //        秘密为真时只挑不想让人知道的、不是自己做的）或 null
+//        witness.untold(w, 谁说, 对谁) → 这样的秘密（谁说知道、对方不知道、不是他们俩做的）有几件
 //   查询 heard → 主角知道的事，新的在前：{id, day, act, who, to, line, secret, mine}
 //   反应 小事里昧下东西被人看见（pulse.resolved 带 seen）记一条
 import { is } from '../../kernel/schema.js';
@@ -15,6 +16,8 @@ import { DEEDS, OTHER_DOINGS, PLACE_WORDS, COPE_WORDS, WITNESS_KEEP } from '../.
 
 const IDS = Object.keys(PEOPLE);
 const ACTS = { ...DEEDS, ...OTHER_DOINGS };
+/** 留不留见闻：有 fade（记几天）的才留。传闲话、借钱给人没有，存档里也不该有这样的见闻。 */
+const kept = (/** @type {any} */ act) => Object.hasOwn(ACTS, act) && ACTS[act].fade > 0;
 const nameOf = (/** @type {string} */ id) => PEOPLE[id]?.name || id;
 const itemOk = (/** @type {any} */ x) =>
   is.obj(x) &&
@@ -22,7 +25,7 @@ const itemOk = (/** @type {any} */ x) =>
   is.int(x.day, 1) &&
   IDS.includes(x.who) &&
   (x.to === null || (IDS.includes(x.to) && x.to !== x.who)) &&
-  Object.hasOwn(ACTS, x.act) &&
+  kept(x.act) &&
   Object.hasOwn(MAPS, x.map) &&
   (x.place === null || Object.hasOwn(PLACE_WORDS, x.place)) &&
   (x.coping === null || Object.hasOwn(COPING, x.coping)) &&
@@ -102,20 +105,24 @@ export const witness = {
 
     const knows = (w, id) => w.witness.list.filter(x => x.knows.includes(id));
 
-    // 顺嘴说一件：说的人知道、听的人还不知道、不是当事人想瞒着的；挑最近的一条
+    // 一条见闻能不能由 from 说给 to 听：说的人知道、听的人还不知道、不是听的人自己做的；
     // secrets 为真：传闲话，专挑当事人不想让人知道的那几件（自己做的不说）
+    const tellable = (i, from, to, secrets) =>
+      (secrets ? i.secret && i.who !== from : !i.secret) &&
+      i.knows.includes(from) &&
+      !i.knows.includes(to) &&
+      i.who !== to;
+
+    // 顺嘴说一件：挑最近的一条
     function tell(w, from, to, secrets = false) {
-      const x = w.witness.list.findLast(
-        i =>
-          (secrets ? i.secret && i.who !== from : !i.secret) &&
-          i.knows.includes(from) &&
-          !i.knows.includes(to) &&
-          i.who !== to,
-      );
+      const x = w.witness.list.findLast(i => tellable(i, from, to, secrets));
       if (!x) return null;
       x.knows.push(to);
       return x;
     }
+
+    /** 传闲话时 from 有几件能说给 to 听的秘密（打分用）。 */
+    const untold = (w, from, to) => w.witness.list.filter(i => tellable(i, from, to, true)).length;
 
     reactions.on(
       'day.started',
@@ -149,6 +156,9 @@ export const witness = {
         }));
     });
 
-    ctx.provide('witness', Object.freeze({ record: ctx.own(record), knows, tell: ctx.own(tell) }));
+    ctx.provide(
+      'witness',
+      Object.freeze({ record: ctx.own(record), knows, untold, tell: ctx.own(tell) }),
+    );
   },
 };

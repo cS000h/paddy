@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createGame } from '../src/port/game.js';
 import { PEOPLE, ON_MAP } from '../src/content/people.js';
+import { DEEDS } from '../src/content/deeds.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
@@ -25,6 +26,29 @@ import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
 
 const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
+
+// 单局日志里缘由怎么说。性情打分值看是往高推还是往低推（动作里权重的正负），处境直接说。
+// prettier-ignore
+const WHY_WORDS = {
+  greed: ['大方', '贪'], honor: ['不守规矩', '守规矩'], social: ['不爱来往', '爱来往'], bold: ['胆小', '大胆'],
+  vengeful: ['不记仇', '记仇'], energy: ['不爱折腾', '爱折腾'], trust: ['不信人', '信人'], ambition: ['知足', '图多'],
+  opinion: '处得来', stress: '心烦', coins: '手里宽', short: '自家缺钱', needy: '那户缺钱', secrets: '知道秘密',
+};
+/**
+ * 一件事的缘由排成字：['ai.greed', 'at.needy'] → （大方、那户缺钱）；没有缘由是空串。
+ * 见闻不是做的人开头的（借钱写的是借的那位、不留名的接济），写明是谁的缘由：（桂嫂：大方）。
+ */
+function whyWords(d) {
+  const words = d.why.map(k => {
+    const [kind, key] = k.split('.');
+    if (kind === 'ai') return WHY_WORDS[key][DEEDS[d.id].ai[key] > 0 ? 1 : 0];
+    if (kind === 'at') return WHY_WORDS[key];
+    return k === 'strain' ? '顺性子' : '碰巧';
+  });
+  if (!words.length) return '';
+  const lead = d.line.startsWith(name(d.who)) ? '' : `${name(d.who)}：`;
+  return `（${lead}${words.join('、')}）`;
+}
 
 /** 开一局：主角每局都用这一张落脚单，落了脚就什么也不做。 */
 function settle(seed) {
@@ -58,7 +82,7 @@ export function simulate({ days = 30, seed = 1 } = {}) {
     for (const f of facts) {
       const d = f.data;
       if (f.type === 'deed.done') {
-        lines.push(`  ${d.line}`);
+        lines.push(`  ${d.line}${whyWords(d)}`);
         totals.deeds[d.id] = (totals.deeds[d.id] || 0) + 1;
       } else if (f.type === 'purse.spent') {
         totals.spent++;

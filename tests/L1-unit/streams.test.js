@@ -6,10 +6,13 @@ import { readFileSync } from 'node:fs';
 import { STREAM, roll } from '../../src/sim/streams.js';
 import { noise } from '../../src/sim/noise.js';
 
-/** 村里拿主意的几个文件：家底、借还、做事、天时、盼头、心烦、局面。 */
-const VILLAGE = ['purse', 'debts', 'deeds', 'almanac', 'hopes', 'stress', 'scenes'].map(
-  f => `src/sim/plugins/${f}.js`,
-);
+/** 村里拿主意的几个文件：家底、借还、做事、接济拿传、天时、盼头、心烦、局面，和打分、起伏、肯不肯借（#88）。 */
+const VILLAGE = [
+  ...['purse', 'debts', 'deeds', 'quiet-deeds', 'almanac', 'hopes', 'stress', 'scenes'].map(
+    f => `src/sim/plugins/${f}.js`,
+  ),
+  ...['deeds', 'deed-rolls', 'lend'].map(f => `src/sim/${f}.js`),
+];
 
 test('编号都是正整数、互不重复，编号表改不了', () => {
   const ids = Object.values(STREAM);
