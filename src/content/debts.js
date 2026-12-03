@@ -6,24 +6,24 @@
 
 /**
  * 数：
- *   term 借多少天还；grace 过了日子再拖几天就算赖账；keep 借出去以后自己手里至少留几文
- *   lend 答应借的坎：好感 − 贪心/4 + 守信/10 + 信人/10，过了 full 借足，过了 half 借一半
+ *   term 借多少天还；grace 过了日子再拖几天就算赖账；keep 借出去、接济以后自己手里至少留几文
  *   ask 村民手头紧找你借：好感至少几分、最多借几文、同一个人隔几天再问、全村隔几天才有人再上门（一季最多两回）、
  *     头几天不来、开口的几成把握、
  *     对你的好感加 lean 还不比村里最肯借的那位差，就先来找你
  *   hero 你开口借的两档；late 你过了日子还没还，好感掉一回
- *   relief 接济：给的人手里至少几文、给几文、对那户好感至少几分；你接济给几文
- *   take 顺手拿：心烦至少几分、拿几文；gossip 茶摊上爱来往的人传一件不想让人知道的事
+ *   relief 接济：村民给几文；你接济给几文
+ *   take 顺手拿：拿几文
+ * 肯不肯借、接济、顺手拿、传闲话，原来的门槛（借钱的 12 和 0、接济的 30 文和好感 8、顺手拿的心烦 25）
+ * 折成了打分的权重，在 content/deeds.js 的 DEEDS（#88）。
  */
 export const LEDGER = Object.freeze({
   term: 7,
   grace: 5,
   keep: 10,
-  lend: { full: 12, half: 0 },
   ask: { opinion: -5, max: 20, again: 14, gap: 7, from: 4, odds: 0.7, lean: 10 },
   hero: [10, 20],
-  relief: { has: 30, give: 6, opinion: 8, hero: 5 },
-  take: { stress: 25, coins: 6 },
+  relief: { give: 6, hero: 5 },
+  take: { coins: 6 },
   keepDebts: 24,
 });
 

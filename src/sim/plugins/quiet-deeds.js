@@ -1,11 +1,15 @@
 // 背地里的事（执行方案 M9 的帮、传、拿）：接济、顺手拿、传闲话。借和还在 sim/plugins/debts.js。
-//   清早：大方、手里宽的悄悄接济手头紧又处得来的那户，怕生的不留名
-//   午前、午后：心烦、缺钱、不守信的趁铺子没人从钱匣拿几文；厚道的不拿。没人看见就没人知道是谁
-//   传闲话：茶摊上爱来往、不厚道的村民闲聊时，把不想让人知道的事说给对方（见闻的「谁知道」加一个人）；
-//     你在茶摊听闲话，也听得到一件；你也能把听来的事说给人听（命令 gossip.tell），厚道的人皱眉
+// 做不做走 sim/deeds.js 的打分（#88）：数在 content/deeds.js 的 DEEDS，底线在 DEED_RULES 的 can；
+// 这里管什么时候打、对谁打，做了改什么。做了都发 deed.done（带缘由），见闻照旧只有当事人知道。
+//   清早：每个「谁 → 哪一户」都打一遍，全村挑分最高的一对接济，最多一回；怕生的不留名
+//   午前、午后：一个人在铺子里的打一回「顺手拿」，从钱匣拿几文。没人看见就没人知道是谁
+//   传闲话：茶摊上闲聊以后，开口的那位对听的那位打，过了门槛把一件秘密说出去（见闻的「谁知道」加一个人）；
+//     你在茶摊听闲话时在场的人都对你打，分最高的说给你听；你也能把听来的事说给人听（命令 gossip.tell），
+//     厚道的人皱眉
 //   事实 gossip.heard {line}、gossip.told {to, secret, line, notes}
 import { refuse } from '../../kernel/dispatch.js';
 import { ON_MAP, PEOPLE } from '../../content/people.js';
+import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import {
   LEDGER as L,
   GOSSIP_GROUP,
@@ -16,7 +20,8 @@ import {
   LISTEN,
   LEDGER_LABELS as LABEL,
 } from '../../content/debts.js';
-import { aiOf } from '../deeds.js';
+import { aiOf, DEED_RULES, profileOf, weigh, choose, doneFact } from '../deeds.js';
+import { deedRoll } from '../deed-rolls.js';
 import { fill } from '../debts.js';
 import { witnessLine } from './witness.js';
 
@@ -42,12 +47,17 @@ export const quietDeeds = {
     const { commands, reactions, compute, queries, core, people } = ctx.services;
     const { persona, residents, opinion, purse, witness, stress } = ctx.services;
     const name = id => (id === HERO ? '你' : PEOPLE[id].name);
-    const coinsOf = (w, id) => purse.coins(w, purse.houseOf(id) || '');
-    const shortOf = (w, id) => purse.short(w, purse.houseOf(id) || '');
+    const api = { opinion, stress, purse, persona, witness };
     const pass = (w, from, to, n, why) => {
       purse.move(w, purse.houseOf(from), -n, why);
       purse.move(w, purse.houseOf(to), n, why);
     };
+    /** a 对 b（自己做的是 null）做 id 这件事打一回分，when 是起伏的 [哪天, 哪段时辰]；做不了是 null。 */
+    function judged(w, id, when, a, b) {
+      const who = profileOf(persona.get(w, a), 'resident');
+      if (DEED_RULES[id].can(w, a, b, api, who) !== true) return null;
+      return { a, b, who, ...weigh(w, id, a, b, who, api, deedRoll(w, when, a, id, b)) };
+    }
     const mapOf = (w, id) => residents.positions(w).find(p => p.id === id)?.map || 'yard';
     const postNote = (w, key, map = {}) =>
       core.post(w, {
@@ -59,70 +69,102 @@ export const quietDeeds = {
       return !!p?.visible && p.map === people.me(w).map;
     }
 
-    /** 大方、手里宽的悄悄接济手头紧又处得来的那户；怕生的不留名。 */
-    function relief(w) {
-      for (const a of ON_MAP) {
-        const ai = aiOf(persona.get(w, a));
-        if (ai.greed >= 0 || coinsOf(w, a) < L.relief.has) continue;
-        const b = ON_MAP.find(
-          x => x !== a && shortOf(w, x) && opinion.of(w, a, x).value >= L.relief.opinion,
-        );
-        if (!b) continue;
-        pass(w, a, b, L.relief.give, '接济' + name(b));
-        opinion.note(w, b, a, 'relieved');
-        const act = ai.social < 0 ? 'reliefQuiet' : 'relief';
-        witness.record(w, { who: a, to: b, act, map: mapOf(w, b), seenBy: [] });
-        return;
-      }
+    /** 每个「谁 → 哪一户」打一遍分，全村挑分最高的一对接济，最多一回；怕生的不留名。 */
+    function relief(w, emit) {
+      const list = [];
+      for (const a of ON_MAP)
+        for (const b of ON_MAP) {
+          const x = a === b ? null : judged(w, 'relief', [w.clock.day, 0], a, b);
+          if (x) list.push(x);
+        }
+      const pick = choose(list, DEED_ROLL.threshold);
+      if (!pick) return;
+      const { a, b } = pick;
+      pass(w, a, b, L.relief.give, '接济' + name(b));
+      opinion.note(w, b, a, 'relieved');
+      stress.apply(w, a, DEEDS.relief.tags);
+      const act = pick.who.ai.social < 0 ? 'reliefQuiet' : 'relief';
+      const seen = witness.record(w, { who: a, to: b, act, map: mapOf(w, b), seenBy: [] });
+      const line = witnessLine(seen);
+      emit(
+        'deed.done',
+        doneFact('relief', { who: a, to: b, map: seen.map, place: null, line, terms: pick.terms }),
+      );
     }
 
-    /** 心烦、缺钱、不守信的，趁铺子柜台没人拿几文。厚道的不拿。 */
-    function take(w) {
-      const at = residents.positions(w).filter(p => p.visible && !p.atDoor);
+    /** 一个人在铺子里、旁边没人的打一回，过了门槛从钱匣拿几文。厚道的不拿（底线，在 can 里）。 */
+    function take(w, slot, emit) {
+      const out = residents.positions(w).filter(p => p.visible && !p.atDoor);
+      const list = [];
       for (const a of ON_MAP) {
-        const p = persona.get(w, a),
-          ai = aiOf(p);
-        if (ai.honor >= 0 || !shortOf(w, a) || p.stress < L.take.stress) continue;
-        const me = at.find(x => x.id === a);
+        const me = out.find(x => x.id === a);
         if (me?.place !== 'market') continue;
-        const crowd = at.filter(x => x.place === 'market' && x.id !== a).map(x => x.id);
-        if (crowd.length) continue;
-        const got = -purse.move(w, 'shop', -L.take.coins, '钱匣少了');
-        if (!got) continue;
-        purse.move(w, purse.houseOf(a), got, '顺手拿的');
-        witness.record(w, { who: a, act: 'take', map: me.map, place: 'market', seenBy: [] });
-        postNote(w, 'shopShort', { n: got });
-        return;
+        if (out.some(x => x.place === 'market' && x.id !== a)) continue;
+        const x = judged(w, 'take', [w.clock.day, slot], a, null);
+        if (x) list.push({ ...x, map: me.map });
       }
+      const pick = choose(list, DEED_ROLL.threshold);
+      if (!pick) return;
+      const { a, map } = pick;
+      const got = -purse.move(w, 'shop', -L.take.coins, '钱匣少了');
+      if (!got) return;
+      purse.move(w, purse.houseOf(a), got, '顺手拿的');
+      stress.apply(w, a, DEEDS.take.tags);
+      const seen = witness.record(w, { who: a, act: 'take', map, place: 'market', seenBy: [] });
+      postNote(w, 'shopShort', { n: got });
+      const line = witnessLine(seen);
+      emit(
+        'deed.done',
+        doneFact('take', { who: a, to: null, map, place: 'market', line, terms: pick.terms }),
+      );
     }
 
     // 顺手拿：午前、午后铺子里没别人的时候
     reactions.on(
       'time.passed',
-      (s, e) => {
+      (s, e, emit) => {
         const slot = residents.slotOf(e.data.minute);
-        if ((slot === 1 || slot === 2) && slot !== residents.slotOf(e.data.from)) take(s.world);
+        if ((slot === 1 || slot === 2) && slot !== residents.slotOf(e.data.from))
+          take(s.world, slot, emit);
       },
       { priority: 72 },
     );
 
-    // 传闲话：茶摊上闲聊的两位，爱来往又不厚道的那位把一件不想让人知道的事说出去
-    reactions.on('deed.done', (s, e) => {
+    /**
+     * 想把一件秘密说出去的人里分最高的那位（都没过门槛是 null）；cands 是 [说的人, 听的人]。
+     * @returns {any}
+     */
+    function gossiper(w, cands) {
+      const when = [w.clock.day, residents.slotOf(w.clock.minute)];
+      const list = cands.map(([a, b]) => judged(w, 'gossip', when, a, b)).filter(x => x);
+      return choose(list, DEED_ROLL.threshold);
+    }
+    /** 说出去一件：听的人知道了，说的人心烦跟着做法标签涨落，发一条 deed.done；返回那条见闻。 */
+    function gossip(w, pick, map, emit) {
+      const { a, b } = pick;
+      const x = witness.tell(w, a, b, true);
+      if (!x) return null;
+      stress.apply(w, a, DEEDS.gossip.tags);
+      const line = witnessLine({ act: 'gossip', who: a, to: b, map, place: 'tea' });
+      emit(
+        'deed.done',
+        doneFact('gossip', { who: a, to: b, map, place: 'tea', line, terms: pick.terms }),
+      );
+      return x;
+    }
+    // 茶摊上闲聊以后：开口的那位对听的那位打分，过了门槛说一件出去
+    reactions.on('deed.done', (s, e, emit) => {
       const d = e.data;
       if (d.id !== 'chat' || d.place !== 'tea' || !d.to) return;
-      const ai = aiOf(persona.get(s.world, d.who));
-      if (ai.social > 0 && ai.honor < 30) witness.tell(s.world, d.who, d.to, true);
+      const pick = gossiper(s.world, [[d.who, d.to]]);
+      if (pick) gossip(s.world, pick, d.map, emit);
     });
-    /** 此刻在茶摊、肯传闲话的人。 */
-    const gossipers = w =>
+    /** 此刻在茶摊的村民。 */
+    const atTea = w =>
       residents
         .positions(w)
         .filter(p => p.visible && p.place === 'tea')
-        .map(p => p.id)
-        .filter(id => {
-          const ai = aiOf(persona.get(w, id));
-          return ai.social > 0 && ai.honor < 30;
-        });
+        .map(p => p.id);
     /** 说的人照自己的性情怎么说这件事；稿里没写到的那几件用见闻那一句。 */
     function gossipLine(w, a, x) {
       const t = persona.get(w, a).tempers.find(k => GOSSIP_SAY[k]);
@@ -134,14 +176,15 @@ export const quietDeeds = {
     reactions.on('tea.done', (s, e, emit) => {
       if (e.data.kind !== 'listen') return;
       const w = s.world;
-      for (const a of gossipers(w)) {
-        const x = witness.tell(w, a, HERO, true);
-        if (!x) continue;
-        const line = fill(GOSSIP_LEAD.heard, { a: name(a), line: gossipLine(w, a, x) });
-        core.post(w, { title: '茶摊上的闲话', text: line });
-        emit('gossip.heard', { line });
-        return;
-      }
+      const pick = gossiper(
+        w,
+        atTea(w).map(a => [a, HERO]),
+      );
+      const x = pick && gossip(w, pick, people.me(w).map, emit);
+      if (!x) return;
+      const line = fill(GOSSIP_LEAD.heard, { a: name(pick.a), line: gossipLine(w, pick.a, x) });
+      core.post(w, { title: '茶摊上的闲话', text: line });
+      emit('gossip.heard', { line });
     });
 
     commands.register('gossip.tell', ({ draft, input, fact }) => {
@@ -161,7 +204,7 @@ export const quietDeeds = {
       fact('gossip.told', { to, secret: x.secret, line: told, notes: [back] });
     });
 
-    reactions.on('day.started', s => relief(s.world), { priority: 73 });
+    reactions.on('day.started', (s, e, emit) => relief(s.world, emit), { priority: 73 });
 
     queries.define('gossip.options', (w, to) =>
       ON_MAP.includes(to)

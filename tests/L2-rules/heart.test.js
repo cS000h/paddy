@@ -37,7 +37,8 @@ test('数据对得上：做法标签、营生、开销、动作、心烦的话�
       d.tags.every(t => Object.hasOwn(TAGS, t)),
       id,
     );
-    assert.ok(d.again <= d.fade, `${id} 隔的天数要短过见闻记的天数`);
+    // 隔几天再做一回、见闻记几天：只有每段时辰那一轮挑的日常三样写在 DEEDS 里，后四样的见闻在 LEDGER_DOINGS
+    if (d.daily) assert.ok(d.again <= d.fade, `${id} 隔的天数要短过见闻记的天数`);
   }
   const tags = [
     ...Object.values(FACT_TAGS).flat(),
@@ -242,18 +243,34 @@ test('村民按性情做事：每段时辰打一轮分，同一个种子结果�
   assert.ok(a.done.length > 0, '三天里村民总该做点什么');
   assert.deepEqual(a.done, b.done);
   assert.ok(a.done.every(d => Object.hasOwn(DEEDS, d.id) && d.line && d.who !== d.to));
-  // 一段时辰一人最多做一件
+  // 每件事都带缘由和想不想瞒着：缘由是这一件的按项分里的 key，不算基础分；secret 照动作表
+  for (const d of a.done) {
+    assert.ok(Array.isArray(d.why) && d.why.length <= 3 && !d.why.includes('base'), d.line);
+    const def = DEEDS[d.id];
+    for (const k of d.why)
+      assert.ok(
+        k === 'strain' ||
+          k === 'roll' ||
+          (k.startsWith('ai.') && Object.hasOwn(def.ai, k.slice(3))) ||
+          (k.startsWith('at.') && Object.hasOwn(def.at, k.slice(3))),
+        `${d.id} 的缘由 ${k}`,
+      );
+    assert.equal(d.secret, def.secret, d.id);
+  }
+  // 一段时辰一人最多做一件日常的事（借、帮、传、拿不算在那一轮里）
   const per = new Map();
-  for (const d of a.done) per.set(d.who, (per.get(d.who) || 0) + 1);
+  for (const d of a.done.filter(x => DEEDS[x.id].daily)) per.set(d.who, (per.get(d.who) || 0) + 1);
   assert.ok([...per.values()].every(n => n <= 4 * 3));
-  // 主角在小院，田里的事看得见：听说的事里有它
+  // 主角在小院，田里的闲聊看得见：听说的事里有它
   const g = newGame(5);
   const seen = [];
   g.on('deed.done', f => seen.push(f.data));
   must(g, 'clock.advance', { minutes: 120 });
   must(g, 'clock.advance', { minutes: 60 });
   const heard = g.ask('heard');
-  for (const d of seen.filter(x => x.map === 'yard'))
+  // 借、帮、传、拿照旧只有当事人知道，你在同一张图上也看不见（不在听说里），这里只核日常三样
+  const DAILY = ['chat', 'treat', 'withdraw'];
+  for (const d of seen.filter(x => x.map === 'yard' && DAILY.includes(x.id)))
     assert.ok(
       heard.some(x => x.line === d.line),
       d.line,

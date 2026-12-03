@@ -1,18 +1,24 @@
 // 动作：村民（以后也是玩家）能对谁做的事，和做了以后留下的见闻。只有数据；能不能做、多想做、
-// 做了改什么在 sim/deeds.js，谁什么时候打分在 sim/plugins/deeds.js。照执行方案 M8 第 8、9 步。
-// 第一批只有三样日常的：闲聊、送点吃的、躲清静。借、还、帮、传、拿是下一段（M9）加进这张表。
+// 做了改什么在 sim/deeds.js，谁什么时候打分在 sim/plugins/ 的 deeds.js、quiet-deeds.js、debts.js。
+// 照执行方案 M8 第 8、9 步。头三样是日常的：闲聊、送点吃的、躲清静（#77）；后四样是借、帮、传、拿：
+// 借钱给人、接济、传闲话、顺手拿（#88）。还钱、赖账照旧写死在 sim/plugins/debts.js。
 import { LEDGER_DOINGS } from './debts.js';
 
 /**
  * 多想做 = base + 打分值 × ai 里的权重（八个打分值见 content/traits.js 的 AI_KEYS，各人三个性情加起来）
  *        + 处境 × at 里的权重（有哪几样处境见 sim/deeds.js 的 SITUATION：opinion 对对方的好感，
- *          stress 自己的心烦）+ 一点每天不同的起伏（±DEED_ROLL.jitter）。权重是 0 的不写。
- * 过了 DEED_ROLL.threshold 才做；一段时辰里一个人最多做一件，挑分最高的那件。
- * 次序别挪：动作的序号进了起伏的随机编号（sim/plugins/deeds.js），挪了全村的起伏都会换。新动作往后加。
- * tags 做法标签（顺着、违着性情，心烦跟着涨落）；target 'other' 要对着一个在场的人，'self' 自己做；
+ *          stress 自己的心烦，coins 自家几文，short 自家还缺几文，needy 对方那户还缺几文，
+ *          secrets 知道几件对方不知道的秘密）
+ *        + 顺不顺性子 × strain（照自己的性情，tags 这几样做法会让心烦涨几分，顺着的是负数）
+ *        + 一点起伏（±DEED_ROLL.jitter）。权重是 0 的不写：日常三样还没写 strain，就是 0，第 7 步再看。
+ * 过了 DEED_ROLL.threshold 才做；几样都过就挑分最高的那件。
+ * 次序别挪：动作的序号进了起伏的随机编号（sim/deed-rolls.js），挪了全村的起伏都会换。新动作往后加。
+ * tags 做法标签（顺着、违着性情，心烦跟着涨落）；target 'other' 要对着一个人，'self' 自己做；
  * coins 要从自家家底里拿出几文（拿不出就不做）；line 见闻里的说法（{a} 做的人，{b} 对着的人，{place} 在哪儿）。
  * keep 手里至少留几文才肯花；daily 一天最多做几回；again 对同一个人（自己做的就是自己）隔几天才再做一回，
- * 从见闻里查，所以不能长过 fade；fade 见闻记几天；secret 当事人不想让人知道。
+ * 从见闻里查，所以不能长过 fade；fade 见闻记几天；secret 当事人不想让人知道（以后只靠传闲话传开）。
+ * 只有日常三样有 daily：每段时辰在原地打的那一轮只挑它们。后四样什么时候打分、对谁打见各自的插件，
+ * 见闻照旧记成 content/debts.js 的 LEDGER_DOINGS 那几条（接济 relief、顺手拿 take、借钱 borrow；传闲话不留）。
  */
 // prettier-ignore
 export const DEEDS = Object.freeze({
@@ -22,6 +28,24 @@ export const DEEDS = Object.freeze({
               coins: 2, keep: 10, line: '{a}给{b}捎了点吃的', daily: 1, again: 6, fade: 10, secret: false },
   withdraw: { name: '躲清静', tags: ['alone'], target: 'self', base: -10, ai: { social: -0.5 }, at: { stress: 0.5 },
               line: '{a}一个人在{place}待了半天，谁也没理', daily: 1, again: 2, fade: 3, secret: false },
+  // 后四样的数照 #88 之前的硬门槛折算，先不调（调数是 #71 第 7 步）：挑够条件的村民里最靠边的那位，
+  // 处境取在门槛上，起伏取中间时正好 25 分。性情打分值一分折半分，好感、心烦一分折一分，钱四文折一分，
+  // 一件秘密折一分，顺不顺性子心烦涨一分扣一分。借钱照搬原来的肯借度。
+  // 接济：清早全村挑分最高的一对。阿满（贪 −10，是够条件的三位里最靠边的；接济顺他的性子，心烦降 6）
+  //   自家 30 文、对那户好感 8：−1.5 + 5 + 6 + 7.5 + 8 = 25
+  relief:   { name: '接济', tags: ['help', 'gift'], target: 'other', base: -1.5, ai: { greed: -0.5 },
+              at: { opinion: 1, coins: 0.25, needy: 0.25 }, strain: -1, secret: false },
+  // 顺手拿：在铺子里、旁边没人时打。小乔（守规矩 −40，原来只有她够）心烦 25：−20 + 20 + 25 = 25
+  take:     { name: '顺手拿', tags: ['cheat'], target: 'self', base: -20, ai: { honor: -0.5 },
+              at: { stress: 1, short: 0.25 }, strain: -1, secret: true },
+  // 传闲话：茶摊上闲聊以后打。桂嫂（爱来往 60、守规矩 10，原来够的两位里离「守规矩 30」近的那位）
+  //   知道一件：−1 + 30 − 5 + 1 = 25。不留见闻，line 只给事实 deed.done 用（补）
+  gossip:   { name: '传闲话', tags: ['gossip'], target: 'other', base: -1, ai: { social: 0.5, honor: -0.5 },
+              at: { secrets: 1 }, strain: -1, line: '{a}在{place}跟{b}说了几句别人的闲话', secret: true },
+  // 借钱给人：原来的肯借度 ＝ 好感 − 贪/4 ＋ 守规矩/10 ＋ 信人/10，过 0 借一半、过 12 借足；
+  //   照搬，基础分 25：肯借度 0 正好 25 分借一半，再高出 full 分借足。起伏 week 天换一回，不分时辰
+  lend:     { name: '借钱给人', tags: ['help'], target: 'other', base: 25, ai: { greed: -0.25, honor: 0.1, trust: 0.1 },
+              at: { opinion: 1 }, strain: -1, full: 12, week: 7, secret: true },
 });
 
 export const DEED_ROLL = Object.freeze({ threshold: 25, jitter: 12 });

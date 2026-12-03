@@ -7,7 +7,7 @@ import { noise } from './noise.js';
 
 /** 村里各处随机的编号：只往后加。 */
 export const STREAM = Object.freeze({
-  /** deeds.js：村民每段时辰给各件事打分时的起伏 */
+  /** deed-rolls.js：村民给各件事打分时的起伏（借钱按周，别的按哪天、哪段时辰） */
   deedJitter: 1,
   /** purse.js：碰上大开销时挑哪一样 */
   expensePick: 2,

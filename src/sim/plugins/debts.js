@@ -1,16 +1,19 @@
 // 借和还（执行方案 M9）。数和话在 content/debts.js，开口借钱、还钱的话在 content/purse-lines.js；
 // 接济、顺手拿、传闲话在 sim/plugins/quiet-deeds.js，欠账的写法和查询的样子在 sim/debts.js。
+// 肯不肯借走 sim/lend.js 的打分（#88），村民之间、你向村民借都一样，起伏按周定。
 //   清早：到期的守信的自己还（凑不齐先还一点），不守信的拖两天，拖过宽限就是赖账、见闻传开；
 //     手头紧的找肯借的借，跟你更近乎（或村里没人借得出）就站到你院门口，见面先开口（'talk.news'）
 //   你也能：开口借钱、上门还钱、上门讨债、借给门口那位、接济手头紧的（命令 debt.do）
 //   欠你的不赖账：还时常捎点东西，拖过宽限就拿东西抵了账；村民之间的才会赖
-//   事实 debt.asked、debt.done {kind, who, n, line, notes}、debt.repaid {who, n, line}
+//   事实 debt.asked、debt.done {kind, who, n, line, notes, why}（why 只在你向村民借时有，是对方的
+//        缘由）、debt.repaid {who, n, line}；村民之间借成了另发一条 deed.done，是借出去的那位做的
 //   查询 debts → 你欠谁、谁欠你、今天谁在门口等；debts.options(w, 谁) 接话里的几行
 import { refuse } from '../../kernel/dispatch.js';
 import { is } from '../../kernel/schema.js';
 import { KINDS, debtOk, askOk, fill, debtsView } from '../debts.js';
 import { STREAM, roll } from '../streams.js';
 import { ON_MAP, PEOPLE } from '../../content/people.js';
+import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import { EXPENSES } from '../../content/purse.js';
 import { EXPENSE_TEXT } from '../../content/purse-lines.js';
 import { ITEMS } from '../../content/pantry.js';
@@ -26,7 +29,9 @@ import {
   ASK_DOING,
   LEDGER_LABELS as LABEL,
 } from '../../content/debts.js';
-import { aiOf } from '../deeds.js';
+import { aiOf, doneFact } from '../deeds.js';
+import { lendWill, lendHow, lendWhy } from '../lend.js';
+import { witnessLine } from './witness.js';
 
 const HERO = 'hero';
 
@@ -88,19 +93,7 @@ export const debts = {
     const owes = (w, borrower, lender) =>
       w.debts.debts.find(d => d.borrower === borrower && d.lender === lender);
 
-    function lendWill(w, lender, borrower) {
-      const ai = aiOf(persona.get(w, lender));
-      return opinion.of(w, lender, borrower).value - ai.greed / 4 + ai.honor / 10 + ai.trust / 10;
-    }
-    /** 借给多少：借足、一半，或 0。手里要留够 keep。 */
-    function lendHow(w, lender, borrower, n) {
-      const will = lendWill(w, lender, borrower),
-        has = coinsOf(w, lender) - L.keep;
-      if (will >= L.lend.full && has >= n) return n;
-      const half = Math.ceil(n / 2);
-      if (will >= L.lend.half && has >= half) return half;
-      return 0;
-    }
+    const api = { opinion, stress, purse, persona, witness };
 
     function addDebt(w, lender, borrower, n, why) {
       const G = w.debts,
@@ -206,19 +199,28 @@ export const debts = {
           opinion.of(w, id, HERO).value >= L.ask.opinion &&
           roll(w, STREAM.askHero, day, i) < L.ask.odds;
         const lenders = ON_MAP.filter(x => x !== id)
-          .map(x => ({ x, will: lendWill(w, x, id) }))
-          .sort((a, b) => b.will - a.will || ON_MAP.indexOf(a.x) - ON_MAP.indexOf(b.x));
-        // 跟你比跟村里谁都近乎，先来找你
-        const best = lenders.find(({ x }) => lendHow(w, x, id, n));
+          .map(x => ({ x, will: lendWill(w, x, id, api) }))
+          .sort((a, b) => b.will.score - a.will.score || ON_MAP.indexOf(a.x) - ON_MAP.indexOf(b.x));
+        // 跟你比跟村里谁都近乎，先来找你。肯借的分折回原来的尺子再比：门槛 25 分 = 原来的 0
+        const best = lenders.find(({ x, will }) => lendHow(w, x, id, n, api, will));
         const heroFirst =
-          canAsk && (!best || opinion.of(w, id, HERO).value + L.ask.lean >= best.will);
+          canAsk &&
+          (!best ||
+            opinion.of(w, id, HERO).value + L.ask.lean >= best.will.score - DEED_ROLL.threshold);
         if (best && !heroFirst) {
-          const x = best.x,
-            got = lendHow(w, x, id, n);
+          const { x, will } = best,
+            got = lendHow(w, x, id, n, api, will);
           pass(w, x, id, got, '借给' + name(id));
           addDebt(w, x, id, got, sh.id);
           opinion.note(w, id, x, 'lent');
-          witness.record(w, { who: id, to: x, act: 'borrow', map: mapOf(w, id), seenBy: [] });
+          stress.apply(w, x, DEEDS.lend.tags);
+          const map = mapOf(w, id),
+            seen = witness.record(w, { who: id, to: x, act: 'borrow', map, seenBy: [] });
+          const line = witnessLine(seen);
+          emit(
+            'deed.done',
+            doneFact('lend', { who: x, to: id, map, place: null, line, terms: will.terms }),
+          );
           return;
         }
         if (!canAsk) return;
@@ -323,17 +325,21 @@ export const debts = {
       if (!near(w, to)) refuse(`${name(to)}不在跟前`);
       const notes = [];
       let line = '',
-        n = 0;
+        n = 0,
+        extra = {};
       if (kind === 'borrow') {
         n = input.n;
         if (!L.hero.includes(n)) refuse('借多少说不清');
         if (owes(w, HERO, to)) refuse(`还欠着${name(to)}的钱`);
-        const got = lendHow(w, to, HERO, n);
+        const will = lendWill(w, to, HERO, api),
+          got = lendHow(w, to, HERO, n, api, will);
         const say = got === n ? 'yes' : got ? 'half' : 'no';
         line = LEND_REPLY[to][say];
+        extra = { why: lendWhy(w, to, HERO, n, api, will, got) };
         if (got) {
           pass(w, to, HERO, got, '向' + name(to) + '借的');
           addDebt(w, to, HERO, got, null);
+          stress.apply(w, to, DEEDS.lend.tags);
           witness.record(w, { who: HERO, to, act: 'borrow', map: mapOf(w, to), seenBy: [] });
           notes.push(`借了${got}文，${L.term}天后还`);
         } else opinion.note(w, HERO, to, 'refused');
@@ -384,7 +390,7 @@ export const debts = {
         stress.apply(w, HERO, ['help', 'gift'], fact);
         line = ASK_REPLY[to].full;
       }
-      fact('debt.done', { kind, who: to, n, line, notes });
+      fact('debt.done', { kind, who: to, n, line, notes, ...extra });
     });
 
     queries.define('debts', w => debtsView(w, name));
