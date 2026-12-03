@@ -16,6 +16,13 @@ const moistEnough = p => p.water - SOIL.dryLoss >= needOf(p);
 /** 该浇了：明早要是晴天，这格地就不够菜长。熟了的不用浇。 */
 export const needsWater = (p, day) =>
   !pauseOf(p, day).paused && !(p.crop && isRipe(p.crop, p.age)) && !moistEnough(p);
+export function soilOf(p, day) {
+  if (p.water > SOIL.soggy) return 'soggy';
+  if ((!p.crop || !isRipe(p.crop, p.age)) && p.water < needOf(p)) return 'dry';
+  return needsWater(p, day) ? 'thirsty' : 'moist';
+}
+export const daysLeft = p => (p.crop ? Math.max(0, CROPS[p.crop].days - p.age) : null);
+
 /** 这格地的水最多能到多少：开了沟的存不住那么多水。 */
 const capOf = p => (p.drained ? SOIL.drainedMax : SOIL.waterMax);
 /** 施肥用家里的哪样：堆肥最肥，钓鱼钩上来的水草团和灶膛里的草木灰次之（草木灰还防虫）。 */
@@ -99,6 +106,8 @@ export function installLandCare(ctx, plotAt) {
       ...p,
       ...pauseOf(p, w.clock.day),
       advice: fieldAdvice(p, w.clock.day),
+      soil: soilOf(p, w.clock.day),
+      daysLeft: daysLeft(p),
       needsWater: needsWater(p, w.clock.day),
       name: c?.name || '空地',
       days: c?.days || 0,

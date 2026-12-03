@@ -1,6 +1,6 @@
 // 地里的毛病画在土上：长了杂草、叶子上有虫。16×16、透明底，盖在土和作物上面，
 // 画在格子的边角，留出正中给作物，一眼就能看出这格地要照料。
-import { fromText } from './pixel.js';
+import { fromText, Grid } from './pixel.js';
 import { P } from './palette.js';
 
 const WEEDS = [
@@ -42,6 +42,25 @@ const BUGS = [
 ];
 
 const MARKS = {
+  drop: () =>
+    new Grid(16, 16).blit(
+      fromText(['..b..', '..ba.', '.bab.', '.blab', 'blaab', 'baabb', '.bbb.'], {
+        b: P.i2,
+        a: P.w2,
+        l: P.w0,
+      }),
+      6,
+      0,
+    ),
+  ripe: () =>
+    new Grid(16, 16).blit(
+      fromText(['...y...', '...l...', '..yly..', 'yllylly', '..yly..', '...l...', '...y...'], {
+        y: P.y1,
+        l: P.l0,
+      }),
+      6,
+      0,
+    ),
   weeds: () => fromText(WEEDS, { G: P.g4, g: P.g6 }),
   bugs: () => fromText(BUGS, { k: P.ink1, R: P.c2 }),
 };

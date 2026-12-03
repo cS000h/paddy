@@ -1,4 +1,5 @@
 // L1 外壳里不依赖浏览器的部分：输入意图、外壳状态、寻路和“点一下该做什么”。
+import { plotWords } from '../../src/shell/words.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rollSheet, cycleSheet, locked, FIRST_SHEET } from '../../src/shell/settle.js';
@@ -239,4 +240,22 @@ test('落脚单：换一户抽出来的都填得进去，换性子跳过和家�
   const keeper = cycleSheet({ ...FIRST_SHEET, reason: 'town' }, 'reason', 1);
   assert.equal(keeper.reason, 'rest');
   assert.equal(keeper.friend, 'yun');
+});
+
+test('面前地块一句话，成熟、停长和水分先于虫草', () => {
+  const p = { name: '黄瓜', crop: 'cucumber', soil: 'moist', daysLeft: 2 };
+  for (const [extra, text] of [
+    [{ ripe: true, paused: 'season' }, '能收了'],
+    [{ paused: 'season', soil: 'dry' }, '过季停着'],
+    [{ soil: 'soggy' }, '积水，泡着不长'],
+    [{ soil: 'dry' }, '干了，不长'],
+    [{ soil: 'thirsty', weeds: true }, '该浇了'],
+    [{ weeds: true, bugs: true }, '长了草'],
+    [{ bugs: true }, '有虫'],
+    [{}, '再长 2 日'],
+  ])
+    assert.equal(plotWords({ ...p, ...extra }), '黄瓜 · ' + text);
+  assert.equal(plotWords({ crop: null, soil: 'dry' }), '锄好的地 · 先浇水');
+  assert.equal(plotWords({ crop: null, soil: 'moist' }), '锄好的地 · 能播种');
+  assert.ok(plotWords({ ...p, name: '霜打豌豆苗', soil: 'soggy' }).length <= 12);
 });

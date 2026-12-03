@@ -32,6 +32,9 @@ test('锄地、播种、浇水，各扣各的体力和物料', () => {
     x: 6,
     y: 19,
     wet: true,
+    soil: 'moist',
+    daysLeft: 3,
+    name: '青菜',
     paused: null,
     resumes: null,
     needsWater: false,
@@ -102,11 +105,14 @@ for (const seedItem of ['seed.qingcai', 'seedCuke']) {
     assert.ok(must(g, 'sleep').includes('crop.grew'));
     assert.equal(g.ask('weather').code, 'sunny');
     assert.equal(detail().water, 12);
+    assert.equal(detail().soil, 'thirsty');
+    assert.equal(detail().daysLeft, summer ? 3 : 2);
     assert.equal(detail().needsWater, true);
     assert.equal(plotAt(g, FIELD.x, FIELD.y).needsWater, true);
     must(g, 'sleep');
     assert.equal(g.ask('weather').code, 'sunny');
     assert.equal(detail().age, 1);
+    assert.equal(detail().soil, 'dry');
     must(g, 'farm.water', FIELD);
     assert.equal(detail().water, 18);
   });
@@ -140,6 +146,8 @@ test('采收：菜进了行囊，这一格还是锄过的地', () => {
   assert.deepEqual(plotAt(g, 6, 19), {
     x: 6,
     y: 19,
+    soil: g.ask('farm.detail', 6, 19).soil,
+    daysLeft: null,
     wet: plotAt(g, 6, 19).wet,
     paused: null,
     resumes: null,
@@ -310,4 +318,19 @@ test('铲掉长过的菜可回放，成熟后只能收', () => {
   const ripe = newGame();
   growOne(ripe);
   assert.equal(refused(ripe, 'farm.care', { ...FIELD, kind: 'uproot' }), '已经能收了，收下来吧');
+});
+
+test('连续大雨泡田，查询显示积水；成熟作物剩零个清早', () => {
+  const g = newGame(57);
+  must(g, 'sleep');
+  plant(g);
+  must(g, 'sleep');
+  must(g, 'sleep');
+  const p = g.ask('farm.detail', FIELD.x, FIELD.y);
+  assert.ok(p.water > 28);
+  assert.equal(p.soil, 'soggy');
+  assert.equal(plotAt(g, FIELD.x, FIELD.y).soil, p.soil);
+  const ripe = newGame();
+  growOne(ripe);
+  assert.equal(plotAt(ripe, FIELD.x, FIELD.y).daysLeft, 0);
 });

@@ -2,6 +2,7 @@
 // 两片嫩芽），后两个阶段各画各的：韭菜一丛细叶，黄瓜豆角爬上架子，南瓜贴着地长，萝卜露出白肩，
 // 白菜卷成一棵。每张 16×16，底边对着格子的底边；字符的颜色见 items-kit.js 的 INK。
 import { Grid, fromText } from './pixel.js';
+import { P } from './palette.js';
 import { INK } from './items-kit.js';
 import { cropFrames } from './tiles.js';
 import { TOWN_CROPS } from './items-town.js';
@@ -182,4 +183,33 @@ export function cropSet(id) {
   const later = LATER[id] || TOWN_CROPS[id];
   if (!later) return base;
   return [base[0], base[1], ...later.map(frame)];
+}
+
+const faded = new Map([
+  [P.g1, P.h0],
+  [P.g2, P.h1],
+  [P.g3, P.h1],
+  [P.g4, P.h2],
+  [P.g5, P.b3],
+  [P.g6, P.h3],
+  [P.g7, P.e5],
+  [P.e0, P.h1],
+]);
+
+/** 保留根脚和果实轮廓，叶尖往下垂，叶面褪成草黄。 */
+export function wiltedCrop(frame, stage) {
+  const out = new Grid(frame.w, frame.h);
+  for (let y = 0; y < frame.h; y++)
+    for (let x = 0; x < frame.w; x++) {
+      const color = frame.get(x, y);
+      if (!color) continue;
+      const drop = Math.abs(x - 7.5) > 2 ? 2 : 1;
+      out.set(x, Math.min(frame.h - 1, y + drop), faded.get(color) ?? color);
+    }
+  // 播下那一段还只有芽尖，弯钩比只把种皮换颜色更容易看清。
+  if (stage === 0) {
+    out.vline(7, 10, 13, P.h3).line(7, 10, 5, 9, P.h2).vline(4, 10, 11, P.h1);
+    out.line(8, 11, 10, 10, P.h2).set(11, 11, P.h1);
+  }
+  return out;
 }

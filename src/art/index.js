@@ -164,13 +164,11 @@ export function objectSprite(kind, variant = 0, look = null) {
 /** 一个物件在地图上用第几个样子（由位置决定，所以每次都一样）。 */
 export const variantAt = (x, y) => (x * 7 + y * 13) % VARIANTS;
 
-/** 翻过的土：16 种拼接 × 干湿。键是 `${wet ? 'wet' : 'dry'}.${mask}`。 */
+/** 翻过的土：16 种拼接，每种土况共用同一套边缘。 */
 export function soilSet() {
   const out = {};
-  for (let mask = 0; mask < 16; mask++) {
-    out[`dry.${mask}`] = soilTile(mask, false);
-    out[`wet.${mask}`] = soilTile(mask, true);
-  }
+  for (const soil of ['dry', 'thirsty', 'moist', 'soggy'])
+    for (let mask = 0; mask < 16; mask++) out[`${soil}.${mask}`] = soilTile(mask, soil);
   return out;
 }
 
@@ -230,7 +228,7 @@ export { displayArt, DISPLAY_NAMES } from './display.js';
 export { keepsakeArt, KEEPSAKE_NAMES } from './keepsakes.js';
 export { seasonGrid } from './seasons.js';
 export { plotMark, PLOT_MARKS } from './plot-marks.js';
-export { cropSet } from './crops.js';
+export { cropSet, wiltedCrop } from './crops.js';
 export { cookingFrame, prepBoard, COOK_FRAMES } from './cooking-frames.js';
 export { uiIcon, UI_ICONS } from './ui-icons.js';
 export {

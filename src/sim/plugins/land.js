@@ -17,7 +17,7 @@ import { fill } from '../../content/text.js';
 import { MAPS, farmable, waterSource, isHome } from '../../content/maps/index.js';
 import { pauseOf, sowingWindow } from '../sowing.js';
 import { SOWING } from '../../content/sowing.js';
-import { fieldAdvice, installLandCare, needsWater } from '../land-care.js';
+import { fieldAdvice, installLandCare, needsWater, soilOf, daysLeft } from '../land-care.js';
 import { near } from './people.js';
 
 const key = (x, y) => `${x},${y}`;
@@ -284,12 +284,13 @@ export const land = {
           x,
           y,
           wet: p.wet,
+          soil: soilOf(p, w.clock.day),
+          daysLeft: daysLeft(p),
+          ...(p.crop ? { name: CROPS[p.crop].name } : {}),
           ...pauseOf(p, w.clock.day),
           needsWater: needsWater(p, w.clock.day),
           crop: p.crop,
-          ...(withAdvice && p.crop
-            ? { name: CROPS[p.crop].name, advice: fieldAdvice(p, w.clock.day) }
-            : {}),
+          ...(withAdvice && p.crop ? { advice: fieldAdvice(p, w.clock.day) } : {}),
           stage: p.crop ? cropStage(p.crop, p.age) : -1,
           ripe: p.crop ? isRipe(p.crop, p.age) : false,
           weeds: p.weeds,

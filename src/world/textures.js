@@ -64,7 +64,10 @@ export function buildTextures(scene, map) {
   for (const [key, grid] of Object.entries(art.soilSet())) add('soil:' + key, grid);
   for (const kind of art.EMOTES) add('emote:' + kind, art.emote(kind));
   for (const id of Object.keys(CROPS))
-    art.cropSet(id).forEach((g, stage) => add(`crop:${id}:${stage}`, g));
+    art.cropSet(id).forEach((g, stage) => {
+      add(`crop:${id}:${stage}`, g);
+      add(`crop:${id}:${stage}:wilted`, art.wiltedCrop(g, stage));
+    });
   art.cropFrames().forEach((grid, stage) => add('crop:' + stage, grid));
   for (const name of art.PLOT_MARKS) add('mark:' + name, art.plotMark(name));
   add('cursor:ok', art.cursor(true));
