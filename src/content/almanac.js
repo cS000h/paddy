@@ -84,7 +84,7 @@ export const FEASTS = Object.freeze({
   },
   // 《清嘉录》八月「稻生日」记晴则“烧干柴，吃白米”；秋社在游戏里放在秋分。
   qiushe: {
-    name: '秋社', season: 2, day: 10, big: true, place: 'tea', slots: [2, 3], dishes: ['糍团', '社饭', '糯米饭'], newRice: true,
+    name: '秋社', season: 2, day: 10, big: true, place: 'tea', slots: [2, 3], banquet: true, dishes: ['糍团', '社饭', '糯米饭'], newRice: true,
     note: '过几天是秋社，新米下来了，樟树下要摆长桌。', tea: '稻生日逢晴就“烧干柴，吃白米”，秋社这桌差不了！',
     talk: ['shi', '“稻子黄透了。秋社这顿新米饭，就等它下镰。”'], prep: '备一样新米做的吃食，午后端去樟树下的长桌。',
     morning: '你一睁眼就想起来，今天是秋社，田里的稻子黄透了。',

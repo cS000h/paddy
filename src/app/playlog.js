@@ -29,7 +29,7 @@ export function playtestLog(game, log = createPlaylog()) {
         else if (type === 'paddy.reaped') record('reap', at);
         else if (type === 'paddy.threshed') record('thresh', at);
         else if (type === 'paddy.pounded') record('pound', at);
-        else if (type === 'feast.put') record('feastPut', at, { dishes: data.dishes });
+        else if (type === 'feast.put') record('feastDishServed', at, { dishes: data.dishes });
         else if (type === 'feast.sat') record('feastSat', at, { guests: data.guests });
       }
     });

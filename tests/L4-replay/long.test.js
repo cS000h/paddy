@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
-import { bestFire, must, stocked, carried, near, travel } from '../helpers.js';
+import { bestFire, must, stocked, carried, near, travel, STOVE } from '../helpers.js';
 
 const show = errors =>
   errors
@@ -149,6 +149,21 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   assert.equal(reader.ask('home').coins, coins - paid);
   assert.ok(reader.ask('shelf', shelf).books.some(book => book.id === 'creek'));
   done['book.buy'] = (done['book.buy'] || 0) + 1;
+
+  // 预备一锅秋社饭，长局即使从没恰好端着一道菜撞见宴席，也真走一次上桌和落座。
+  const feastDay = createGame({ seed: 42 });
+  while (feastDay.ask('clock').day < 38) must(feastDay, 'sleep');
+  const feast = stocked(feastDay, { newRice: 2, pork: 2, ginger: 2 });
+  const feastMeal = { items: ['newRice', 'pork', 'ginger'], method: 'stew' };
+  must(feast, 'cook', { ...feastMeal, servings: 3, log: bestFire(feast, feastMeal), at: STOVE });
+  must(feast, 'pot.carry', { pot: feast.ask('kitchen', STOVE).dishes.at(-1).pot, at: STOVE });
+  while (feast.ask('clock').minute < 720) must(feast, 'clock.advance', { minutes: 60 });
+  const mealRun = createChaos(42, { debug: true, saved: feast.save() }).run(12);
+  assert.deepEqual(mealRun.errors, [], show(mealRun.errors));
+  for (const type of ['feast.put', 'feast.sit']) {
+    assert.ok(mealRun.tally[type]?.ok, type);
+    done[type] = (done[type] || 0) + mealRun.tally[type].ok;
+  }
 
   const never = createGame()
     .commands()

@@ -1,0 +1,165 @@
+import { BANQUET, BANQUET_MENU, BANQUET_SAY } from '../content/banquet.js';
+import { PEOPLE, ON_MAP } from '../content/people.js';
+import { ITEMS } from '../content/pantry.js';
+import { RECIPES, QUALITY } from '../content/recipes.js';
+import { STREAM, roll } from './streams.js';
+
+const point = (x, y, dir) => ({ x, y, dir });
+export const SEATS = Array.from({ length: BANQUET.lastX - BANQUET.firstX + 1 }, (_, i) => {
+  const x = BANQUET.firstX + i;
+  return [point(x, BANQUET.row - 1, 'down'), point(x, BANQUET.row + 1, 'up')];
+}).flat();
+
+export const seatAt = at => SEATS.findIndex(({ x, y }) => x === at?.x && y === at?.y);
+
+export function houseTier(short, coins, tempers) {
+  if (short) return null;
+  const t = tempers.includes('generous')
+    ? 'generous'
+    : tempers.includes('stingy')
+      ? 'stingy'
+      : 'other';
+  return coins >= BANQUET.coins[t] ? 'good' : 'plain';
+}
+
+export const banquetFresh = dish =>
+  !!dish.fresh || dish.ingredients?.includes('stickyRice') === true;
+
+export function banquetDish(w, by, dish, portions, partSizes, almanac, day) {
+  return {
+    id: dish.id,
+    by,
+    name: dish.name,
+    base: dish.base,
+    quality: dish.quality,
+    flavor: dish.flavor ?? 1,
+    fits: almanac.fits(w, dish, day),
+    fresh: banquetFresh(dish),
+    portions,
+    left: portions,
+    fulls: partSizes,
+  };
+}
+
+export function homeDishes(w, who, { purse, persona, almanac }, day) {
+  return ON_MAP.flatMap((id, i) => {
+    const house = purse.houseOf(id);
+    if (id === who || !house || purse.houseOf(who) === house) return [];
+    const tier = houseTier(
+      purse.short(w, house),
+      purse.coins(w, house),
+      persona.get(w, id).tempers,
+    );
+    if (!tier) return [];
+    const base = BANQUET_MENU[id][tier === 'good' ? 0 : 1];
+    const [, , ingredients] = RECIPES.find(([name]) => name === base);
+    const n = BANQUET.housePortions;
+    const full = Math.round(
+      ingredients.reduce((sum, key) => sum + ITEMS[key].full, 0) * QUALITY[tier].full,
+    );
+    const fulls = Array.from({ length: n }, (_, k) => Math.floor(full / n) + Number(k < full % n));
+    const dish = {
+      id: -i - 1,
+      name: base,
+      base,
+      quality: tier,
+      flavor: tier === 'good' ? 2 : 1,
+      fresh: id === 'shi',
+    };
+    return [banquetDish(w, id, dish, n, fulls, almanac, day)];
+  });
+}
+
+export function banquetScore(dish, guest, player, opinion, jitter) {
+  const s = BANQUET.score;
+  return (
+    (PEOPLE[guest].favorite === dish.base ? s.favorite : 0) +
+    s.quality[dish.quality] +
+    s.flavor * dish.flavor +
+    (dish.fits ? s.fits : 0) +
+    (dish.fresh ? s.fresh : 0) +
+    (dish.by !== player ? s.villager : 0) +
+    (dish.by === guest ? s.self : opinion / s.opinion) +
+    jitter
+  );
+}
+
+export function tasting(dish, guest) {
+  const good = dish.quality === 'great' || dish.quality === 'good';
+  const bad = dish.quality === 'raw' || dish.quality === 'burnt';
+  const kind = good ? 'praise' : bad ? 'bad' : 'plain';
+  const why = good ? (dish.fits || dish.fresh ? 'feasted' : 'tasted') : bad ? 'cool' : null;
+  return {
+    by: guest,
+    name: dish.name,
+    kind,
+    why,
+    line: BANQUET_SAY[guest][kind].replace('{dish}', dish.name),
+  };
+}
+
+/** 先排好各人的口味再落筷；中途加好感不能改变同一桌的选菜。 */
+export function eatBanquet(w, table, player, playerSeat, opinion) {
+  const { day, dishes, seats } = table;
+  const byGuest = new Map(
+    seats.map(({ id }) => [
+      id,
+      dishes
+        .map(dish => ({
+          dish,
+          score: banquetScore(
+            dish,
+            id,
+            player,
+            dish.by === id ? 0 : opinion.of(w, id, dish.by).value,
+            (roll(w, STREAM.banquetTaste, day, ON_MAP.indexOf(id), dish.id) * 2 - 1) *
+              BANQUET.score.jitter,
+          ),
+        }))
+        .sort((a, b) => b.score - a.score || a.dish.id - b.dish.id),
+    ]),
+  );
+  const playerDishes = dishes
+    .filter(d => d.by !== player)
+    .sort((a, b) => Number(b.fits) - Number(a.fits));
+  const meals = Object.fromEntries(seats.map(({ id }) => [id, []]));
+  const reactions = [];
+  const eaten = [];
+  let firstEmpty = null;
+  let favorite = null;
+  function take(dish) {
+    const full = dish.fulls[dish.portions - dish.left];
+    dish.left--;
+    const { id, by, name } = dish;
+    if (dish.left === 0 && !firstEmpty) firstEmpty = { id, by, name };
+    return { id, by, name, full, fits: dish.fits };
+  }
+  for (let i = 0; i < BANQUET.picks; i++) {
+    for (const { id } of seats) {
+      const pick = byGuest
+        .get(id)
+        .find(({ dish }) => dish.left > 0 && !meals[id].some(d => d.id === dish.id));
+      if (!pick) continue;
+      const { dish, score } = pick;
+      meals[id].push(take(dish));
+      if (dish.by !== player) continue;
+      const reaction = tasting(dish, id);
+      reactions.push(reaction);
+      if (!favorite || score > favorite.score) favorite = { ...reaction, score };
+    }
+    const pick =
+      playerSeat < 0 ? null : playerDishes.find(d => d.left > 0 && !eaten.some(x => x.id === d.id));
+    if (pick) eaten.push(take(pick));
+  }
+  const brought = dishes.filter(d => d.by === player).length;
+  return {
+    meals,
+    eaten,
+    reactions,
+    firstEmpty,
+    favorite,
+    brought,
+    emptyHanded: playerSeat >= 0 && !brought,
+    playerSeat,
+  };
+}

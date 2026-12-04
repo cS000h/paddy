@@ -19,6 +19,18 @@ const ACTS = { ...DEEDS, ...OTHER_DOINGS };
 /** 留不留见闻：有 fade（记几天）的才留。传闲话、借钱给人没有，存档里也不该有这样的见闻。 */
 const kept = (/** @type {any} */ act) => Object.hasOwn(ACTS, act) && ACTS[act].fade > 0;
 const nameOf = (/** @type {string} */ id) => PEOPLE[id]?.name || id;
+const feastOk = x => {
+  if (x.act === 'feastDish' || x.act === 'feastTasted')
+    return (
+      is.obj(x.feast) &&
+      is.str(x.feast.dish, 40) &&
+      IDS.includes(x.feast.eater) &&
+      IDS.includes(x.feast.favorite) &&
+      x.feast.eater === x.to
+    );
+  if (x.act === 'feastLeft') return is.obj(x.feast) && is.str(x.feast.dish, 40);
+  return x.feast === undefined;
+};
 const itemOk = (/** @type {any} */ x) =>
   is.obj(x) &&
   is.int(x.id, 1) &&
@@ -26,6 +38,7 @@ const itemOk = (/** @type {any} */ x) =>
   IDS.includes(x.who) &&
   (x.to === null || (IDS.includes(x.to) && x.to !== x.who)) &&
   kept(x.act) &&
+  feastOk(x) &&
   Object.hasOwn(MAPS, x.map) &&
   (x.place === null || Object.hasOwn(PLACE_WORDS, x.place)) &&
   (x.coping === null || Object.hasOwn(COPING, x.coping)) &&
@@ -43,7 +56,9 @@ export function witnessLine(/** @type {any} */ x) {
     .replace('{a}', x.who === 'hero' ? '你' : nameOf(x.who))
     .replace('{b}', x.to === 'hero' ? '你' : nameOf(x.to))
     .replace('{place}', place)
-    .replace('{coping}', x.coping ? COPE_WORDS[x.coping] : '');
+    .replace('{coping}', () => (x.coping ? COPE_WORDS[x.coping] : ''))
+    .replace('{dish}', () => x.feast?.dish ?? '')
+    .replace('{favorite}', () => (x.feast?.favorite ? nameOf(x.feast.favorite) : ''));
 }
 
 export const witness = {
@@ -77,7 +92,20 @@ export const witness = {
     }
 
     // seenBy 给了就只有这几个人看见（小事里昧东西，规则已经算过谁在场）；没给就是此刻在场的人。
-    function record(w, { who, to = null, act, map, place = null, coping = null, seenBy = null }) {
+    function record(
+      w,
+      {
+        who,
+        to = null,
+        act,
+        map,
+        place = null,
+        coping = null,
+        seenBy = null,
+        day = w.clock.day,
+        feast = undefined,
+      },
+    ) {
       const def = ACTS[act];
       const crowd = seenBy || present(w, map, place);
       const knows = [...new Set([who, ...(to ? [to] : []), ...crowd])]
@@ -87,7 +115,7 @@ export const witness = {
       x.seq += 1;
       const item = {
         id: x.seq,
-        day: w.clock.day,
+        day,
         who,
         to,
         act,
@@ -96,7 +124,8 @@ export const witness = {
         coping,
         secret: def.secret,
         knows,
-        until: w.clock.day + def.fade,
+        until: day + def.fade,
+        ...(feast ? { feast } : {}),
       };
       x.list.push(item);
       if (x.list.length > WITNESS_KEEP) x.list.splice(0, x.list.length - WITNESS_KEEP);
@@ -153,6 +182,7 @@ export const witness = {
           line: witnessLine(x),
           secret: x.secret,
           mine: x.who === me,
+          ...(x.feast ? { feast: { ...x.feast } } : {}),
         }));
     });
 

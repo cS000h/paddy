@@ -70,8 +70,8 @@ export const almanac = {
       const id = feastOn(w.clock.day);
       return id ? { id, def: FEASTS[id] } : null;
     };
-    const fits = (w, dish) => {
-      const def = feast(w)?.def;
+    const fits = (w, dish, day = w.clock.day) => {
+      const def = FEASTS[feastOn(day)];
       return !!(def?.dishes?.includes(dish.base) || (def?.newRice && dish.fresh));
     };
     compute.tap('meal.preview', (r, { w }) => {

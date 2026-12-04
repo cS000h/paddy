@@ -53,7 +53,7 @@ test('秋社四种应景吃食；新米粥保留白粥底名，普通米不冒�
     g.ask('cook.preview', { items: ['stickyRice', 'redBean'], method: 'roast', at: STOVE }).ok,
   );
   const saved = structuredClone(g.save());
-  assert.equal(saved.version, 54);
+  assert.equal(saved.version, newGame().save().version);
   assert.ok(
     g
       .ask('kitchen', STOVE)

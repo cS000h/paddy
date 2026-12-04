@@ -1,0 +1,245 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createGame } from '../../src/port/game.js';
+import { BANQUET_MENU } from '../../src/content/banquet.js';
+import { MAPS, walkable } from '../../src/content/maps/index.js';
+import { banquetScore, houseTier, tasting, SEATS } from '../../src/sim/banquet.js';
+import { bestFire, must, near, newGame, refused, stocked, STOVE } from '../helpers.js';
+
+const at = SEATS[0];
+const tea = near('tea', 'tea');
+const supplies = { newRice: 6, pork: 6, ginger: 6, stickyRice: 4, redBean: 4, wood: 12 };
+const day38 = seed => {
+  const g = newGame(seed);
+  while (g.ask('clock').day < 38) must(g, 'sleep');
+  return stocked(g, supplies);
+};
+const time = (g, to) => {
+  let now = g.ask('clock').minute;
+  while (now < to) {
+    must(g, 'clock.advance', { minutes: Math.min(120, to - now) });
+    now = g.ask('clock').minute;
+  }
+  assert.equal(now, to);
+};
+const meal = (g, items, servings = 3, at = STOVE) => {
+  const recipe = { items, method: 'stew', servings };
+  must(g, 'cook', { ...recipe, log: bestFire(g, recipe), at });
+  const d = g.ask('kitchen', at).dishes.at(-1);
+  if (d.pot) must(g, 'pot.carry', { pot: d.pot, at });
+  else must(g, 'dish.carry', { id: d.id, at });
+  return d;
+};
+const go = (g, to) => must(g, 'travel.to', { to });
+const heard = g => g.ask('heard').filter(x => x.act.startsWith('feast'));
+const reopen = g => createGame({ saved: g.save(), debug: true });
+
+test('秋社茶摊午时开桌，两段皆可上桌；坐席对应空地，家底紧也来坐', () => {
+  const g = day38(42);
+  assert.ok(SEATS.every(s => walkable(MAPS.tea, s.x, s.y)));
+  go(g, 'tea');
+  time(g, 719);
+  assert.equal(g.ask('banquet', at).open, false);
+  assert.match(refused(g, 'feast.sit', { at }), /午后/);
+  time(g, 720);
+  const table = g.ask('banquet', at);
+  assert.equal(table.open, true);
+  assert.equal(table.place, 'tea');
+  assert.equal(table.seats.length, 6);
+  assert.equal(new Set(table.seats.map(s => s.x + ',' + s.y)).size, 6);
+  assert.equal(newGame().ask('banquet', at).today, false);
+  assert.ok(table.dishes.length > 0);
+  for (const dish of table.dishes) {
+    assert.ok(BANQUET_MENU[dish.by].includes(dish.base));
+    assert.equal(dish.left, 4);
+    assert.equal(dish.empty, false);
+  }
+  time(g, 1199);
+  assert.equal(g.ask('banquet', at).open, true);
+  time(g, 1200);
+  assert.equal(g.ask('banquet', at).open, false);
+  assert.equal(g.ask('banquet', at).dishes.length, 0);
+  assert.match(refused(g, 'feast.sit', { at }), /收了/);
+  assert.ok(heard(g).some(x => x.act === 'feastMissed'));
+});
+
+test('各户带菜和尝菜小表：家底门槛、最爱、火候、入味、应景、新米、好感', () => {
+  for (const [traits, coins] of [
+    [['generous'], 15],
+    [['stingy'], 80],
+    [[], 40],
+  ]) {
+    assert.equal(houseTier({ n: 1 }, coins + 100, traits), null);
+    assert.equal(houseTier(null, coins, traits), 'good');
+    assert.equal(houseTier(null, coins - 1, traits), 'plain');
+  }
+  const row = {
+    base: '蛋炒饭',
+    name: '新米蛋炒饭',
+    by: 'hero',
+    quality: 'good',
+    flavor: 2,
+    fits: true,
+    fresh: true,
+  };
+  assert.equal(banquetScore(row, 'aman', 'hero', 30, -2), 51);
+  assert.equal(banquetScore({ ...row, by: 'aman' }, 'aman', 'hero', 30, -2), 49);
+  assert.equal(tasting(row, 'aman').why, 'feasted');
+  assert.equal(tasting({ ...row, fits: false, fresh: false }, 'aman').why, 'tasted');
+  assert.equal(tasting({ ...row, quality: 'burnt' }, 'aman').why, 'cool');
+  assert.equal(tasting({ ...row, quality: 'plain' }, 'aman').why, null);
+});
+
+test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席且不再结算', () => {
+  let g = day38(42);
+  const carried = meal(g, ['newRice', 'pork', 'ginger']);
+  assert.equal(g.ask('table').hands.length, 3);
+  time(g, 720);
+  assert.match(refused(g, 'feast.put', { id: carried.id, at }), /桌边/);
+  go(g, 'tea');
+  const offTable = { x: at.x, y: at.y - 1 };
+  assert.match(refused(g, 'feast.put', { id: carried.id, at: offTable }), /桌边/);
+  assert.match(refused(g, 'feast.put', { id: 999999, at }), /先从灶台/);
+  const beforeWares = g.ask('table').ware;
+  assert.ok(must(g, 'feast.put', { id: carried.id, at }).includes('feast.put'));
+  assert.equal(g.ask('table').hands.length, 0);
+  assert.deepEqual(g.ask('table').ware, beforeWares);
+  const dish = g.ask('banquet', at).dishes.find(d => d.by === 'hero');
+  assert.equal(dish.left, 3);
+  assert.ok(dish.fits && dish.fresh);
+  const loaded = reopen(g);
+  assert.deepEqual(loaded.ask('banquet', at), g.ask('banquet', at));
+  const out = loaded.dispatch('feast.sit', { at });
+  assert.ok(out.ok, out.reason);
+  const result = out.facts.find(f => f.type === 'feast.sat').data;
+  const q = loaded.ask('banquet', at);
+  assert.equal(q.sat, true);
+  assert.deepEqual(
+    q.seats.find(s => s.id === 'hero'),
+    { id: 'hero', ...at },
+  );
+  assert.ok(result.eaten.every(d => d.by !== 'hero'));
+  assert.ok(result.reactions.length > 0);
+  assert.ok(result.firstEmpty);
+  assert.ok(q.dishes.find(d => d.id === result.firstEmpty.id).empty);
+  const guest = result.reactions.find(r => r.why === 'feasted').by;
+  assert.equal(loaded.ask('opinion', guest).parts.find(p => p.id === 'why.feasted').delta, 8);
+  assert.equal(loaded.ask('opinion', guest).parts.find(p => p.id === 'why.feasted').left, 40);
+  assert.match(refused(loaded, 'feast.sit', { at }), /吃过了/);
+  const portions = q.dishes.reduce((n, d) => n + d.portions - d.left, 0);
+  assert.equal(portions, Object.values(result.meals).flat().length + result.eaten.length);
+  for (const choices of Object.values(result.meals)) {
+    assert.ok(choices.length <= 2);
+    assert.equal(new Set(choices.map(d => d.id)).size, choices.length);
+  }
+  g = reopen(loaded);
+  assert.deepEqual(g.save(), loaded.save());
+  must(g, 'sleep');
+  assert.equal(g.ask('banquet').dishes.length, 0);
+  assert.deepEqual(g.save().state.world.banquet.dishes, []);
+  assert.deepEqual(g.save().state.world.banquet.seats, []);
+  // 从没聊过的人也认得同桌吃过的菜，次日第一句不是初见的自我介绍。
+  const villager = g.ask('residents').find(p => p.id === guest);
+  if (g.ask('hero').map !== villager.map) go(g, villager.map);
+  assert.match(g.ask('resident.greeting', guest), /新米社饭/);
+});
+
+function eve(g, kind) {
+  if (kind === 'brought' || kind === 'dropped') {
+    const d = meal(g, ['newRice', 'pork', 'ginger'], 1);
+    go(g, 'tea');
+    time(g, 720);
+    must(g, 'feast.put', { id: d.id, at });
+  }
+  if (kind === 'empty') {
+    go(g, 'tea');
+    time(g, 720);
+  }
+  if (kind === 'brought' || kind === 'empty') must(g, 'feast.sit', { at });
+  if (kind === 'absent') time(g, 730);
+  must(g, 'sleep');
+  const note = g.ask('notes', 39).find(n => n.title === '秋社')?.text;
+  if (g.ask('hero').map !== 'tea') go(g, 'tea');
+  const out = g.dispatch('tea.do', { kind: 'listen', at: tea });
+  assert.ok(out.ok, out.reason);
+  return {
+    note,
+    tea: out.facts.find(f => f.type === 'tea.done').data.line,
+    seen: heard(g),
+    last: g.save().state.world.banquet.result,
+  };
+}
+
+test('同一开局四种走法：带菜、空手、缺席、只端不坐；次日便条、茶摊和见闻不同', () => {
+  const start = day38(42);
+  const a = eve(reopen(start), 'brought');
+  const b = eve(reopen(start), 'empty');
+  const c = eve(reopen(start), 'absent');
+  const d = eve(reopen(start), 'dropped');
+  assert.equal(a.seen[0].act, 'feastDish');
+  assert.equal(a.seen[0].feast.eater, a.seen[0].to);
+  assert.equal(a.seen[0].feast.favorite, a.last.favorite.by);
+  assert.match(a.note, /新米社饭/);
+  assert.match(a.tea, /最先见了碗底/);
+  assert.equal(b.seen[0].act, 'feastEmpty');
+  assert.match(b.note, /空手/);
+  assert.match(b.tea, /空手/);
+  assert.equal(c.seen[0].act, 'feastMissed');
+  assert.match(c.note, /少了你一席/);
+  assert.match(c.tea, /冷清/);
+  assert.ok(c.last.meals.shi.length > 0);
+  assert.equal(c.last.reactions.length, 0);
+  assert.equal(d.last.playerSeat, -1);
+  assert.equal(d.seen[0].act, 'feastDish');
+  assert.ok(d.last.reactions.length > 0);
+  assert.equal(a.seen[0].day, 38);
+  assert.deepEqual(eve(reopen(start), 'brought'), a);
+  assert.notEqual(eve(day38(43), 'brought').last.favorite.score, a.last.favorite.score);
+});
+
+test('一桌最多端三道，第四道拒绝不丢菜；糯米算新粮，收席不占家里碗盘', () => {
+  const g = day38(42);
+  for (let i = 0; i < 4; i++) {
+    if (i) go(g, 'yard');
+    const d = meal(g, ['stickyRice', 'redBean'], 1);
+    go(g, 'tea');
+    if (!i) time(g, 720);
+    if (i < 3) must(g, 'feast.put', { id: d.id, at });
+    else {
+      const before = g.save();
+      assert.match(refused(g, 'feast.put', { id: d.id, at }), /三道/);
+      assert.deepEqual(g.save(), before);
+    }
+  }
+  const mine = g.ask('banquet', at).dishes.filter(d => d.by === 'hero');
+  assert.equal(mine.length, 3);
+  assert.ok(mine.every(d => d.fresh && d.fits && d.left === 1));
+  assert.equal(g.ask('table').hands.length, 1);
+  must(g, 'sleep');
+  assert.equal(g.ask('table').hands.length, 1);
+  assert.deepEqual(g.save().state.world.banquet.dishes, []);
+});
+
+test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，错过的老秋社不补算', () => {
+  const saved = JSON.parse(
+    readFileSync(new URL('../fixtures/save-v54.json', import.meta.url), 'utf8'),
+  );
+  const g = createGame({ saved, debug: true });
+  assert.equal(g.save().version, 55);
+  assert.equal(g.save().state.world.meta.version, 55);
+  assert.deepEqual(g.save().state.world.notes, saved.state.world.notes);
+  assert.deepEqual(g.save().state.world.hands, saved.state.world.hands);
+  assert.equal(g.save().state.world.banquet.day, 0);
+  const inline = structuredClone(saved);
+  Object.assign(inline.state.world.clock, { day: 38, minute: 13 * 60 });
+  Object.assign(inline.state.world.people.hero, { map: 'tea', ...at });
+  const inFest = createGame({ saved: inline, debug: true });
+  assert.equal(inFest.ask('banquet', at).canSit, true);
+  must(inFest, 'feast.sit', { at });
+  assert.equal(inFest.ask('banquet', at).sat, true);
+  inline.state.world.clock.day = 39;
+  const gone = createGame({ saved: inline, debug: true });
+  assert.equal(gone.ask('banquet', at).open, false);
+  assert.deepEqual(heard(gone), []);
+});

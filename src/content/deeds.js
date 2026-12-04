@@ -61,6 +61,11 @@ export const OTHER_DOINGS = Object.freeze({
   aroma: { line: '{a}院里飘出饭菜香，院门口围了人', fade: 8, secret: false },
   fix:   { line: '{a}动手拾掇了院子', fade: 12, secret: false },
   reap: { line: '{a}帮石伯割了稻', fade: 12, secret: false },
+  feastDish:   { line: '{b}夸{a}端上长桌的{dish}，{favorite}吃得最香', fade: 14, secret: false },
+  feastTasted: { line: '{b}尝了{a}端上长桌的{dish}，{favorite}吃得最香', fade: 14, secret: false },
+  feastLeft:   { line: '{a}端上长桌的{dish}，没什么人动', fade: 14, secret: false },
+  feastEmpty:  { line: '{a}空着手在长桌上吃了一顿', fade: 14, secret: false },
+  feastMissed: { line: '秋社长桌上少了{a}，没尝到这家的菜', fade: 14, secret: false },
 });
 
 /** 用毛病解闷时，见闻里的说法。 */

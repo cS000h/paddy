@@ -29,6 +29,7 @@ export const WHY = Object.freeze({
   helped:    { label: '帮过一把',       n: 4,   days: 30,   stack: 3 },
   sly:       { label: '见你昧下人家的东西', n: -10, days: 30, stack: 2 },
   outburst:  { label: '冲他发过火',     n: -6,  days: 14,   stack: 2 },
+  feasted:   { label: '宴席上吃过你的好菜', n: 8, days: 40, stack: 1 },
   tasted:    { label: '尝过你的好菜',   n: 6,   days: 30,   stack: 2 }, // 满院飘香（sim/plugins/aroma.js）
   bought:    { label: '买过你一碗菜',   n: 3,   days: 20,   stack: 2 },
   treated:   { label: '单给他盛过一碗', n: 10,  days: 40,   stack: 1 },

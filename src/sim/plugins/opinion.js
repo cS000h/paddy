@@ -77,11 +77,11 @@ export const opinion = {
     }
 
     /** 记一条来由。同一种记满了，只把最快过期的那条换成新的；存档里的条数有上限，满了先丢快过期的。 */
-    function note(w, from, to, why, n = WHY[why].n) {
+    function note(w, from, to, why, n = WHY[why].n, day = w.clock.day) {
       const def = WHY[why];
       if (!def || from === to || !IDS.includes(from) || !IDS.includes(to)) return false;
       const notes = w.opinion.notes;
-      const until = def.days === null ? null : w.clock.day + def.days;
+      const until = def.days === null ? null : day + def.days;
       const soonest = list =>
         list.reduce((a, b) => ((a.until ?? Infinity) <= (b.until ?? Infinity) ? a : b));
       const same = notes.filter(x => x.from === from && x.to === to && x.why === why);
