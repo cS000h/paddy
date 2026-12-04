@@ -32,7 +32,7 @@ export function createChatter(scene, strangers) {
   let reply = null;
 
   // 站在原地、没在赶路的乡邻
-  const idle = v => isIdle(v) && v !== scene.approaching;
+  const idle = v => isIdle(v) && v !== scene.approaching && !scene.feast?.seated(v);
 
   function say(actor, text, emote) {
     showEmote(scene, actor, emote);
@@ -43,7 +43,10 @@ export function createChatter(scene, strangers) {
     if (a.turnTo) {
       a.turnTo(b);
       a.work.wait = Math.max(a.work.wait || 0, hold);
-    } else a.face(dirTo(a.tile, b.tile));
+    } else {
+      a.feastWait = Math.max(a.feastWait || 0, hold);
+      a.face(dirTo(a.tile, b.tile));
+    }
   }
 
   /** 挑一对能说上话的：先找乡邻和乡邻，再找乡邻和过客；都在你听得见的地方，最近没说过。 */
@@ -56,7 +59,7 @@ export function createChatter(scene, strangers) {
       for (const b of people)
         if (a !== b && apart(a, b) <= R.near && fresh(a, b)) pairs.push([a, b]);
     for (const b of strangers())
-      if (apart(b, me) <= R.hear)
+      if (!b.path.length && b !== scene.approaching && apart(b, me) <= R.hear)
         for (const a of people) if (apart(a, b) <= R.near && fresh(a, b)) pairs.push([a, b]);
     return pairs.length ? pick(pairs) : null;
   }
@@ -108,7 +111,7 @@ export function createChatter(scene, strangers) {
     frame(delta) {
       const dt = delta / 1000;
       clock += dt;
-      if (scene.map.indoor || scene.deps.shell.paused()) {
+      if (scene.map.indoor || scene.busy || scene.deps.shell.paused()) {
         reply = null;
         return;
       }

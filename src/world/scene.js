@@ -4,7 +4,7 @@ import { changeMap } from './doorway.js';
 import { DEPTH, sceneryParts } from './depth.js';
 // 村庄场景：把地面、物件、人摆出来，镜头跟着操控的人，把“意图”变成走路和命令。
 import Phaser from 'phaser';
-import { MAPS, walkable, farmable } from '../content/maps/index.js';
+import { MAPS, farmable } from '../content/maps/index.js';
 import { PEOPLE } from '../content/people.js';
 import { variantAt } from '../art/index.js';
 import { CSS } from '../art/palette.js';
@@ -28,6 +28,7 @@ import { showEmote } from './emotes.js';
 import { showPrize } from './prize-show.js';
 import { doPaddy, setupPaddy } from './paddy.js';
 import { createFeast } from './feast.js';
+import { feastBlocksStep, feastGroundWalkable } from './feast-view.js';
 import { restoreStanding } from './safe-standing.js';
 import { ITEMS } from '../content/items.js';
 import { AFTER } from '../content/resident-work.js';
@@ -152,9 +153,10 @@ export class VillageScene extends Phaser.Scene {
     this.cameras.main.setZoom(zoom).setBounds(...bounds);
   }
   blocked(px, py) {
-    const ok = (x, y) => walkable(this.map, Math.floor(x / TILE), Math.floor(y / TILE));
+    const ok = (x, y) => feastGroundWalkable(this, Math.floor(x / TILE), Math.floor(y / TILE));
     return (
       !(ok(px - 4, py - 5) && ok(px + 4, py - 5) && ok(px - 4, py) && ok(px + 4, py)) ||
+      feastBlocksStep(this, px, py) ||
       blockedByActor(this, px, py)
     );
   }
@@ -291,7 +293,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   touch(thing) {
-    return thing.act === 'feast' ? this.feast.use(thing.x) : touchThing(this, thing);
+    return thing.act === 'feast' ? this.feast.use() : touchThing(this, thing);
   }
 
   /** 点了世界里的一个位置：走过去；那儿有事可做就做（见 tap.js）。 */

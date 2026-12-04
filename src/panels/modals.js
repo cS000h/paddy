@@ -16,6 +16,7 @@ import { kitchenView, recipesView } from './kitchen.js';
 import { shelfView } from './shelf.js';
 import { fireView } from './fire.js';
 import { feastView } from './feast.js';
+import './feast.css';
 import { cookedView } from './cooked.js';
 import { bagView, storeView } from './bag.js';
 import { mapView } from './map.js';
@@ -83,7 +84,7 @@ const PLACE = {
   fishing: 'dialogue',
   heat: 'dialogue',
   cooked: 'dialogue',
-  feastResult: 'dialogue',
+  feastResult: 'center',
   activity: 'dialogue',
   origin: 'center',
   event: 'dialogue',
@@ -122,8 +123,15 @@ export function modalView(modal, game, here) {
   const view = VIEWS[modal.kind];
   if (!view) throw new Error('没有这种小窗：' + modal.kind);
   const place = placementOf(modal);
-  const cross = ['side', 'center'].includes(place) && closesOnBackdrop(modal) ? CROSS : '';
+  const feast = modal.kind === 'feastResult';
+  const cross =
+    !feast && ['side', 'center'].includes(place) && closesOnBackdrop(modal) ? CROSS : '';
   const cls = place + (WIDE.has(modal.kind) ? ' wide' : '');
   // data-kind 给样式认是哪一种小窗（册子的书签挂在纸外面，纸按内容收高）
-  return `<div class="frame ${cls}" data-kind="${modal.kind}" ${modal.kind === 'notes' ? 'role="dialog" aria-modal="true" aria-label="清早"' : ''}>${cross}<div class="sheet ${cls}">${view(modal, game, here)}</div></div>`;
+  const a11y = feast
+    ? 'role="dialog" aria-modal="true" aria-labelledby="feast-card-title"'
+    : modal.kind === 'notes'
+      ? 'role="dialog" aria-modal="true" aria-label="清早"'
+      : '';
+  return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}<div class="sheet ${cls}">${view(modal, game, here)}</div></div>`;
 }

@@ -5,6 +5,16 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as art from '../src/art/index.js';
 import { P } from '../src/art/palette.js';
+import {
+  feastCups,
+  feastTableSize,
+  feastPlates,
+  feastPot,
+  feastRoundTable,
+  feastSteam,
+  feastStool,
+  feastTableSetting,
+} from '../src/art/feast-table.js';
 import { MAPS, GROUND } from '../src/content/maps/index.js';
 import { gridToPng, enlarge } from './png.mjs';
 
@@ -194,18 +204,38 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
   });
   writeFileSync(path.join(out, 'paddy.png'), gridToPng(enlarge(sample, 5)));
 }
+
 {
-  const sample = new Grid(83, 58);
+  const sample = new Grid(199, 91);
   sample.data.fill(P.paper1);
-  ['feastLeft', 'feastMiddle', 'feastMiddle', 'feastRight'].forEach((part, i) => {
-    over(sample, art.objectSprite(part).grid, 8 + i * 16, 4);
-    over(sample, art.objectSprite(part).grid, 8 + i * 16, 30);
+  const stool = feastStool();
+  const x0 = 62;
+  const y0 = 39;
+  for (const [x, y] of [
+    [-16, -22],
+    [16, -22],
+    [-48, 5],
+    [43, -18],
+    [48, 10],
+    [27, 29],
+  ])
+    over(sample, stool, x0 + x - 10, y0 + y - 2);
+  over(sample, feastStool(true), x0 - 38, y0 + 30);
+  over(sample, feastRoundTable(), x0 - 46, y0 - feastTableSize.originY);
+  for (const [x, y] of feastCups)
+    over(sample, feastTableSetting('riceCup'), x0 + x - 6, y0 + y - 5);
+  feastPlates.slice(0, 7).forEach(([x, y], i) => {
+    const dish = feastTableSetting(i === 4 ? 'emptyBowl' : 'fullPlate', i % 3, 3);
+    over(sample, dish, x0 + x - (dish.w >> 1), y0 + y - (dish.h >> 1));
   });
-  over(sample, art.feastTableSetting('teaBowl'), 9, 5);
-  over(sample, art.feastTableSetting('teaBowl'), 57, 5);
-  for (let i = 0; i < 3; i++)
-    over(sample, art.feastTableSetting('fullPlate', i, 4 - i), 9 + i * 16, 30);
-  over(sample, art.feastTableSetting('emptyBowl'), 60, 31);
+  over(sample, feastPot(), x0 - 11, y0 - 15);
+  over(sample, feastSteam(0), x0 - 9, y0 - 32);
+  for (let frame = 0; frame < 2; frame++) {
+    const x = 118 + frame * 38;
+    sample.rect(x, 18, 35, 38, P.t1);
+    over(sample, feastPot(), x + 6, 34);
+    over(sample, feastSteam(frame), x + 8, 17);
+  }
   writeFileSync(path.join(out, 'feast-table.png'), gridToPng(enlarge(sample, 5)));
 }
 console.log('写好了：', out);

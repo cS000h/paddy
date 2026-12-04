@@ -1,24 +1,24 @@
-import { feastTableSetting } from '../art/index.js';
 import { FEASTS } from '../content/almanac.js';
-import { BANQUET } from '../content/banquet.js';
-import { RECIPES } from '../content/recipes.js';
+import { BANQUET_LINES } from '../content/banquet.js';
 import { PEOPLE } from '../content/people.js';
-import { walkable } from '../content/maps/index.js';
 import { findPath, TILE } from './logic.js';
-import { frameOf, gridToCanvas } from './textures.js';
+import { frameOf } from './textures.js';
 import { tileOccupied } from './target.js';
 import { showEmote } from './emotes.js';
 import { feastBites, feastPortions } from './feast-film.js';
 
-const row = BANQUET.row;
-const center = x => (x + 0.5) * TILE;
-const bottom = (row + 1) * TILE;
-const seats = map =>
-  Object.entries(map.spots)
-    .filter(([k]) => k.startsWith('feast.'))
-    .map(([, [x, y, dir]]) => ({ x, y, dir }));
+import {
+  createFeastView,
+  feastSurface,
+  feastWalkable,
+  guestChairs,
+  hitPlayerChair,
+  playerChair,
+  ruleChair,
+} from './feast-view.js';
 const same = (a, b) => a?.x === b?.x && a?.y === b?.y;
 const quiet = {
+  open: () => false,
   sync() {},
   frame() {},
   onFacts() {},
@@ -40,105 +40,79 @@ const quiet = {
 export function createFeast(scene) {
   if (scene.map.id !== FEASTS.qiushe.place) return quiet;
   const { game, shell } = scene.deps;
-  const chairs = seats(scene.map);
+  const scenery = createFeastView(scene);
   const hero = game.ask('hero').id;
-  const table = () => game.ask('banquet', scene.at());
+  const table = () =>
+    game.ask('banquet', same(scene.player.tile, playerChair) ? ruleChair : scene.at());
   const laid = new Map();
   let session,
     film,
     heroChair,
     wasOpen = false;
-  let painted = '';
-  let sprites = [];
   let breath = 0;
 
-  function costume(actor, chair, eating = false) {
-    actor.sprite.setPosition(actor.px, actor.py + (chair.dir === 'up' ? 3 : 4));
-    actor.sprite.setFrame(frameOf(chair.dir, eating ? 'raise' : 'stand'));
+  function costume(actor, chair, pose) {
+    actor.sprite.setPosition(chair.px, chair.py + 5);
+    actor.sprite.setDepth(chair.py + 5);
+    const key = scenery.sitting(actor.look, chair.dir, pose);
+    if (actor.sprite.texture.key !== key) actor.sprite.setTexture(key);
+    actor.shadow.setPosition(chair.px, chair.py + 8).setDepth(chair.py - 0.5);
+  }
+
+  function stand(actor) {
+    if (!actor.sprite.texture.key.startsWith('feast:sit:')) return;
+    actor.sprite.setTexture('person:' + actor.look, frameOf(actor.dir, 'stand'));
+    actor.sync();
+  }
+
+  function seatPose(index, important) {
+    const cycle = (breath + index * 770) % 4700;
+    if (important) return film.elapsed % film.step < film.step * 0.45 ? 'reach' : 'bite';
+    return cycle < 360 ? 'reach' : cycle < 880 ? 'bite' : 'rest';
   }
 
   function updateActors(view) {
-    const targets = new Map(view.seats.map(s => [s.id, s]));
+    const guests = view.seats.filter(s => s.id !== hero);
     for (const actor of scene.villagers) {
-      const spot = targets.get(actor.id);
+      const index = guests.findIndex(s => s.id === actor.id);
+      const spot = guestChairs[index];
       if (!spot) {
-        if (laid.delete(actor.id)) actor.sync();
+        if (laid.delete(actor.id)) {
+          stand(actor);
+          actor.retime(actor.plan, actor.wet, true);
+        }
         continue;
       }
-      if (!same(laid.get(actor.id), spot) || !same(actor.tile, spot) || !actor.present) {
+      if (
+        laid.get(actor.id) !== spot ||
+        actor.px !== spot.px ||
+        actor.py !== spot.py ||
+        !actor.present
+      ) {
         actor.stop();
         actor.work.hide();
-        actor.place(spot);
+        actor.px = spot.px;
+        actor.py = spot.py;
         actor.leaving = false;
         actor.commuting = false;
         actor.setVisible(true);
       }
-      actor.face(spot.dir);
-      const active =
-        film?.active === actor.id ||
-        (!view.result &&
-          view.seats.indexOf(spot) === Math.floor(breath / 700) % view.seats.length &&
-          breath % 700 < 260);
-      costume(actor, spot, active);
+      actor.dir = spot.dir;
+      costume(actor, spot, seatPose(index, film?.active === actor.id));
       laid.set(actor.id, spot);
     }
-    const chair = targets.get(hero);
-    heroChair = view.sat && same(chair, scene.player.tile) ? chair : null;
-    if (heroChair) costume(scene.player, heroChair, film?.active === hero);
-    else if (wasOpen) scene.player.sync();
-  }
 
-  function render(view, dishes) {
-    const key = JSON.stringify([view.open, dishes.map(d => [d.id, d.left])]);
-    if (painted === key) return;
-    painted = key;
-    for (const spr of sprites) spr.destroy();
-    const stuff = view.open
-      ? dishes.map((d, i) => ({
-          x: center(BANQUET.firstX) - 3 + (i % 5) * 13 + (i > 4 ? 2 : 0),
-          y: bottom - (i > 4 ? 11 : 14),
-          state: d.left ? 'fullPlate' : 'emptyBowl',
-          variant: i % 3,
-          left: d.left,
-          dish: d,
-        }))
-      : [BANQUET.firstX, BANQUET.lastX].map(x => ({
-          x: center(x),
-          y: bottom - 11,
-          state: 'teaBowl',
-          variant: 0,
-          left: 0,
-        }));
-    sprites = stuff.map(({ x, y, state, variant, left, dish }, i) => {
-      const recipe = dish && RECIPES.find(([name]) => name === dish.base);
-      const selection = recipe && {
-        base: recipe[0],
-        method: recipe[1],
-        items: recipe[2],
-        spices: recipe[3],
-        quality: dish.quality,
-      };
-      const texture = ['feast', state, variant, left, selection?.base, selection?.quality].join(
-        ':',
-      );
-      if (!scene.textures.exists(texture))
-        scene.textures.addCanvas(
-          texture,
-          gridToCanvas(feastTableSetting(state, variant, left, selection)),
-        );
-      return scene.add
-        .image(x, y, texture)
-        .setOrigin(0.5, 0.5)
-        .setDepth(bottom + 0.1 + i / 100);
-    });
+    heroChair = view.sat && same(playerChair, scene.player.tile) ? playerChair : null;
+    if (heroChair)
+      costume(scene.player, heroChair, film ? seatPose(7, film.active === hero) : 'rest');
+    else if (wasOpen) stand(scene.player);
   }
-
   function sync() {
     const view = table();
     const changed = wasOpen !== view.open;
     if (wasOpen && !view.open && film) finish(false);
     session = view;
-    if (view.open || changed) updateActors(view);
+    if (view.open || changed) updateActors(view.open ? view : { ...view, seats: [] });
     wasOpen = view.open;
     draw();
   }
@@ -146,7 +120,7 @@ export function createFeast(scene) {
   function draw() {
     if (!session) return;
     const dishes = film ? feastPortions(session.dishes, film.bites, film.count) : session.dishes;
-    render(session, dishes);
+    scenery.render(session.open, dishes);
   }
 
   function finish(card = true) {
@@ -164,6 +138,7 @@ export function createFeast(scene) {
   function frame(delta) {
     if (!session?.open) return;
     breath += delta;
+    scenery.frame(breath);
     if (film) {
       film.elapsed += delta;
       const count = Math.max(0, Math.floor((film.elapsed - 500) / film.step) + 1);
@@ -226,55 +201,54 @@ export function createFeast(scene) {
 
   function hint() {
     const h = choose();
+    const reason = h.open && h.reason === BANQUET_LINES.where ? '' : h.reason;
     return {
-      text: h.reason || (h.serving ? '把' + h.dish.name + '端上长桌' : '在长桌边坐下'),
+      text: reason || (h.serving ? '把' + h.dish.name + '端上圆桌' : '在圆桌边坐下'),
       verb: h.verb,
-      ok: !h.reason,
+      ok: !reason,
     };
   }
 
-  function use(x) {
+  function use() {
     const here = scene.player.tile;
     const start = choose();
     if (!start.open || (session.result && start.reason)) return scene.refuse(start.reason);
     const done = () => {
+      scene.player.face(playerChair.dir);
       const h = choose();
       if (h.reason) return scene.refuse(h.reason);
-      const at = scene.at();
+      const at = ruleChair;
       const out = game.dispatch(
         h.serving ? 'feast.put' : 'feast.sit',
         h.serving ? { at, id: h.dish.id } : { at },
       );
       if (!out.ok) scene.refuse(out.reason);
-      else if (h.serving) shell.toast(h.dish.name + '摆上了长桌。');
+      else {
+        // 端菜与落座只传逻辑席号；留给存档的仍是实际站得住的那一格。
+        game.dispatch('person.place', scene.at());
+        if (h.serving) shell.toast(h.dish.name + '摆上了圆桌。');
+      }
     };
-    const walk = (tx, ty) =>
-      walkable(scene.map, tx, ty) && (same(here, { x: tx, y: ty }) || !tileOccupied(scene, tx, ty));
-    const paths = chairs
-      .filter(c => walk(c.x, c.y))
-      .map(c => ({ ...c, path: findPath(walk, here, c) }))
-      .filter(c => c.path)
-      .sort((a, b) => a.path.length - b.path.length || Math.abs(a.x - x) - Math.abs(b.x - x));
-    if (!paths.length) return scene.refuse(start.reason || '暂时走不到空位。');
-    const next = paths[0];
-    scene.player.walk(next.path, () => {
-      scene.player.face(next.dir);
-      done();
-    });
+    const walk = (x, y) =>
+      feastWalkable(scene, x, y) && (same(here, { x, y }) || !tileOccupied(scene, x, y));
+    const path = findPath(walk, here, playerChair);
+    if (!path) return scene.refuse('暂时走不到空位。');
+    scene.player.walk(path, done);
   }
 
   function tap(wx, wy) {
-    const x = Math.floor(wx / TILE);
-    // 桌面和坐着的人的脸可能叠在一格，只截取横过木桌的窄条。
-    if (x < BANQUET.firstX || x > BANQUET.lastX || wy < bottom - 17 || wy > bottom - 6)
-      return false;
-    use(x);
+    if (!session?.open || !(feastSurface(wx, wy) || hitPlayerChair(wx, wy))) return false;
+    use();
     return true;
   }
-
   return {
+    open: () => session?.open === true,
     target: (x, y) =>
-      y === row && x >= BANQUET.firstX && x <= BANQUET.lastX ? { x, y, act: 'feast' } : null,
+      session?.open &&
+      (feastSurface((x + 0.5) * TILE, (y + 0.5) * TILE) ||
+        (x === playerChair.x && y === playerChair.y))
+        ? { x, y, act: 'feast' }
+        : null,
     sync,
     frame,
     onFacts,
@@ -286,7 +260,7 @@ export function createFeast(scene) {
     destroy() {
       film = null;
       laid.clear();
-      sprites = [];
+      scenery.destroy();
       heroChair = null;
     },
   };

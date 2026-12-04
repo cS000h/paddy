@@ -9,7 +9,7 @@ import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, stocked, STOVE } from '../helpers.js';
 import { root, launch, serve, frames, onScreen, until } from './browser.js';
 
-function afternoon(burnt = false) {
+function afternoon(burnt = false, empty = false) {
   let g = newGame(burnt ? 9 : 42);
   settle(g);
   while (g.ask('clock').day < 38) must(g, 'sleep');
@@ -25,7 +25,7 @@ function afternoon(burnt = false) {
   const dish = g.ask('kitchen', STOVE).dishes.at(-1);
   assert.equal(dish.quality, burnt ? 'burnt' : 'great');
   if (burnt) must(g, 'dish.carry', { id: dish.id, at: STOVE });
-  else must(g, 'pot.carry', { pot: dish.pot, at: STOVE });
+  else if (!empty) must(g, 'pot.carry', { pot: dish.pot, at: STOVE });
   must(g, 'travel.to', { to: 'tea' });
   let minute = g.ask('clock').minute;
   while (minute < 720) {
@@ -139,11 +139,33 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     );
     await capture('3-eating');
     if (touch) await tap();
-    const result = p.locator('[data-kind="feastResult"]');
+    const result = p.getByRole('dialog', { name: '秋社散席' });
     await result.waitFor({ timeout: 15000 });
-    assert.match(await result.textContent(), /你端上桌.+社饭/);
-    assert.match(await result.textContent(), /夸了/);
+    assert.match(await result.locator('.feast-card-name b').textContent(), /社饭/);
+    assert.equal(await result.locator('.feast-chip.festive').textContent(), '应景');
+    const rule = await p.evaluate(() => window.__dao.game.ask('banquet'));
+    const mine = rule.dishes.find(d => d.by === 'hero');
+    assert.ok(rule.result.reactions.some(r => r.kind === 'praise'));
+    assert.equal(await result.locator('.feast-chip.empty').count(), Number(mine.left === 0));
+    assert.match(await result.locator('.feast-card-replies > p').textContent(), /都动了筷/);
+    const rows = result.locator('.feast-card-replies li');
+    assert.ok((await rows.count()) > 0 && (await rows.count()) <= 3);
+    assert.doesNotMatch(await rows.allTextContents().then(r => r.join('')), /社饭/);
+    assert.match(await result.locator('.feast-card-foot p').textContent(), /同席尝了/);
+    const noScroll = () =>
+      result.locator('.sheet').evaluate(el => el.scrollHeight <= el.clientHeight + 1);
+    assert.ok(await noScroll(), '宴后卡单屏可见');
     await capture('4-result');
+    if (touch) {
+      await p.setViewportSize({ width: 640, height: 300 });
+      await frames(p, 12);
+      assert.ok(await noScroll(), '矮横屏也不需要滚动');
+      await capture('5-tight-result');
+      await p.setViewportSize({ width: 844, height: 390 });
+      await frames(p, 12);
+    }
+    await result.getByRole('button', { name: '起身' }).click();
+    await result.waitFor({ state: 'hidden' });
     results.push(await p.evaluate(() => window.__dao.game.ask('banquet').result));
     if (!touch) {
       loaded = afternoon(true).save();
@@ -161,7 +183,19 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       await capture('5-burnt');
       await tap();
       await result.waitFor();
-      assert.doesNotMatch(await result.textContent(), /夸了/);
+      assert.match(await result.locator('.feast-card-replies li').textContent(), /火跑快了吧/);
+      assert.doesNotMatch(await result.locator('.feast-card-replies').textContent(), /还想吃/);
+      await capture('6-burnt-result');
+      loaded = afternoon(false, true).save();
+      await ready();
+      await tap();
+      await until(p, () => window.__dao.game.ask('banquet').sat);
+      await tap();
+      await result.waitFor();
+      assert.match(await result.locator('.feast-card-dish').textContent(), /空手来坐坐/);
+      assert.equal(await result.locator('.feast-chip').count(), 0);
+      assert.match(await result.locator('.feast-card-foot p').textContent(), /同席尝了/);
+      await capture('7-empty-result');
     }
     assert.deepEqual(errors, []);
     await ctx.close();
