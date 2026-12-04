@@ -81,7 +81,7 @@ test('衣镜跟前的一句：下雨没披蓑衣、冷天穿单薄、穿着围�
   assert.equal(line(rainy, 'rain').line, COAT_FIT.rain.line, '披着蓑衣就不提醒');
   assert.ok(line(rainy, 'plain').warn);
   const freezing = w => {
-    plainDay(w, 50); // 冬天
+    plainDay(w, 47); // 普通冬日，不碰冬至聚人
     w.weather.now = w.weather.today = 'snow';
     w.weather.jitter = -3;
   };
