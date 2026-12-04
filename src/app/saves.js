@@ -11,7 +11,16 @@ function dayOf(text) {
   }
 }
 
-export function saveActions({ game, shell, platform, here, stopSaving, loadProblem, problems }) {
+export function saveActions({
+  game,
+  shell,
+  platform,
+  here,
+  stopSaving,
+  loadProblem,
+  problems,
+  playlog,
+}) {
   let pending = null;
   const status = () => loadProblem || platform.storage.status();
   const show = message =>
@@ -26,6 +35,7 @@ export function saveActions({ game, shell, platform, here, stopSaving, loadProbl
           .map((text, index) => ({ index, day: dayOf(text) }))
           .filter(d => d.day),
         faults: problems.list().reduce((n, e) => n + e.count, 0),
+        playlogCount: playlog.size(),
       },
     });
   /** 先把要换上的存档读一遍（读不了就抛错，由调用的地方说清楚），再请玩家确认。 */
@@ -66,6 +76,26 @@ export function saveActions({ game, shell, platform, here, stopSaving, loadProbl
         JSON.stringify(game.save()),
       );
       show('已交给浏览器下载，请到下载列表或文件里确认保存。');
+    },
+    exportPlaylog() {
+      const data = playlog.exportJson();
+      if (!data) return show('还没有试玩记录。');
+      platform.files.download('稻-试玩记录.json', data);
+      show('试玩记录已交给浏览器下载。');
+    },
+    clearPlaylog() {
+      shell.set({
+        modal: {
+          kind: 'confirm',
+          title: '清空试玩记录',
+          text: '只清空这个浏览器的试玩记录，不会影响游戏进度。',
+          yes: 'clearPlaylogNow',
+          label: '清空试玩记录',
+        },
+      });
+    },
+    clearPlaylogNow() {
+      show(playlog.clear() ? '试玩记录已清空。' : '浏览器没有清空试玩记录。');
     },
     exportOriginal() {
       const text = platform.storage.raw();
