@@ -38,7 +38,7 @@ export function kitchenActions({ game, shell, run, here, world }) {
           perfect: c.perfect,
           twist: c.twist || null,
           beats: c.beats,
-          first: c.discovered,
+          first: c.newDish,
           flavor: c.flavor,
           buffText: c.buffText,
           full: c.full,

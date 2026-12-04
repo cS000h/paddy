@@ -14,7 +14,7 @@ import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
 import { QUALITY, TIRED } from '../../content/recipes.js';
-import { cookbook } from '../cookbook.js';
+import { cookbook, cookingProgress, playerCookPreview } from '../cookbook.js';
 import { COOK_TEXT } from '../../content/life-text.js';
 import { FIRE_PERFECT, FIRE_QUALITY, FIRE_TWISTS } from '../../content/cook-fire.js';
 import { fireAt } from '../cook-fire.js';
@@ -219,6 +219,7 @@ export const cooking = {
         fine: input.items.some(k => ITEMS[k]?.fine),
         first: first && p.named,
         discovered: first,
+        newDish: first,
         ids,
         line: cookedLine(p, first && p.named),
       });
@@ -368,6 +369,7 @@ export const cooking = {
       fires: home(w).fires,
       // 书上的菜读完那本才列进菜谱册
       ...cookbook(home(w).known, hidden(w)),
+      progress: cookingProgress(home(w).known, item => pack.reach(w, people.who(w), item, at)),
     }));
     // 掌火时画面每一帧问一回：照这一锅的节拍和到现在按的记录，此刻锅里什么样子
     queries.define('cook.fire', (w, input = {}, log = [], t = 0) => {
@@ -381,7 +383,7 @@ export const cooking = {
     queries.define('cook.preview', (w, input = {}) => {
       try {
         const meal = preview(w, input);
-        return { ok: true, ...meal, known: Object.hasOwn(home(w).known, meal.base) };
+        return playerCookPreview(meal, home(w).known, hidden(w));
       } catch (e) {
         return { ok: false, reason: e.message };
       }

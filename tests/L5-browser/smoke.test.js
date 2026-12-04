@@ -332,7 +332,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await p.locator('[data-do="cookPick"][data-item="egg"]').click();
       await p.locator('[data-do="cookMethod"][data-method="fry"]').click();
       const preview = p.locator('.kitchen-preview');
-      assert.equal(await preview.locator('h3').textContent(), '没做过，出锅才知道');
+      assert.equal(await preview.locator('h3').textContent(), '没做过的搭配');
       assert.doesNotMatch(await preview.textContent(), /蛋炒饭|饱腹|滋味/);
       await p.locator('[data-do="cookPlain"]').click({ trial: true });
       await p.waitForTimeout(250);
@@ -364,8 +364,10 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await p.locator('[data-do="dishStore"]').first().click();
       assert.equal(await p.evaluate(() => window.__dao.game.ask('table').hands.length), 0);
       await p.locator('[data-do="recipes"]').click();
-      assert.match(await p.locator('h2').last().textContent(), /做过 1/);
-      await p.locator('[data-do="recipePage"]').last().click();
+      const recipeBook = p.locator('.sheet');
+      assert.match(await recipeBook.textContent(), /做过 1 道.*蛋炒饭/s);
+      assert.doesNotMatch(await recipeBook.textContent(), /白粥|青菜蛋炒饭/);
+      assert.match(await recipeBook.textContent(), /手边食材/);
       await p.locator('[data-do="backKitchen"]').click();
       await p.locator('[data-do="close"]').click();
       assert.deepEqual(session.errors, []);

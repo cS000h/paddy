@@ -63,12 +63,16 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     await page.evaluate(() => window.__dao.intents.emit('tap', { x: 10 * 16 + 8, y: 8 * 16 + 8 }));
     await frames(page);
     await page.locator('[data-do="recipes"]').tap();
-    await page.locator('[data-do="cookRecipe"][data-name="蛋炒饭"]').tap();
+    assert.equal(await page.locator('[data-do="cookRecipe"][data-name="蛋炒饭"]').count(), 0);
+    await page.locator('[data-do="backKitchen"]').tap();
+    await page.locator('[data-do="cookPick"][data-item="rice"]').tap();
+    await page.locator('[data-do="cookPick"][data-item="egg"]').tap();
+    await page.locator('[data-do="cookMethod"][data-method="fry"]').tap();
     await page.locator('[data-do="cookCut"][data-cut="shred"]').tap();
     assert.equal(await page.locator('[data-do="cookCut"][data-cut="shred"].chosen').count(), 1);
     const preview = page.locator('.kitchen-preview');
     assert.match(await preview.textContent(), /没做过，出锅才知道/);
-    assert.doesNotMatch(await preview.textContent(), /正对路/);
+    assert.match(await preview.textContent(), /正对路/); // 未知菜也保留手法提示
     await page.locator('[data-do="cookPlain"]').tap();
     // 出锅了那一张：火候那句照做法说（炒的家常）
     assert.match(await page.locator('.sheet').textContent(), /家常炒菜/);
