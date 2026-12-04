@@ -18,7 +18,8 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
     const c = createChaos(seed, { debug: false });
     const seasons = new Set();
     let biggest = 0;
-    for (let i = 0; i < 6000; i += 500) {
+    // 节令会让乱玩的走法不同。六千步还没走过一百天时，再给一段，仍要过同样的检查。
+    for (let i = 0; i < 6500 && (i < 6000 || c.game.ask('clock').day <= 100); i += 500) {
       c.run(500);
       seasons.add(c.game.ask('clock').season);
       assert.deepEqual(askEverything(c.game), [], `第 ${seed} 局第 ${i + 500} 步`);

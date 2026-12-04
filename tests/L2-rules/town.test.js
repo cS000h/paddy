@@ -89,3 +89,24 @@ test('大单的东西游戏里都有，当季会来，奖励比零卖多一些�
     for (const d of [o.decor || []].flat()) assert.ok(d.split('.').length === 2, d);
   }
 });
+
+test('秋社撞上进城日：阿满留下来聚，托捎的货等下一趟才到', () => {
+  const g = tweak(newGame(), w => (w.households.home.coins = 1000));
+  sleepTo(g, 33);
+  const aman = () => g.ask('residents').find(v => v.id === 'aman');
+  assert.equal(aman().visible, false);
+  sleepTo(g, 35);
+  must(g, 'town.ask', { item: 'sill.celadon', at: toAman(g) });
+  sleepTo(g, 38);
+  assert.equal(g.ask('almanac').today.id, 'qiushe');
+  assert.equal(aman().visible, true);
+  sleepTo(g, 39);
+  assert.deepEqual(g.ask('town').errands, ['sill.celadon']);
+  assert.ok(!g.ask('notes', 39).some(n => n.title === '阿满捎回来了'));
+  sleepTo(g, 43);
+  assert.equal(aman().visible, false);
+  sleepTo(g, 44);
+  assert.deepEqual(g.ask('town').errands, []);
+  assert.ok(g.ask('decor').sill.styles.find(s => s.id === 'celadon').owned);
+  assert.ok(g.ask('notes', 44).some(n => n.title === '阿满捎回来了'));
+});
