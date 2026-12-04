@@ -5,6 +5,8 @@ import * as art from '../art/index.js';
 import { GROUND } from '../content/maps/index.js';
 import { CROPS } from '../content/items.js';
 import { P } from '../art/palette.js';
+import { paddyTextures } from './paddy.js';
+import { PADDY } from '../content/paddy.js';
 
 export function gridToCanvas(grid) {
   const canvas = document.createElement('canvas');
@@ -74,6 +76,7 @@ export function buildTextures(scene, map) {
   add('cursor:no', art.cursor(false));
   for (const name of ['hoe', 'seed', 'can', 'hand']) add('icon:' + name, art.icon(name));
   add('shadow', art.personShadow());
+  if (map.id === PADDY.map) paddyTextures(add);
 
   add('fx:dirt', speck(2, 2, P.d2));
   add('fx:clod', speck(2, 2, P.d0));

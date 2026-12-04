@@ -1,5 +1,3 @@
-// 地点交互集中在这里：面前的东西该提示什么、右下那枚印上刻什么字，点了以后开哪个面板，
-// 或者直接动手做（采集点、院里的活，见 work）。规则仍由端口决定，这里只发命令、把结果演出来。
 import { BODY } from '../content/body.js';
 import { PEOPLE } from '../content/people.js';
 import { POKES } from '../content/pokes.js';
@@ -7,9 +5,9 @@ import { SEARCH_LINES } from '../content/search.js';
 import { farmable } from '../content/maps/index.js';
 import { giftable } from '../content/pantry.js';
 import { costText, careNote } from '../shell/words.js';
+import { doPaddy, paddyHint, paddyThing } from './paddy.js';
 import { dirTo, toolVerb, fieldTool } from './logic.js';
 
-// 提示条上的话（键鼠时显示在工具栏上方）
 export const ACT_HINT = {
   'door.hero': '进小屋',
   travel: '沿路走去',
@@ -30,7 +28,6 @@ export const ACT_HINT = {
   furnish: '收拾屋子：换摆设、摆摆件',
 };
 
-// 印上刻的字：一到两个字，竖着排，一眼看出按下去做什么
 const STAMP = {
   'door.hero': '进屋',
   travel: '上路',
@@ -180,6 +177,8 @@ export function eatHeld(scene) {
 
 export function hintFor(scene, t) {
   const { game, shell } = scene.deps;
+  const rice = t.kind === 'paddy' ? t : paddyThing(t.thing);
+  if (rice) return paddyHint(scene, rice);
   if (t.kind === 'decor') {
     const p = POKES[t.decor.kind];
     const why = game.ask('search.why', { x: t.decor.x, y: t.decor.y }, scene.at());
@@ -241,6 +240,8 @@ export function touchThing(scene, thing) {
     thing = { ...thing, act: 'market', shop: 'stall.' + id, label: undefined };
   }
   scene.player.face(dirTo(scene.player.tile, thing));
+  const rice = paddyThing(thing);
+  if (rice) return doPaddy(scene, rice);
   if (thing.act === 'water') return drawWater(scene, thing);
   platform.audio.play('talk');
   if (thing.to) {
@@ -337,7 +338,6 @@ export function decorAt(scene, x, y) {
   return scene.scenery.find(s => s.x === x && s.y === y && POKES[s.kind]) || null;
 }
 
-// 长在水面上的东西（荷叶）：对着它、点它，先算它，不算打水
 const ON_WATER = new Set(['lotus']);
 export function decorOnWater(scene, x, y) {
   const decor = decorAt(scene, x, y);

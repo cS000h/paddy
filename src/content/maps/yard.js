@@ -1,6 +1,8 @@
 // 第一张地图：借住的小院、门前的石板路、一块菜地、石伯的水田和东边的小溪。
 // 地面用“一层层涂上去”的办法写：后面的矩形盖住前面的。坐标是格子，左上角是 (0,0)。
 
+import { PADDY } from '../paddy.js';
+
 const W = 44;
 const H = 32;
 
@@ -57,6 +59,8 @@ const objects = [
   // build 是要先添置（content/yard-fix.js）的那一件：新档开局只是一块打了桩的空地，做不了事。
   ['stove', 10, 8],
   ['vat', 12, 8],
+  ['threshingTub', PADDY.bucket.x, PADDY.bucket.y],
+  ['riceMortar', PADDY.mortar.x, PADDY.mortar.y],
   ['pickleJar', 13, 8, { station: 'pickle', label: '腌菜坛', build: 'pickle' }],
   ['tree.peach', 4, 8],
   ['workbench', 4, 10, { station: 'workbench', label: '木墩', build: 'workbench' }],

@@ -3,7 +3,6 @@ import { worldLighting } from './room-light.js';
 import { changeMap } from './doorway.js';
 import { DEPTH, sceneryParts } from './depth.js';
 // 村庄场景：把地面、物件、人摆出来，镜头跟着操控的人，把“意图”变成走路和命令。
-// 这里只通过端口（deps.game）碰规则：发命令用 dispatch，问情况用 ask，听结果用 onCommit。
 import Phaser from 'phaser';
 import { MAPS, walkable, farmable } from '../content/maps/index.js';
 import { PEOPLE } from '../content/people.js';
@@ -27,6 +26,8 @@ import { createFieldExtras } from './visitors-events.js';
 import { smartTarget, blockedByActor } from './target.js';
 import { showEmote } from './emotes.js';
 import { showPrize } from './prize-show.js';
+import { doPaddy, setupPaddy } from './paddy.js';
+import { restoreStanding } from './safe-standing.js';
 import { ITEMS } from '../content/items.js';
 import { AFTER } from '../content/resident-work.js';
 import { safely } from './safety.js';
@@ -93,7 +94,7 @@ export class VillageScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.cursor)
       .setVisible(false);
-    const hero = game.ask('hero');
+    const hero = restoreStanding(this);
     this.player = new Walker(this, hero.look, hero.x, hero.y, hero.dir);
     this.approaching = null;
     this.villagers = game
@@ -122,6 +123,7 @@ export class VillageScene extends Phaser.Scene {
       ...bindAction(this, intents),
       intents.on('tap', p => this.tap(p.x, p.y)),
       game.onCommit(facts => this.onFacts(facts)),
+      setupPaddy(this),
       () => this.performer.stop(),
       () => this.extras.destroy(),
     ];
@@ -144,7 +146,6 @@ export class VillageScene extends Phaser.Scene {
       if (this.season !== null) this.dress(s);
     }
   }
-  /** 按窗口大小定放大倍数和镜头能走到哪儿（见 logic.js 的 fitView）。 */
   fit() {
     const { width, height } = this.scale.gameSize;
     const { zoom, bounds } = fitView(width, height, this.map);
@@ -157,7 +158,6 @@ export class VillageScene extends Phaser.Scene {
       blockedByActor(this, px, py)
     );
   }
-  /** 给规则报告的站位。 */
   at() {
     return { ...this.player.tile, dir: this.player.dir };
   }
@@ -235,7 +235,6 @@ export class VillageScene extends Phaser.Scene {
     };
   }
 
-  /** 对面前的东西做该做的事。 */
   act(hold = false) {
     const { game, shell, platform } = this.deps;
     // 正在演一件活：按一下就快进（开着小窗时这一下是给小窗的，比如钓鱼时提竿）
@@ -249,6 +248,7 @@ export class VillageScene extends Phaser.Scene {
     if (t.kind === 'visitor') return this.extras.interactVisitor(t.visitor);
     if (t.kind === 'pulse') return this.extras.interactEvent(t.pulse);
     if (t.kind === 'thing') return this.touch(t.thing);
+    if (t.kind === 'paddy') return doPaddy(this, t);
     if (t.kind === 'water') return drawWater(this, t);
     if (t.kind === 'decor') return poke(this, t.decor);
     if (!farmable(this.map, t.x, t.y)) return eatHeld(this);

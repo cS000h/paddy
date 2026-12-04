@@ -42,7 +42,8 @@ test('每件活都写了怎么演，演的每一步都有画好的动作', () =>
     for (const step of steps) {
       assert.ok(ACTS[step.act], `${name} 用了没画的动作 ${step.act}`);
       assert.ok(
-        !step.around || ['fire', 'steam', 'chips', 'splash', 'drawWater'].includes(step.around),
+        !step.around ||
+          ['fire', 'steam', 'chips', 'splash', 'drawWater', 'rice'].includes(step.around),
         name,
       );
     }

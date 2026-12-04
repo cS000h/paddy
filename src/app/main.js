@@ -152,6 +152,11 @@ function start() {
     ...marketActions(deps),
     ...decorActions(deps),
     ...fieldActions(deps),
+    paddyPound({ item }) {
+      if (shell.get().modal?.kind !== 'paddyMill') return;
+      shell.set({ modal: null });
+      world.millRice(item);
+    },
     ...growthActions({ ...deps, debug, switchSlot, report }),
     ...pulseActions(deps),
     ...activityActions(deps),

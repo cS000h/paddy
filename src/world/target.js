@@ -2,6 +2,7 @@
 // 1. 不必死板正对目标：先查面朝那一格，没东西时自动就近吸住周围一圈的村民、过客、小事、物件或菜地。
 // 2. 防穿身：玩家走路和寻路都会避开站着的村民和过客，且允许从重叠处往外走，绝不会把人卡死。
 import { farmable, waterSource, actAt } from '../content/maps/index.js';
+import { paddyTarget } from './paddy.js';
 import { facing } from './logic.js';
 import { decorAt, decorOnWater } from './interactions.js';
 
@@ -55,6 +56,8 @@ function inspectTile(scene, x, y) {
   if (pulse) return asPulse(pulse);
   const thing = actAt(scene.map, x, y);
   if (thing) return { kind: 'thing', thing, x, y, rank: 4 };
+  const harvest = paddyTarget(scene, x, y);
+  if (harvest) return harvest;
   const lotus = decorOnWater(scene, x, y);
   if (lotus) return { kind: 'decor', decor: lotus, x, y, rank: 3 };
   if (waterSource(scene.map, x, y)) return { kind: 'water', x, y, rank: 3 };
