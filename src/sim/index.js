@@ -18,6 +18,7 @@ import { water } from './plugins/water.js';
 import { quality } from './plugins/quality.js';
 import { prizes } from './plugins/prizes.js';
 import { land } from './plugins/land.js';
+import { paddy } from './plugins/paddy.js';
 import { interactions } from './plugins/interactions.js';
 import { social } from './plugins/social.js';
 import { cooking } from './plugins/cooking.js';
@@ -127,6 +128,7 @@ export const PLUGINS = Object.freeze([
   town,
   tailor,
   witness,
+  paddy,
   stress,
   deeds,
   matchVisit,
