@@ -2,7 +2,7 @@ export const PLAYLOG_KEY = 'dao.playlog.v1';
 export const MAX_PLAYLOG_EVENTS = 3000;
 
 const DETAILS = {
-  start: {},
+  start: { startMode: 'startMode' },
   leave: { activeSec: 'number' },
   day: {},
   travel: { map: 'id' },
@@ -18,6 +18,7 @@ const DETAILS = {
   stoveHint: { direction: 'id' },
 };
 const CHOICES = {
+  startMode: ['qiushe'],
   method: ['stew', 'fry', 'roast', 'mix'],
   quality: ['plain', 'good', 'raw', 'burnt', 'great', 'under', 'over'],
   panel: ['notes', 'journal', 'chronicle', 'recipes', 'person'],
@@ -120,10 +121,10 @@ export function createPlaylog({ access = () => globalThis.localStorage } = {}) {
       duration += seconds;
       if (duration - lastSave >= 10) flush();
     },
-    start(day) {
+    start(day, details) {
       if (started !== null) return;
       started = elapsed;
-      record('start', day);
+      record('start', day, details);
     },
     leave(day) {
       if (started === null) return;

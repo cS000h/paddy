@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
-import { bestFire, must, stocked, carried, near, travel, STOVE } from '../helpers.js';
+import { bestFire, must, stocked, carried, near, travel, settle, STOVE } from '../helpers.js';
 
 const show = errors =>
   errors
@@ -164,6 +164,14 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
     assert.ok(mealRun.tally[type]?.ok, type);
     done[type] = (done[type] || 0) + mealRun.tally[type].ok;
   }
+
+  const fastForward = createGame({ seed: 42 });
+  settle(fastForward);
+  while (fastForward.ask('clock').day < 38) must(fastForward, 'sleep');
+  const start = createChaos(42, { debug: true, saved: fastForward.save() }).run(4);
+  assert.deepEqual(start.errors, [], show(start.errors));
+  assert.ok(start.tally['origin.harvest']?.ok);
+  done['origin.harvest'] = start.tally['origin.harvest'].ok;
 
   const never = createGame()
     .commands()

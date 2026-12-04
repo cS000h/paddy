@@ -5,7 +5,7 @@ import { PEOPLE } from '../content/people.js';
 import { locked } from '../shell/settle.js';
 import { temperNotes, lineNotes } from './traits-text.js';
 import { uiIconImg } from './icons.js';
-import { button, actions, title, para, esc } from './html.js';
+import { button, actions, close, title, para, esc } from './html.js';
 
 // 手机横屏矮，一行只留两行小字：头一句是说明，其余的作用并成一行
 const small = ([first, ...rest]) =>
@@ -48,8 +48,20 @@ export function settleView(m) {
       locked(s, 'friend') ? '这一户定下的　好感 +12' : '好感 +12',
     ]),
   ];
-  return `${title('落脚单', '看一眼就进院子')}
+  return `<div class="settle-body">${title('落脚单', '看一眼就进院子')}
     <ul class="items settle">${rows.join('')}</ul>
     ${para('另外两个性情还空着，头半个月做的事慢慢攒出来，攒够了村里人会说，你认下才算。落脚以后，这些在册子的「性情」页都查得到。', 'aside')}
-    ${actions(button('originRoll', '换一户'), button('originSettle', '就这样落脚', { main: true }))}`;
+    </div><footer class="settle-footer">
+    ${actions(
+      button('originRoll', '换一户'),
+      m.harvestOnly
+        ? m.returnSpring
+          ? button('openSpring', '切回普通档')
+          : close('回去', false)
+        : button('originSettle', '就这样落脚', { main: true }),
+    )}
+    <div class="settle-harvest">
+      ${button('originHarvest', '直接从秋社那天开始')}
+      <small>跳过春夏 · 约 15 分钟体验</small>
+    </div></footer>`;
 }

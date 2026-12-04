@@ -11,6 +11,15 @@ function dayOf(text) {
   }
 }
 
+export function validatedProgress(saved) {
+  const preview = createGame({ saved, debug: true });
+  try {
+    return { save: preview.save(), day: preview.ask('clock').day };
+  } finally {
+    preview.stop();
+  }
+}
+
 export function saveActions({
   game,
   shell,
@@ -20,6 +29,8 @@ export function saveActions({
   loadProblem,
   problems,
   playlog,
+  openHarvest,
+  switchSlot,
 }) {
   let pending = null;
   const status = () => loadProblem || platform.storage.status();
@@ -27,6 +38,7 @@ export function saveActions({
     shell.set({
       modal: {
         kind: 'saves',
+        startMode: platform.startMode,
         message,
         problem: status(),
         backup: !!platform.storage.raw(true),
@@ -41,10 +53,9 @@ export function saveActions({
   /** 先把要换上的存档读一遍（读不了就抛错，由调用的地方说清楚），再请玩家确认。 */
   function offer(saved, title, label, text) {
     pending = null;
-    const preview = createGame({ saved, debug: true });
-    pending = preview.save();
-    const day = preview.ask('clock').day;
-    preview.stop();
+    const preview = validatedProgress(saved);
+    pending = preview.save;
+    const day = preview.day;
     shell.set({
       modal: { kind: 'confirm', title, text: text(day), yes: 'importConfirmed', label },
     });
@@ -53,12 +64,17 @@ export function saveActions({
     saves() {
       show('');
     },
+    openHarvest,
+    openSpring: () => switchSlot('spring'),
     reset() {
       shell.set({
         modal: {
           kind: 'confirm',
           title: '重新开始',
-          text: '要从春天的第一日重新来过吗？现在的进度会被清掉。',
+          text:
+            platform.startMode === 'qiushe'
+              ? '要重新来过吗？只会清掉秋社档，不动普通档。'
+              : '要从春天的第一日重新来过吗？现在的进度会被清掉。',
           yes: 'resetNow',
           label: '重新开始',
         },
@@ -72,7 +88,7 @@ export function saveActions({
     exportSave() {
       if (here()) game.dispatch('person.place', here());
       platform.files.download(
-        `稻-第${game.ask('clock').day}日-进度.json`,
+        `稻-${platform.startMode === 'qiushe' ? '秋社-' : ''}第${game.ask('clock').day}日-进度.json`,
         JSON.stringify(game.save()),
       );
       show('已交给浏览器下载，请到下载列表或文件里确认保存。');

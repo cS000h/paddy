@@ -1,10 +1,12 @@
+import { createHarvestSave } from '../port/harvest-start.js';
+import { validatedProgress } from './saves.js';
 import { REASONS } from '../content/settle.js';
 import { FIRST_SHEET, rollSheet, cycleSheet } from '../shell/settle.js';
 // 开局的落脚单、小册子的翻页，以及成就、升级、新特质的提示。
 // 正式玩时落脚单随机抽一户；调试和测试（网址带 ?debug）时开局固定是同一户，结果才对得上
 const firstSheet = debug => (debug ? { ...FIRST_SHEET } : rollSheet(Math.random));
 
-export function growthActions({ game, shell, run, debug = false }) {
+export function growthActions({ game, shell, run, platform, switchSlot, report, debug = false }) {
   const edit = patch => shell.set({ modal: { ...shell.get().modal, ...patch } });
   return {
     book() {
@@ -54,8 +56,35 @@ export function growthActions({ game, shell, run, debug = false }) {
       const f = out.ok && out.facts.find(x => x.type === 'stress.coped')?.data;
       if (f) shell.toast(`染上了「${f.name}」。${f.first}`, true);
     },
-    origin() {
-      shell.set({ modal: { kind: 'origin', sheet: firstSheet(debug) } });
+    origin(harvestOnly = false) {
+      shell.set({
+        modal: {
+          kind: 'origin',
+          sheet: firstSheet(debug),
+          harvestOnly,
+          returnSpring: platform.startMode === 'qiushe',
+        },
+      });
+    },
+    originHarvest() {
+      const modal = shell.get().modal;
+      if (modal?.kind !== 'origin') return;
+      const storage = platform.storageFor('qiushe');
+      if (storage.raw()) return switchSlot('qiushe');
+      try {
+        const ready = validatedProgress(
+          createHarvestSave({ source: game.save(), sheet: modal.sheet, debug }),
+        );
+        if (!storage.save(ready.save)) {
+          shell.toast('浏览器不能保存秋社档，当前进度没有改变。', true);
+          return;
+        }
+        storage.saveDawn(ready.save);
+        switchSlot('qiushe', true);
+      } catch (error) {
+        report(error, 'harvest-start');
+        shell.toast('没能直接到秋社，当前进度没有改变。', true);
+      }
     },
     originRoll() {
       edit({ sheet: rollSheet(Math.random) });

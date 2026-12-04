@@ -2,7 +2,7 @@
 // 存档放哪、怎么知道窗口被切走了、画面朝哪个方向、是键鼠还是触屏、怎么出声。
 // 以后要上桌面壳（Electron、Tauri）或别的平台，照着这个文件的形状再写一个，其余代码不动。
 
-import { createStorage, KEY } from './storage.js';
+import { createStorage } from './storage.js';
 import { files } from './files.js';
 
 // 画面的方向和大小。手机、平板这类用手指的设备一律横屏：竖着拿的时候，把整个画面转 90 度。
@@ -213,9 +213,26 @@ export function createWebPlatform(root) {
   const view = viewport(root);
   const input = device(view);
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const firstHarvest = location.hash === '#qiushe-begin';
+  const startMode = location.hash === '#qiushe' || firstHarvest ? 'qiushe' : 'spring';
+  const storageFor = mode => createStorage(undefined, mode);
+  const storage = storageFor(startMode);
+  const setSlot = (mode, begin = false) => {
+    const url = new URL(location.href);
+    url.hash = mode === 'qiushe' ? (begin ? 'qiushe-begin' : 'qiushe') : '';
+    history.replaceState(history.state, '', url);
+  };
   return {
     name: 'web',
-    storage: createStorage(),
+    storage,
+    storageFor,
+    startMode,
+    firstHarvest,
+    finishStart: () => setSlot(startMode),
+    switchStart(mode, begin) {
+      setSlot(mode, begin);
+      location.reload();
+    },
     files,
     viewport: view,
     device: input,
@@ -250,7 +267,7 @@ export function createWebPlatform(root) {
     },
     /** 另一个页面（同一个浏览器里开着的另一份游戏）写了存档时调用 fn。两边都自动存档会互相覆盖。 */
     onOtherTab(fn) {
-      const handler = event => event.key === KEY && event.newValue !== null && fn();
+      const handler = event => event.key === storage.key && event.newValue !== null && fn();
       addEventListener('storage', handler);
       return () => removeEventListener('storage', handler);
     },

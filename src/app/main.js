@@ -3,6 +3,7 @@
 // 面板按钮能做的事分在同目录的几个文件里。
 import '../panels/style.css';
 import '../panels/play-hud.css';
+import '../panels/settle.css';
 import '../panels/book.css';
 import '../panels/catalog.css';
 import '../panels/diet.css';
@@ -66,21 +67,25 @@ function start() {
 
   // 读档失败时仅开临时体验局，暂停自动保存，绝不覆盖浏览器原档。
   let game;
+  const seed = platform.seed();
   let loadProblem = '';
   let saving = true;
   let saveTimer = 0;
   try {
-    game = createGame({ saved: platform.storage.load(), seed: platform.seed(), debug, onError });
+    game = createGame({ saved: platform.storage.load(), seed, debug, onError });
   } catch (error) {
     console.warn('存档读不了，已保护原档：', error);
     loadProblem = '原来的进度暂时读不了，已停止自动覆盖。请先导出浏览器原档留作备份。';
     saving = false;
-    game = createGame({ seed: platform.seed(), debug, onError });
+    game = createGame({ seed, debug, onError });
   }
 
   const playlog = playtestLog(game);
   playlog.connect();
-  playlog.start(game.ask('clock').day);
+  const harvestArrival =
+    platform.firstHarvest && !loadProblem && game.ask('almanac').today?.id === 'qiushe';
+  if (platform.firstHarvest) platform.finishStart();
+  playlog.start(game.ask('clock').day, harvestArrival ? { startMode: 'qiushe' } : undefined);
   const intents = createIntents({ onError: report });
   shell = createShellState({ onError: report });
   const world = createWorld({
@@ -119,16 +124,35 @@ function start() {
     clearTimeout(saveTimer);
   };
 
+  function switchSlot(mode, begin = false) {
+    if (mode === platform.startMode && !begin) return;
+    if (game.ask('growth').origin) saveNow();
+    stopSaving();
+    platform.switchStart(mode, begin);
+  }
+  function openHarvest() {
+    if (platform.storageFor('qiushe').raw()) switchSlot('qiushe');
+    else actions.origin(true);
+  }
+
   // 面板上的按钮能做的事。按钮写 data-do="名字"，带的 data-* 会传进来。
   const deps = { game, shell, platform, run, here, world };
   const actions = {
-    ...saveActions({ ...deps, loadProblem, stopSaving, problems, playlog }),
+    ...saveActions({
+      ...deps,
+      loadProblem,
+      stopSaving,
+      problems,
+      playlog,
+      openHarvest,
+      switchSlot,
+    }),
     ...homeActions(deps),
     ...encounterActions(deps),
     ...marketActions(deps),
     ...decorActions(deps),
     ...fieldActions(deps),
-    ...growthActions({ ...deps, debug }),
+    ...growthActions({ ...deps, debug, switchSlot, report }),
     ...pulseActions(deps),
     ...activityActions(deps),
     ...kitchenActions(deps),
@@ -161,7 +185,11 @@ function start() {
   growthNotices(game, shell);
   dietNotices(game, shell);
   pulseNotices(game, shell);
-  if (!game.ask('growth').origin) actions.origin();
+  if (!game.ask('growth').origin) actions.origin(platform.startMode === 'qiushe');
+  if (harvestArrival) {
+    const day = game.ask('clock').day;
+    shell.set({ modal: { kind: 'notes', day, notes: game.ask('notes', day), gifts: [] } });
+  }
   if (loadProblem) actions.saves();
 
   intents.on('tool', data => {

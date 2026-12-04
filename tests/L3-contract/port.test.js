@@ -45,6 +45,7 @@ const COMMANDS = [
   'gift',
   'homestead',
   'origin.settle',
+  'origin.harvest',
   'pack.put',
   'pack.take',
   'person.place',

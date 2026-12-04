@@ -46,7 +46,7 @@ export function notesView(modal) {
       ? `<strong>${esc(ITEMS[gift.item].name)} ×${gift.n}</strong>
       <small>已收进${gift.where === 'store' ? '橱柜' : '行囊'}</small>`
       : '';
-    return `<article class="morning-note ${gift ? 'gift' : ''}">
+    return `<article class="morning-note ${n.title === '今天可以做的' ? 'harvest-note ' : ''}${gift ? 'gift' : ''}">
       ${gift ? itemImg(gift.item) : ''}<div><h3>${esc(n.title)}</h3>${receipt}<p>${esc(n.text)}</p></div></article>`;
   });
   return `${title('清早', `第 ${modal.day} 日`)}<div class="morning-list">${notes.join('')}</div>
