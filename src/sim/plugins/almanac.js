@@ -35,6 +35,12 @@ export function feastOn(day) {
   );
 }
 
+/** 大日子那天村里聚人，阿满也留下来。 */
+export const bigDay = day => {
+  const id = feastOn(day);
+  return id !== null && FEASTS[id].big;
+};
+
 export const almanac = {
   id: 'sim.almanac',
   provides: ['almanac'],

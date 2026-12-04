@@ -13,6 +13,7 @@ import { fill } from '../../content/text.js';
 import { DECOR } from '../../content/furniture.js';
 import { TOWN_RULES as R, ERRANDS, ORDERS, TOWN_WORDS as W } from '../../content/town.js';
 import { near } from './people.js';
+import { bigDay } from './almanac.js';
 import { noise } from '../noise.js';
 import { registerResidentOptions } from '../resident-options.js';
 
@@ -23,8 +24,8 @@ const styleOf = id => {
   const [slot, style] = id.split('.');
   return DECOR[slot].styles[style];
 };
-export const isTripDay = day => day % R.every === R.tripDay;
-export const isBackDay = day => day % R.every === R.backDay;
+export const isTripDay = day => day % R.every === R.tripDay && !bigDay(day);
+export const isBackDay = day => isTripDay(day - 1);
 const needText = need =>
   Object.entries(need)
     .map(([k, n]) => `${ITEMS[k].name}${n}份`)

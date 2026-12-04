@@ -10,6 +10,7 @@ import { newGame, must, refused, wait, stored } from '../helpers.js';
 import { SCENES } from '../../src/content/scenes.js';
 import { LEANING, FAMILY_CLASH, LEAN } from '../../src/content/leaning.js';
 import { FEASTS, YEARS } from '../../src/content/almanac.js';
+import { CALENDAR, dateOf, termOf } from '../../src/content/calendar.js';
 import { HOPES } from '../../src/content/hopes.js';
 import { TEMPERS, ATTRS } from '../../src/content/traits.js';
 import { WHY } from '../../src/content/opinion.js';
@@ -75,7 +76,7 @@ test('数据对得上：局面的选项、性情、来由、东西都指得上�
   assert.deepEqual(Object.keys(LEANING).sort(), Object.keys(TEMPERS).sort());
   for (const [home, c] of Object.entries(FAMILY_CLASH))
     assert.equal(TEMPERS[home].pair, TEMPERS[c.against].pair, `${home} 和 ${c.against} 是一对`);
-  assert.equal(Object.keys(FEASTS).length, 13);
+  assert.equal(Object.keys(FEASTS).length, 14);
   for (const f of Object.values(FEASTS)) for (const r of f.rumor) assert.ok(r.length <= 32, r);
   for (const id of Object.keys(HOPES)) assert.ok(SCENES['hope.' + id], `${id} 的盼头有局面`);
   // 一季十四日：春社第六天，第一年没有拜年，第二年正月初一拜年
@@ -259,4 +260,66 @@ test('村民的盼头：到日子起念头，攒到一半你能插手；攒满�
     w.clock.day = HOPES.shi.days + 2;
   });
   assert.equal(fact(act(late, 'sleep'), 'hope.failed').line, HOPES.shi.fail.story);
+});
+
+test('七夕和冬至与节气对齐，其余节令落点不变', () => {
+  const aligned = [
+    ['qixi', 31, '立秋'],
+    ['dongzhi', 50, '冬至'],
+    ['qingming', 11, '清明'],
+    ['lixia', 15, '立夏'],
+    ['liqiu', 29, '立秋'],
+    ['lidong', 43, '立冬'],
+  ];
+  for (const [id, day, term] of aligned) {
+    assert.equal(feastOn(day), id);
+    assert.equal(termOf(dateOf(day)), term);
+  }
+});
+
+test('一年内没有两个节令占同一天', () => {
+  const year = CALENDAR.seasonDays * CALENDAR.seasons.length;
+  const positions = Array.from({ length: year }, (_, i) => feastOn(year + i + 1)).filter(Boolean);
+  assert.deepEqual(positions.sort(), Object.keys(FEASTS).sort());
+});
+
+test('秋社提前三天提、前一天备，午后六人到齐；插不插手各有次日茶话', () => {
+  const heard = g => {
+    must(g, 'sleep');
+    if (g.ask('hero').map !== 'tea') must(g, 'travel.to', { to: 'tea', at: null });
+    const listened = act(g, 'tea.do', { kind: 'listen', at: { x: 17, y: 11 } });
+    return fact(listened, 'tea.done').line;
+  };
+  const cast = new Set();
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    const g = staged(fresh(seed), w => (w.clock.day = 34));
+    must(g, 'sleep');
+    assert.ok(g.ask('notes').some(n => n.text === FEASTS.qiushe.note));
+    assert.equal(greet(g, 'shi'), FEASTS.qiushe.talk[1]);
+    sleepTo(g, 37);
+    assert.ok(g.ask('notes').some(n => n.text === '明天秋社：' + FEASTS.qiushe.prep));
+    sleepTo(g, 38);
+    assert.equal(g.ask('almanac').today.id, 'qiushe');
+    assert.equal(termOf(dateOf(38)), '秋分');
+    assert.ok(g.ask('notes').some(n => n.text.includes(FEASTS.qiushe.morning)));
+    wait(g, 12 * 60 - 10 - g.ask('clock').minute);
+    const scenes = g.ask('scenes').filter(e => SCENES[e.id].feast === 'qiushe');
+    assert.equal(scenes.length, 1);
+    assert.equal(scenes[0].now, false);
+    wait(g, 10);
+    const gathered = g.ask('residents').filter(p => p.place === 'tea');
+    assert.deepEqual(gathered.map(p => p.id).sort(), [...ON_MAP].sort());
+    assert.ok(gathered.every(p => p.doing.startsWith('秋社')));
+    const live = g.ask('scenes').find(e => SCENES[e.id].feast === 'qiushe');
+    assert.ok(live?.now);
+    cast.add(live.id);
+    const skipped = staged(g, () => {});
+    must(g, 'travel.to', { to: 'tea', at: null });
+    const option = g.ask('scene.options', live.a).find(row => !row.reason);
+    assert.ok(option);
+    act(g, option.command, { ...option.input, at: null });
+    assert.ok(heard(g).includes(FEASTS.qiushe.rumor[0]));
+    assert.ok(heard(skipped).includes(FEASTS.qiushe.rumor[1]));
+  }
+  assert.equal(cast.size, 2, '两件秋社局面都有机会遇上');
 });

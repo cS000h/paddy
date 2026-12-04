@@ -206,6 +206,28 @@ export const SCENES = Object.freeze({
         story: '大伙儿笑笑继续抬头赏月，灯笼摇得暖融融的。', like: [['b', 'praised']] },
     ],
   },
+  'qiushe.bowl': {
+    kind: 'feast', feast: 'qiushe', a: { tempers: ['stingy'] }, b: { tempers: ['generous'] },
+    say: ['“新米才舂出这点，一人半碗，谁也别多盛。”'],
+    bsay: '“一年就这一回，多添两勺怕什么！”',
+    opts: [
+      { key: 'elder', label: '头一碗先给老人', temper: 'honest', tags: ['fair'],
+        story: '头一碗端到老人手里，桌上人都点头，勺子也松了。', like: [['a', 'praised'], ['b', 'praised']] },
+      { key: 'share', label: '把自己那份匀开', temper: 'generous', tags: ['gift'],
+        story: '你把碗里的拨给来晚的人，桌上推来让去笑成一片。', like: [['a', 'warm'], ['b', 'warm']] },
+    ],
+  },
+  'qiushe.first': {
+    kind: 'feast', feast: 'qiushe', a: { tempers: ['hasty'] }, b: { tempers: ['diligent'] },
+    say: ['“饭都揭锅了，还等什么？先扒一口再说！”'],
+    bsay: '“稻子是一天天伺候出来的，种稻的人还没坐下哩。”',
+    opts: [
+      { key: 'wait', label: '等种稻的人入座', temper: 'calm', tags: ['fair'],
+        story: '你腾出长凳一头，让下田的人挨着坐。{b}捋着袖子直点头。', like: [['b', 'praised'], ['a', 'cool']] },
+      { key: 'sneak', label: '偷偷递一口过去', temper: 'sly', tags: ['crowd'],
+        story: '{a}背过身嚼得飞快，冲你挤挤眼，满桌谁也没瞧见。', like: [['a', 'warm']] },
+    ],
+  },
   'dongzhi.cake': {
     kind: 'feast', feast: 'dongzhi', a: { tempers: ['lazy', 'sly'] }, b: { tempers: ['diligent'] },
     say: ['“嘿嘿刚出笼的最软糯，我替大伙儿先尝块大的！”'],
