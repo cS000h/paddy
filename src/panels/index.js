@@ -42,6 +42,7 @@ export function createPanels({
   shell,
   platform,
   actions,
+  onPanelOpen = () => {},
   here,
   spot = () => null,
   report = error => {
@@ -203,6 +204,7 @@ export function createPanels({
   // 只和这块屏幕有关的几件事，面板自己办：开合手记、声音、全屏、菜单、看身上的数
   const LOCAL = {
     journalTab({ tab }) {
+      if (tab === 'chronicle' && journalTab !== tab && journalOpen) onPanelOpen('chronicle');
       journalTab = tab;
       renderAll();
       el.journal.querySelector('section').scrollTop = 0;
@@ -211,6 +213,10 @@ export function createPanels({
     journal() {
       if (shell.get().modal?.kind === 'menu') shell.set({ modal: null });
       journalOpen = !journalOpen;
+      if (journalOpen) {
+        onPanelOpen('journal');
+        if (journalTab === 'chronicle') onPanelOpen('chronicle');
+      }
       renderAll();
       renderShell(shell.get());
     },
