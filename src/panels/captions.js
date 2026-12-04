@@ -1,6 +1,7 @@
 // 冒出来的字：短提醒做成头顶紧凑的像素方角气泡（带小尾巴和左侧像素小卷感叹号），
 // 长的旁白横在画面下方，数的变化从人身边飘起来。都不接手指，不挡操作。
 import { uiIconUrl } from './icons.js';
+import { captionDuration } from '../shell/words.js';
 
 const SHORT = 18; // 不超过这么多字，冒在头顶
 
@@ -99,13 +100,14 @@ export function createCaptions(root, spot) {
       const at = dodge(root, clampTo(root, head, Math.ceil(w / 2) + 8), w, node.offsetHeight);
       node.style.left = at.x + 'px';
       node.style.top = at.y + 'px';
-      later(node, 2600);
-      return 2600;
+      const ms = captionDuration(text, true);
+      later(node, ms);
+      return ms;
     }
     layer.querySelector('.caption.band')?.remove();
     const node = make('caption band', text);
     layer.append(node);
-    const ms = Math.max(3400, text.length * 150);
+    const ms = captionDuration(text);
     later(node, ms);
     return ms;
   }
