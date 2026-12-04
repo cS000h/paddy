@@ -44,6 +44,8 @@ export const OBJECTS = Object.freeze({
   'gate.post': { foot: [0, 0, 0, 0] },
   'gate.arch': {},
   vat: { foot: [0, 0, 0, 0], act: 'water', drink: 'vat' },
+  riceBucket: { act: 'paddy.thresh' },
+  riceMortar: { act: 'paddy.pound' },
   well: { foot: [0, 0, 0, 0], act: 'water', drink: 'well' },
   forage: { act: 'outing' },
   woodpile: { foot: [0, 0, 0, 0], act: 'outing' },

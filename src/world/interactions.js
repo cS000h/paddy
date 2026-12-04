@@ -8,6 +8,7 @@ import { farmable } from '../content/maps/index.js';
 import { giftable } from '../content/pantry.js';
 import { costText, careNote } from '../shell/words.js';
 import { dirTo, toolVerb, fieldTool } from './logic.js';
+import { paddyHint, workPaddy } from './paddy.js';
 
 // 提示条上的话（键鼠时显示在工具栏上方）
 export const ACT_HINT = {
@@ -62,7 +63,6 @@ const STATION_STAMP = {
   rest: '歇歇',
 };
 const TOOL_STAMP = { hoe: '锄地', seed: '播种', can: '浇水', hand: '采收' };
-
 /**
  * 面前那一格的提示：{text, verb, ok, care}；没什么可做是 null。
  * text 是提示条上的一句话，verb 是印上的字，ok 为 false 时 text 写着为什么不行。
@@ -82,7 +82,6 @@ function waterOptions(scene, { x, y, kind, thing }) {
     text: drink ? (reason ? '喝口水' : '喝水，再灌满水壶') : reason || '灌满浇菜的水壶',
   };
 }
-
 export function drawWater(scene, target) {
   const { drink, refill, wash, text } = waterOptions(scene, target);
   if (wash) {
@@ -177,7 +176,6 @@ export function eatHeld(scene) {
   scene.deps.platform.audio.play('talk');
   return out;
 }
-
 export function hintFor(scene, t) {
   const { game, shell } = scene.deps;
   if (t.kind === 'decor') {
@@ -204,6 +202,8 @@ export function hintFor(scene, t) {
   }
   if (t.kind === 'visitor')
     return { text: `和${t.visitor.visitor.name}说话`, verb: '说话', ok: true };
+  if (t.kind === 'paddy') return paddyHint(scene, 'reap', t);
+  if (t.thing?.act.startsWith('paddy.')) return paddyHint(scene, t.thing.act.slice(6), t);
   if (t.kind === 'pulse') return { text: `看看${t.pulse.title}`, verb: '看看', ok: true };
   if (t.kind === 'water' || t.thing?.act === 'water') {
     const { drink, refill, wash, text } = waterOptions(scene, t);
@@ -242,6 +242,7 @@ export function touchThing(scene, thing) {
   }
   scene.player.face(dirTo(scene.player.tile, thing));
   if (thing.act === 'water') return drawWater(scene, thing);
+  if (thing.act.startsWith('paddy.')) return workPaddy(scene, thing.act.slice(6), thing);
   platform.audio.play('talk');
   if (thing.to) {
     const out = scene.send('travel', thing);

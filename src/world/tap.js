@@ -1,7 +1,8 @@
 // 点了世界里的一个位置（鼠标、手指轻点）：避开旁人走过去；那儿有人、过客、小事、物件、地或水，就做该做的事。
 import { walkable, farmable, waterSource, actAt } from '../content/maps/index.js';
 import { tileOf, findPath, standBeside, dirTo } from './logic.js';
-import { decorAt, decorOnWater, poke } from './interactions.js';
+import { decorAt, decorOnWater, drawWater, poke } from './interactions.js';
+import { paddyTarget, workPaddy } from './paddy.js';
 import { tileOccupied } from './target.js';
 
 export function tapAt(scene, wx, wy) {
@@ -26,8 +27,16 @@ export function tapAt(scene, wx, wy) {
   const thing = !person && !visitor && !pulse && actAt(scene.map, tile.x, tile.y);
   const farm = !person && !visitor && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
   const lotus = !person && !visitor && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
+  const rice =
+    !person && !visitor && !pulse && !thing && !lotus && paddyTarget(scene, tile.x, tile.y);
   const water =
-    !person && !visitor && !pulse && !thing && !lotus && waterSource(scene.map, tile.x, tile.y);
+    !rice &&
+    !person &&
+    !visitor &&
+    !pulse &&
+    !thing &&
+    !lotus &&
+    waterSource(scene.map, tile.x, tile.y);
   const decor =
     lotus ||
     (!person && !visitor && !pulse && !thing && !farm && !water && decorAt(scene, tile.x, tile.y));
@@ -37,7 +46,7 @@ export function tapAt(scene, wx, wy) {
     walkable(scene.map, x, y) &&
     ((x === from.x && y === from.y) || !tileOccupied(scene, x, y, ignore));
 
-  if (!person && !visitor && !pulse && !thing && !farm && !water && !decor) {
+  if (!person && !visitor && !pulse && !thing && !farm && !water && !decor && !rice) {
     if (tileOccupied(scene, tile.x, tile.y)) return;
     const path = findPath(walk, from, tile);
     if (path) {
@@ -65,6 +74,9 @@ export function tapAt(scene, wx, wy) {
     if (visitor) return scene.extras.interactVisitor(visitor);
     if (pulse) return scene.extras.interactEvent(pulse);
     if (decor) return poke(scene, decor);
+    if (rice?.kind === 'paddy') return workPaddy(scene, 'reap', rice);
+    if (rice?.kind === 'water') return drawWater(scene, rice);
+    if (thing?.act.startsWith('paddy.')) return scene.touch(thing);
     scene.hintKey = '';
     scene.act();
   };

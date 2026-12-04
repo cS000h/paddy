@@ -30,6 +30,7 @@ export const validDish = d =>
   typeof d.seasonal === 'boolean' &&
   (d.twist === undefined || Object.hasOwn(FIRE_TWISTS, d.twist)) &&
   (d.flavor === undefined || is.int(d.flavor, 1, 3)) &&
+  (d.fresh === undefined || d.fresh === true) &&
   (d.pot === undefined || is.int(d.pot, 1)) &&
   // 连锅端着、连锅摆在桌上的几份（同一锅一起占一个手位）
   (d.whole === undefined || d.whole === true);

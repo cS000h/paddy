@@ -60,6 +60,10 @@ export const OTHER_DOINGS = Object.freeze({
   match: { line: '{a}在渡口跟外乡钓客比了一场鱼', fade: 10, secret: false },
   aroma: { line: '{a}院里飘出饭菜香，院门口围了人', fade: 8, secret: false },
   fix:   { line: '{a}动手拾掇了院子', fade: 12, secret: false },
+  reap: { line: '{a}帮石伯割了稻', fade: 12, secret: false },
+  paddyDry: { line: '{a}见水田干了好几日', fade: 8, secret: false },
+  paddyFlood: { line: '{a}见大雨后水田积了水', fade: 8, secret: false },
+  newRiceCook: { line: '{a}头一回用新米下了锅', fade: 12, secret: false },
 });
 
 /** 用毛病解闷时，见闻里的说法。 */

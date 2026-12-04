@@ -186,7 +186,6 @@ export const cooking = {
       const ids = [];
       // 这一锅的节拍、每一拍怎样只在出锅这一下用，不跟着饭菜存
       const { plan, beats, perfect, fire, shares, plenty, ...meal } = p;
-      // 一锅拨几份，每份照分到的饱腹、体力；增益跟着这一锅，只落在头一份上（pot 记头一份的 id）
       let pot = 0;
       for (const share of shares) {
         const dish = { ...meal, ...share, id: core.nextId(w), day: w.clock.day };
@@ -216,6 +215,9 @@ export const cooking = {
         items: [...p.ingredients],
         // 下锅的有没有极品（菜里只记原来那样）：满院飘香看这个（sim/plugins/aroma.js）
         fine: input.items.some(k => ITEMS[k]?.fine),
+        ...(input.items.some(k => k === 'newRice' || ITEMS[k]?.fine === 'newRice')
+          ? { freshRice: true }
+          : {}),
         first: first && p.named,
         ids,
         line: cookedLine(p, first && p.named),

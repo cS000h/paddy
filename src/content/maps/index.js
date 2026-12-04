@@ -49,8 +49,10 @@ export function farmable(map, x, y) {
 }
 
 /** 这一格能不能打水：水面、水田，或者水缸、水井。 */
-export function waterSource(map, x, y) {
-  return groundAt(map, x, y).water === true || index(map).acts.get(key(x, y))?.act === 'water';
+export function waterSource(map, x, y, paddyLevel = 1) {
+  const ground = groundAt(map, x, y);
+  if (map.id === 'yard' && ground.id === 'paddy' && paddyLevel <= 0) return false;
+  return ground.water === true || index(map).acts.get(key(x, y))?.act === 'water';
 }
 
 /** 这一格的水能不能喝、是哪种水：'well' | 'vat' | 'creek'；不能喝是 null。水田的水不能喝。 */

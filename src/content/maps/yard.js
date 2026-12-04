@@ -1,6 +1,8 @@
 // 第一张地图：借住的小院、门前的石板路、一块菜地、石伯的水田和东边的小溪。
 // 地面用“一层层涂上去”的办法写：后面的矩形盖住前面的。坐标是格子，左上角是 (0,0)。
 
+import { PADDY } from '../paddy.js';
+
 const W = 44;
 const H = 32;
 
@@ -77,6 +79,8 @@ const objects = [
   ['scarecrow', 5, 21],
   ['trellis', 4, 24],
   ['tree.camphor', 22, 13],
+  ['riceBucket', PADDY.bucket.x, PADDY.bucket.y, { label: '稻桶' }],
+  ['riceMortar', PADDY.mortar.x, PADDY.mortar.y, { label: '石臼' }],
   ['rack', 33, 11],
   ['jars', 28, 10],
   ['flowers', 27, 13],
