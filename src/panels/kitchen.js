@@ -98,11 +98,13 @@ function preview(m, game, goods, servings) {
   const wood = goods.find(i => i.id === 'wood')?.n || 0;
   const fire = method === 'mix' ? '凉拌不用柴' : `每锅用一根柴 · 家里和身上共${wood}根`;
   const per = p.ok && p.servings > 1 ? '每份' : '';
-  const summary = p.ok
+  const known = p.ok && p.known;
+  const summary = known
     ? `<p>${p.servings}份 · ${per}饱腹 +${p.full} · 体力 +${p.energy}<br>` +
       `${esc(p.why)}——${esc(p.buffText)}</p>${para(p.notes.join('；'), 'aside')}`
-    : para(p.reason);
-  const ware = p.ok ? wareOf(p) : null;
+    : para(p.ok ? `没做过，出锅才知道 · ${p.servings}份` : p.reason) +
+      (p.ok && p.tips.length ? para(p.tips.join('；'), 'aside') : '');
+  const ware = known ? wareOf(p) : null;
   const clean = ware ? game.ask('table').ware.clean[ware] : 0;
   const bowls = ware
     ? para(`盛${WARE.names[ware]}端上桌 · 碗架上干净的还有${clean}只`, 'aside')
@@ -118,7 +120,8 @@ function preview(m, game, goods, servings) {
       ),
     ),
   ]);
-  return `<section><h3>${p.ok ? esc(p.name) : '等你下锅'}</h3>${pots}${stovePicture({ ...input, base: p.base }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
+  const head = known ? p.name : p.ok ? '没做过的搭配' : '等你下锅';
+  return `<section class="kitchen-preview"><h3>${esc(head)}</h3>${pots}${stovePicture({ ...input, base: known ? p.base : undefined }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
     ${actions(
       button('cookPlain', '稳稳做家常饭', { disabled: !p.ok }),
       button('cookHeat', method === 'mix' ? '拌匀装盘' : '亲自掌火', {
@@ -154,19 +157,27 @@ export function kitchenView(m, game, here) {
 }
 
 export function recipesView(m, game, here) {
-  const recipes = game.ask('kitchen', here).recipes;
+  const kitchen = game.ask('kitchen', here);
+  const recipes = [...kitchen.recipes.filter(r => r.known || r.learned), ...kitchen.discoveries];
   const book = paged(recipes, m.page || 0, 8, 'recipePage');
   const rows = book.items.map(r => {
+    if (r.custom) return itemRow({ name: `✓ ${r.name}`, notes: [`自己配的 · 做过${r.times}回`] });
     const parts = [...r.items, ...r.spices].map(k => ITEMS[k].name).join('、');
     return itemRow({
       image: servedImg(r),
       name: `${r.known ? '✓ ' : ''}${r.name}`,
-      notes: [`${METHODS[r.method]} · ${parts}${r.known ? ` · 做过${r.times}回` : ''}`],
+      notes: [`${METHODS[r.method]} · ${parts}${r.known ? ` · 做过${r.times}回` : ' · 书上学的'}`],
       acts: button('cookRecipe', '照着做', { data: { name: r.name } }),
     });
   });
   const known = recipes.filter(r => r.known).length;
-  return `${title('菜谱册', `做过 ${known}/${recipes.length} 道 · ${book.page + 1}/${book.pages}页`)}
-    <ul class="items">${rows.join('')}</ul>
-    ${actions(book.buttons, button('backKitchen', '回灶台', { main: true }))}`;
+  const progress = kitchen.progress.map(({ item, done, more }) =>
+    para(
+      `${ITEMS[item].name}：${done ? `做出 ${done} 道` : '还没做出什么'}${done && more ? '，还有没试过的' : ''}`,
+    ),
+  );
+  return `${title('菜谱册', `做过 ${known} 道`)}
+    ${rows.length ? `<ul class="items">${rows.join('')}</ul>` : para('还没有记下的菜。去灶台试试新搭配吧。')}
+    ${progress.length ? `<h3>手边食材</h3>${progress.join('')}` : ''}
+    ${actions(book.pages > 1 ? book.buttons : '', button('backKitchen', '回灶台', { main: true }))}`;
 }

@@ -273,6 +273,20 @@
   color: #a0844a;
   font-size: 12.5px;
 }
+.sheet .cooked-new {
+  margin-inline-start: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #f3e5d4;
+  color: #a14635;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sheet .cooked-effects {
+  color: #705339;
+  font-size: 12px;
+  line-height: 1.4;
+}
 .sheet .cooked-line {
   margin: 0;
   font-size: 13.5px;
