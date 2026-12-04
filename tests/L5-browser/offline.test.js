@@ -65,7 +65,10 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     await page.locator('[data-do="recipes"]').tap();
     await page.locator('[data-do="cookRecipe"][data-name="蛋炒饭"]').tap();
     await page.locator('[data-do="cookCut"][data-cut="shred"]').tap();
-    assert.match(await page.locator('.sheet').textContent(), /正对路/);
+    assert.equal(await page.locator('[data-do="cookCut"][data-cut="shred"].chosen').count(), 1);
+    const preview = page.locator('.kitchen-preview');
+    assert.match(await preview.textContent(), /没做过，出锅才知道/);
+    assert.doesNotMatch(await preview.textContent(), /正对路/);
     await page.locator('[data-do="cookPlain"]').tap();
     // 出锅了那一张：火候那句照做法说（炒的家常）
     assert.match(await page.locator('.sheet').textContent(), /家常炒菜/);
@@ -78,6 +81,7 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(root, '.cache/offline-kitchen-phone.png') });
     await page.locator('[data-do="cookedBack"]').tap();
+    assert.match(await preview.textContent(), /正对路/);
     await page.locator('[data-do="close"]').tap();
     await openSaves(page);
     const downloadPromise = page.waitForEvent('download');
