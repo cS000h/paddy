@@ -12,6 +12,7 @@ export const STAPLES = {
   ginger: [2, 4],
   wood: [4, 8],
 };
+export const IN_SEASON = { redBean: [2, 4] };
 export const SOMETIMES = { wine: 0.6, umbrella: 0.8, flask: 0.5 };
 export const FRESH = ['tofu', 'bun', 'pork', 'wholeChicken', 'lambLeg', 'porkSlab'];
 export const TEAS = [

@@ -6,6 +6,7 @@ import { FIRE_PERFECT, FIRE_TWISTS } from '../content/cook-fire.js';
 import { QUALITY, HEAT } from '../content/recipes.js';
 import { button, actions, esc } from './html.js';
 import { servedImg } from './stove-picture.js';
+import { festivalLabel } from './festival-label.js';
 import { handheld } from '../content/table.js';
 
 const chip = (text, cls) => `<span class="fire-chip ${cls}">${esc(text)}</span>`;
@@ -51,7 +52,7 @@ export function cookedView(m, game, here) {
     .join(' · ');
   const fire = c.method === 'mix' ? '凉拌' : HEAT[c.method]?.word || '';
   return `<header class="fire-head"><h2>出锅了<small>${esc(fire)} · ${esc(c.servings)}份</small></h2>
-      <p class="fire-chips">${chips.join('')}</p></header>
+      <p class="fire-chips">${chips.join('')}${c.festival ? festivalLabel(c.festival) : ''}</p></header>
     <div class="fire-play">
       <div class="fire-scene" data-fire-scene><canvas class="fire-canvas" data-fire-canvas></canvas></div>
       <div class="fire-side">

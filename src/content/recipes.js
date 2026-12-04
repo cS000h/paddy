@@ -18,6 +18,11 @@ export const QUALITY={
 /** @type {[string, string, string[], string[]?][]} */
 // prettier-ignore
 export const RECIPES=[
+  // 《清嘉录》八月廿四稻生日：糯米和赤豆作团祀灶，游戏用「煮」表示这一锅。
+  ['糍团','stew',['stickyRice','redBean']],
+  // 《东京梦华录》卷八「秋社」：肉片调味铺在饭上，称为社饭。
+  ['社饭','stew',['rice','pork','ginger']],
+  ['糯米饭','stew',['stickyRice']],
   ['白粥','stew',['rice']],['蛋炒饭','fry',['rice','egg']],['青菜蛋炒饭','fry',['rice','egg','veg.qingcai']],['炭烤饭团','roast',['rice']],
   ['炒鸡蛋','fry',['egg']],['蛋花汤','stew',['egg']],['茶叶蛋','stew',['egg','tea']],['豆子饭','stew',['rice','bean']],
   ['土豆炖豆子','stew',['potato','bean']],['香草烤土豆','roast',['potato','herb']],['炭烤土豆','roast',['potato']],['清炒土豆丝','fry',['potato']],

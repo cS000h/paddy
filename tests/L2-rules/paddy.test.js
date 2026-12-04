@@ -123,7 +123,7 @@ test('行囊没地方，既不吞稻把也不改存档；新米和极品新米�
   assert.deepEqual(save(h), before);
   assert.equal(ITEMS.newRice.kin, 'rice');
   const variants = RECIPES.filter(([, , items]) => items.includes('rice'));
-  assert.equal(variants.length, 18);
+  assert.equal(variants.length, 19);
   for (const [name, method, items, spices = []] of variants) {
     const ingredients = items.map(i => (i === 'rice' ? 'newRice.fine' : i));
     const counts = Object.fromEntries(

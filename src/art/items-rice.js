@@ -23,4 +23,5 @@ export const riceItems = {
   grain: () => grains('y', 'Y'),
   stickyGrain: () => grains('H', 'y'),
   bran: () => grains('h', 'y'),
+  redBean: () => grains('r', 'R'),
 };

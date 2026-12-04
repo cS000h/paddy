@@ -1,7 +1,7 @@
 // 做饭预览和出锅共用这一条计算路径，避免面板承诺与实际结果不一致。
 // 火候：亲自掌火时 log 是按的记录（见 sim/cook-fire.js），照这一锅的节拍判；没有 log 是「稳稳做」，火候家常。
 // 这一锅的节拍由世界的种子和这户第几回烧火（fires）定，所以面板先问到的和出锅时判的是同一份。
-import { ITEMS, seasonal, inSeason, kindOf } from '../content/pantry.js';
+import { ITEMS, seasonal, inSeason, kindOf, plainOf } from '../content/pantry.js';
 import { FINE_HEAT } from '../content/quality.js';
 import { METHODS, QUALITY, HEAT, CUTS, POT, FLAVOR } from '../content/recipes.js';
 import { BUFFS, buffUses } from '../content/body.js';
@@ -74,6 +74,7 @@ export function previewMeal(w, input, compute, who, fires = 0) {
       name: name.name,
       base: name.name,
       named: name.named,
+      ...(picked.some(item => plainOf(item) === 'newRice') ? { fresh: true } : {}),
       ingredients: [...items],
       spices: [...spices],
       method,
@@ -119,7 +120,8 @@ export function previewMeal(w, input, compute, who, fires = 0) {
   r.beats = verdict?.beats || null;
   r.quality = q;
   const pot = r.full * counts.full;
-  r.name = (twist ? twist.prefix : QUALITY[q].prefix) + r.base;
+  const label = r.fresh ? (r.base === '白粥' ? '新米粥' : '新米' + r.base) : r.base;
+  r.name = (twist ? twist.prefix : QUALITY[q].prefix) + label;
   if (twist) {
     r.twist = twist.id;
     r.servings = Math.max(1, r.servings + ('servings' in twist ? twist.servings : 0));

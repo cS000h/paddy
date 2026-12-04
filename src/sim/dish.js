@@ -6,6 +6,14 @@ import { FIRE_TWISTS } from '../content/cook-fire.js';
 /** 一份饭菜在行囊里占几格：带汤的（煮的）要两格，免得洒了。 */
 export const dishSize = d => (d.method === 'stew' ? 2 : 1);
 
+// 一桌只给一回节令心情，不改变饭菜原有的增益。
+export function festiveMeal(w, who, dishes, compute, body) {
+  const festival = compute.run('meal.fits', { w, dishes }, { value: null }).value;
+  if (!festival) return {};
+  body.mood(w, who, 2, festival + '吃得应景');
+  return { fits: true };
+}
+
 // 家里的菜和端在身上的菜共用同一份校验。
 export const validDish = d =>
   is.obj(d) &&

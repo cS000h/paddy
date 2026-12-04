@@ -324,3 +324,19 @@
   padding-top: 4px;
   padding-bottom: 4px;
 }
+
+/* 窄纸签，和出锅卡的朱砂「新」印区分。 */
+.festival-label {
+  display: inline-block;
+  color: #93493a;
+  background: #f6eee0;
+  border: 1px solid #c68e76;
+  border-radius: 2px;
+  padding: 0.04em 0.42em;
+  font-size: 0.82em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.kitchen-preview > .festival-label {
+  margin: 0.1rem 0 0.35rem;
+}

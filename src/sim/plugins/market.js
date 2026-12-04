@@ -5,7 +5,15 @@ import { refuse } from '../../kernel/dispatch.js';
 import { ITEMS } from '../../content/items.js';
 import { dateOf, isFairDay } from '../../content/calendar.js';
 import { MAPS, actAt } from '../../content/maps/index.js';
-import { STAPLES, SOMETIMES, FRESH, TAKES, RESALE, TAKE_WORDS } from '../../content/market.js';
+import {
+  STAPLES,
+  IN_SEASON,
+  SOMETIMES,
+  FRESH,
+  TAKES,
+  RESALE,
+  TAKE_WORDS,
+} from '../../content/market.js';
 import { takeKind } from '../../content/pantry.js';
 import {
   STALLS,
@@ -159,6 +167,8 @@ export const market = {
           item === 'wood' && wet ? Math.max(1, a - 2) : a,
           item === 'wood' && wet ? b - 2 : b,
         );
+      for (const [item, [a, b]] of Object.entries(IN_SEASON))
+        if (ITEMS[item].season?.includes(si)) add('market', item, a, b);
       for (const [item, chance] of Object.entries(SOMETIMES))
         if (
           core.random(w) <
