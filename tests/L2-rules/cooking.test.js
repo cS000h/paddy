@@ -37,6 +37,30 @@ test('预览和实际出锅一致，吃饭恢复饱腹，菜谱留在户里', ()
   const saved = JSON.parse(JSON.stringify(g.save()));
   assert.deepEqual(createGame({ saved, debug: true }).save(), g.save());
 });
+test('预览识别首次和复做，自配菜留在菜谱册而不改原有首做奖励', () => {
+  const g = stocked(newGame(), { rice: 2, egg: 2, potato: 2, ginger: 2, wood: 8 });
+  const combos = [
+    { items: ['rice', 'egg'], method: 'fry', at },
+    { items: ['potato', 'ginger'], method: 'roast', at },
+  ];
+  for (const input of combos) {
+    const preview = () => g.ask('cook.preview', input);
+    assert.equal(preview().known, false);
+    const out = g.dispatch('cook', input);
+    assert.equal(out.ok, true, out.reason);
+    const made = out.facts.find(f => f.type === 'meal.cooked').data;
+    assert.equal(made.discovered, true);
+    assert.equal(made.first, made.named, '成就和厨艺原来只认菜谱上的第一回');
+    assert.equal(preview().known, true);
+    const repeat = g.dispatch('cook', input);
+    assert.equal(repeat.ok, true, repeat.reason);
+    assert.equal(repeat.facts.find(f => f.type === 'meal.cooked').data.discovered, false);
+    assert.equal(createGame({ saved: g.save() }).ask('cook.preview', input).known, true);
+  }
+  const custom = g.ask('cook.preview', combos[1]);
+  assert.equal(custom.named, false);
+  assert.ok(g.ask('kitchen', at).discoveries.some(r => r.name === custom.base && r.times === 2));
+});
 test('缺材料、隔空做饭、无柴与生拌鸡蛋拒绝并整笔回滚', () => {
   const g = newGame();
   for (const input of [

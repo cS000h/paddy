@@ -331,12 +331,16 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await p.locator('[data-do="cookPick"][data-item="rice"]').click();
       await p.locator('[data-do="cookPick"][data-item="egg"]').click();
       await p.locator('[data-do="cookMethod"][data-method="fry"]').click();
-      assert.match(await p.locator('.sheet').textContent(), /蛋炒饭/);
+      const preview = p.locator('.kitchen-preview');
+      assert.equal(await preview.locator('h3').textContent(), '没做过，出锅才知道');
+      assert.doesNotMatch(await preview.textContent(), /蛋炒饭|饱腹|滋味/);
+      await p.locator('[data-do="cookPlain"]').click({ trial: true });
       await p.waitForTimeout(250);
       await shot(p, session === desk ? 'm2-kitchen-desktop.png' : 'm2-kitchen-phone.png');
       await p.locator('[data-do="cookHeat"]').click();
       // 亲自掌火炒一锅：先下料（桌面上空格就是按主键），再出锅
       assert.match(await p.locator('.sheet h2').textContent(), /掌火 · 炒/);
+      assert.doesNotMatch(await p.locator('.sheet h2').textContent(), /蛋炒饭/);
       if (session === desk) await p.keyboard.press('Space');
       else await p.locator('[data-do="firePress"]').tap();
       if (session === desk) await p.locator('[data-do="cookFinish"]').click();
@@ -344,7 +348,17 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       // 出锅了那一张：端走，回到灶台
       await p.waitForSelector('[data-do="cookedPack"]');
       assert.match(await p.locator('.sheet h2').textContent(), /出锅了/);
+      assert.match(await p.locator('.cooked-card').textContent(), /蛋炒饭/);
+      assert.equal(await p.locator('.cooked-new').textContent(), '新');
+      assert.match(await p.locator('.cooked-effects').textContent(), /滋味[★☆]{3} · .+/);
+      assert.match(await p.locator('.cooked-note').textContent(), /已记入菜谱册/);
+      assert.equal(
+        await p.locator('.cooked-card').evaluate(el => el.scrollWidth <= el.clientWidth),
+        true,
+      );
       await p.locator('[data-do="cookedPack"]').click();
+      assert.equal(await preview.locator('h3').textContent(), '蛋炒饭');
+      assert.match(await preview.textContent(), /饱腹.*滋味/s);
       // 热菜端在手上，不进行囊；再放回灶台
       assert.equal(await p.evaluate(() => window.__dao.game.ask('table').hands.length), 1);
       await p.locator('[data-do="dishStore"]').first().click();
