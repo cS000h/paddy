@@ -40,6 +40,11 @@ const NO = { buy: false };
 const RAW = {
   // —— 食材
   rice: food('米', 2, 16, 'neutral', ['staple']),
+  newRice: food('新米', 3, 16, 'neutral', ['staple'], { kin: 'rice', ...NO }),
+  stickyRice: food('糯米', 3, 16, 'neutral', ['staple'], NO),
+  grain: stuff('稻谷', 'material', 1, NO),
+  stickyGrain: stuff('糯谷', 'material', 1, NO),
+  bran: stuff('米糠', 'material', 1, NO),
   egg: food('鸡蛋', 3, 12, 'neutral', ['umami'], { short: '蛋' }),
   'veg.qingcai': food('青菜', 2, 8, 'neutral', ['green'], { season: [0, 2, 3] }),
   potato: food('土豆', 2, 14, 'neutral', ['staple'], { season: [0, 1, 2] }),

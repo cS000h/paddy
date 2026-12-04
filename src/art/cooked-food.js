@@ -33,7 +33,7 @@ const shapes = {
 
 // prettier-ignore
 const foods = {
-  rice: ['rice','l0','paper1','e2'], egg: ['egg','y0','y1','h2'],
+  rice: ['rice','l0','paper1','e2'], stickyRice: ['rice','l0','paper1','e2'], egg: ['egg','y0','y1','h2'],
   'veg.qingcai': ['leaf','g1','g4','g6'], potato: ['cube','h0','h1','t1'],
   herb: ['mint','b1','g4','g6'], bean: ['bean','h0','t1','t3'],
   shoot: ['wedge','e0','h1','h3'], shepherd: ['leaf','g2','g4','g7'],

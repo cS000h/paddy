@@ -1,6 +1,7 @@
 // 存档的逐级升级：MIGRATIONS[n] 把版本 n 的 state 变成版本 n+1 的。读档、版本号在 save.js。
 // 升级里的数值一律写死，不引用 content 里“现在”的数：旧档升到某一版的结果不能跟着以后的调整变。
 import { EARLY } from './migrations-early.js';
+import { migratePaddy } from './migrations-paddy.js';
 
 const words = text => text.trim().split(/\s+/);
 // v43 那时能随手吃、不占碗盘的熟食（写死）
@@ -19,6 +20,7 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  53: migratePaddy,
   52(state) {
     // 村里的随机钉在开局种子上（sim/streams.js）：旧档记不得开局种子，拿眼下存档里的随机数顶上，
     // 从这一版起它不再变。

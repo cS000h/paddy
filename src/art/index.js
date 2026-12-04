@@ -35,6 +35,7 @@ import { townItems } from './items-town.js';
 import { fishItems } from './fish-items.js';
 import { lostItems } from './lost-items.js';
 import { wild } from './items-wild.js';
+import { riceItems } from './items-rice.js';
 
 export { paintGround, TILE } from './ground.js';
 export { FRAME_W, FRAME_H, POSES, DIRS, LOOK_NAMES };
@@ -185,6 +186,7 @@ const ITEM_MAKERS = {
   ...fishItems,
   ...wild,
   ...lostItems,
+  ...riceItems,
 };
 
 export const ITEM_ICONS = Object.keys(ITEM_MAKERS);
