@@ -37,12 +37,25 @@ import { lostItems } from './lost-items.js';
 import { wild } from './items-wild.js';
 import { riceItems } from './items-rice.js';
 
+import { threshingTub, riceMortar } from './paddy.js';
 export { paintGround, TILE } from './ground.js';
+export {
+  PADDY_WATERS,
+  PADDY_CROPS,
+  paddyGround,
+  paddyCrop,
+  seedlingTray,
+  threshingTub,
+  riceMortar,
+} from './paddy.js';
+export { riceSheaf } from './paddy.js';
 export { FRAME_W, FRAME_H, POSES, DIRS, LOOK_NAMES };
 export { Grid };
 
 // 物件的画法。同一种物件有几个样子的（树、石头、花），按位置换种子，画出来各不相同。
 const MAP_MAKERS = {
+  threshingTub,
+  riceMortar,
   ...indoors,
   ...wildProps,
   ...yardBuildProps,
