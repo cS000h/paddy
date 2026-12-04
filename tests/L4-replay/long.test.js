@@ -112,6 +112,30 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   assert.ok(delivery.ask('town').order.need.find(n => n.item === item).got > 0);
   for (const type of ['pack.put', 'town.hand']) done[type] = (done[type] || 0) + 1;
   // 以后加了命令，乱玩的人不会用，这里就提醒去 tests/chaos.js 里教它
+  // 把少见的秋八日割稻和晴天下午听古分别摆成可重放的开局。
+  const autumn = createGame({ seed: 42 });
+  while (autumn.ask('clock').day < 36) must(autumn, 'sleep');
+  const rice = createChaos(42, { debug: false, saved: autumn.save() }).run(15);
+  assert.deepEqual(rice.errors, [], show(rice.errors));
+  for (const type of ['paddy.reap', 'paddy.thresh', 'paddy.pound']) {
+    assert.ok(rice.tally[type]?.ok, type);
+    done[type] = (done[type] || 0) + rice.tally[type].ok;
+  }
+  const tales = structuredClone(createGame().save());
+  const world = tales.state.world;
+  world.dealTales.n.zhou = 2;
+  world.clock.minute = 13 * 60;
+  world.weather.today = 'sunny';
+  const zhou = createGame({ saved: tales })
+    .ask('residents')
+    .find(p => p.id === 'zhou');
+  assert.ok(zhou?.visible);
+  const byZhou = { x: zhou.x, y: zhou.y };
+  Object.assign(world.people.hero, { map: zhou.map, ...byZhou });
+  const listener = createGame({ saved: tales });
+  assert.ok(must(listener, 'tale.hear', { to: 'zhou', at: byZhou }).includes('tale.heard'));
+  done['tale.hear'] = (done['tale.hear'] || 0) + 1;
+
   const never = createGame()
     .commands()
     .filter(type => !done[type]);
