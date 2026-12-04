@@ -138,14 +138,14 @@ test('行囊没地方，既不吞稻把也不改存档；新米和极品新米�
   }
 });
 
-test('v53 旧档升到 v54：只给水田补默认值，不动菜地，晚秋开始照常自动割', () => {
+test('v53 旧档经 v54 水田迁移升到当前版：给水田补默认值，不动菜地，晚秋开始照常自动割', () => {
   const old = JSON.parse(
     readFileSync(new URL('../fixtures/save-v53.json', import.meta.url), 'utf8'),
   );
   const originalLand = structuredClone(old.state.world.land);
   old.state.world.clock.day = 41;
   const g = resume(old);
-  assert.equal(g.save().version, 54);
+  assert.equal(g.save().version, newGame().save().version);
   assert.deepEqual(g.save().state.world.land, originalLand);
   assert.deepEqual(
     g.ask('paddy').strips.map(s => s.cutBy),

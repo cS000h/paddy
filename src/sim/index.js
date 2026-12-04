@@ -71,6 +71,7 @@ import { leaning } from './plugins/leaning.js';
 import { almanac } from './plugins/almanac.js';
 import { hopes } from './plugins/hopes.js';
 import { scenes } from './plugins/scenes.js';
+import { feast } from './plugins/feast.js';
 import { debts } from './plugins/debts.js';
 import { quietDeeds } from './plugins/quiet-deeds.js';
 import { reading } from './plugins/reading.js';
@@ -138,6 +139,7 @@ export const PLUGINS = Object.freeze([
   almanac,
   hopes,
   scenes,
+  feast,
   debts,
   quietDeeds,
   reading,

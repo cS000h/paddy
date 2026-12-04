@@ -20,6 +20,13 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
+  54(state) {
+    // v54 的旧档还没摆过长桌；当天若正逢秋社，规则照今天的时间接着开席。
+    const w = state.world;
+    w.meta.version = 55;
+    w.banquet = { day: 0, dishes: [], seats: [], sat: false, done: false, said: {}, result: null };
+    return state;
+  },
   53: migratePaddy,
   52(state) {
     // 村里的随机钉在开局种子上（sim/streams.js）：旧档记不得开局种子，拿眼下存档里的随机数顶上，

@@ -186,11 +186,13 @@ export const social = {
     }
 
     function openingLine(w, to, c) {
-      if (!w.bonds.known[to] && w.bonds.talked[to] === undefined) return firstWords(w, to, c).line;
-      // 今天头一回说话，先提村里刚出的事（计算管道 'talk.news'，比如昨天集日比鱼）
+      // 同桌吃过饭的人，次日先聊昨天的菜；别人的初见照旧。
       const fresh = w.bonds.talked[to] !== w.clock.day;
-      const news = fresh && compute.run('talk.news', { w, to }, { value: '', parts: [] }).value;
-      if (news) return news;
+      const news =
+        fresh && compute.run('talk.news', { w, to }, { value: '', parts: [], shared: false });
+      if (!w.bonds.known[to] && w.bonds.talked[to] === undefined && !(news && news.shared))
+        return firstWords(w, to, c).line;
+      if (news && news.value) return news.value;
       // 今天已经说过话了，再搭话时顺口提一句眼前的东西（计算管道 'talk.aside'，比如院里的摆件）
       const aside = !fresh && compute.run('talk.aside', { w, to }, { value: '', parts: [] }).value;
       if (aside) return aside;

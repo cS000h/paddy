@@ -130,3 +130,38 @@ test('只采集主角的规则事实；面板时长；导出和汇总和手算�
   assert.equal(result.rows.length, 1);
   assert.match(result.table, /试玩\.json\s+0.05\s+2\s+2\s+1\s+否\s+1\s+100\.0%/);
 });
+
+test('成功端上秋社长桌只记菜数，兼容以前的本地统计', () => {
+  let data, committed;
+  const create = () =>
+    createPlaylog({
+      access: () => ({
+        getItem: () => data,
+        setItem: (_, s) => {
+          data = s;
+        },
+      }),
+    });
+  const game = {
+    ask: q => (q === 'hero' ? { id: 'hero' } : { day: 38 }),
+    onCommit: f => {
+      committed = f;
+    },
+  };
+  const log = playtestLog(game, create());
+  log.record('feastPut', 38, { dishes: 1 });
+  log.connect();
+  committed([
+    { type: 'feast.put', data: { who: 'shi', dishes: 1 } },
+    { type: 'feast.put', data: { who: 'hero', dishes: 2, name: '糍团' } },
+  ]);
+  const out = JSON.parse(create().exportJson());
+  assert.equal(out.summary.feast, true);
+  assert.deepEqual(
+    out.events.filter(e => e.what.startsWith('feast')),
+    [
+      { t: 0, day: 38, what: 'feastPut', dishes: 1 },
+      { t: 0, day: 38, what: 'feastDishServed', dishes: 2 },
+    ],
+  );
+});

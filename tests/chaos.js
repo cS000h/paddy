@@ -19,6 +19,7 @@ import { handheld } from '../src/content/table.js';
 import { FAIR_GAMES } from '../src/content/fair-games.js';
 import { isFairDay } from '../src/content/calendar.js';
 import { PADDY } from '../src/content/paddy.js';
+import { BANQUET } from '../src/content/banquet.js';
 import { bestLog } from '../src/sim/cook-fire.js';
 import { COATS, HAIR } from '../src/content/wardrobe.js';
 import { PRIZE_TRACES, RELEASE_MAPS } from '../src/content/prizes.js';
@@ -916,6 +917,16 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   function step() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
+    if (game.ask('almanac').today?.id === 'qiushe') {
+      const at = { x: BANQUET.firstX, y: BANQUET.row - 1, dir: 'down' };
+      const feast = game.ask('banquet', at);
+      const dish = game.ask('table').hands[0];
+      if (feast.open && !feast.result && (dish || !tally['feast.sit']?.ok)) {
+        if (hero().map !== feast.place) return send('travel.to', { to: feast.place, at: here() });
+        if (dish && feast.canPut) return send('feast.put', { id: dish.id, at });
+        if (feast.canSit) return send('feast.sit', { at });
+      }
+    }
     if (
       clock.season === 2 &&
       clock.dayOfSeason >= 8 &&
@@ -1022,6 +1033,7 @@ export function askEverything(game) {
     'farm.plots': Object.keys(MAPS).map(m => [m]),
     'farm.why': ['hoe', 'seed', 'can', 'hand', 'refill'].map(t => [t, plot.x, plot.y, at]),
     paddy: [[at, { x: 29, y: 19 }], []],
+    banquet: [[at], []],
     goods: [[at], []],
     hero: [[at], []],
     homestead: [['coop'], ['workbench', at]],

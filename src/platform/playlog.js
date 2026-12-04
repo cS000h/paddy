@@ -10,7 +10,8 @@ const DETAILS = {
   reap: {},
   thresh: {},
   pound: {},
-  feastPut: { dishes: 'number' },
+  feastPut: { dishes: 'number' }, // 仍能读取旧记录。
+  feastDishServed: { dishes: 'number' },
   feastSat: { guests: 'number' },
   scene: { scene: 'id', pick: 'id' },
   panel: { panel: 'panel', seconds: 'number' },
@@ -52,7 +53,7 @@ export function accumulate(summary, event) {
     }
   }
   if (event.what === 'stoveHint') summary.pendingHint = true;
-  if (event.what === 'feastSat' || event.what === 'feastPut') summary.feast = true;
+  if (['feastSat', 'feastPut', 'feastDishServed'].includes(event.what)) summary.feast = true;
   if (event.what === 'panel' && event.panel === 'chronicle') summary.chronicle++;
   return summary;
 }
