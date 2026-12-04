@@ -10,6 +10,7 @@ import { newGame, must, refused, wait, stored } from '../helpers.js';
 import { SCENES } from '../../src/content/scenes.js';
 import { LEANING, FAMILY_CLASH, LEAN } from '../../src/content/leaning.js';
 import { FEASTS, YEARS } from '../../src/content/almanac.js';
+import { CALENDAR, dateOf, termOf } from '../../src/content/calendar.js';
 import { HOPES } from '../../src/content/hopes.js';
 import { TEMPERS, ATTRS } from '../../src/content/traits.js';
 import { WHY } from '../../src/content/opinion.js';
@@ -259,4 +260,25 @@ test('村民的盼头：到日子起念头，攒到一半你能插手；攒满�
     w.clock.day = HOPES.shi.days + 2;
   });
   assert.equal(fact(act(late, 'sleep'), 'hope.failed').line, HOPES.shi.fail.story);
+});
+
+test('七夕和冬至与节气对齐，其余节令落点不变', () => {
+  const aligned = [
+    ['qixi', 31, '立秋'],
+    ['dongzhi', 50, '冬至'],
+    ['qingming', 11, '清明'],
+    ['lixia', 15, '立夏'],
+    ['liqiu', 29, '立秋'],
+    ['lidong', 43, '立冬'],
+  ];
+  for (const [id, day, term] of aligned) {
+    assert.equal(feastOn(day), id);
+    assert.equal(termOf(dateOf(day)), term);
+  }
+});
+
+test('一年内没有两个节令占同一天', () => {
+  const year = CALENDAR.seasonDays * CALENDAR.seasons.length;
+  const positions = Array.from({ length: year }, (_, i) => feastOn(year + i + 1)).filter(Boolean);
+  assert.deepEqual(positions.sort(), Object.keys(FEASTS).sort());
 });
