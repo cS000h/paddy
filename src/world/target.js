@@ -54,7 +54,7 @@ function inspectTile(scene, x, y) {
   if (visitor) return { kind: 'visitor', visitor, x, y, rank: 6 };
   const pulse = scene.extras?.eventAt(x, y);
   if (pulse) return asPulse(pulse);
-  const thing = actAt(scene.map, x, y);
+  const thing = scene.feast?.target(x, y) || actAt(scene.map, x, y);
   if (thing) return { kind: 'thing', thing, x, y, rank: 4 };
   const harvest = paddyTarget(scene, x, y);
   if (harvest) return harvest;

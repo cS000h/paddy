@@ -23,6 +23,9 @@ const quiet = {
   frame() {},
   onFacts() {},
   destroy() {},
+  target() {
+    return null;
+  },
   skip() {
     return false;
   },
@@ -270,6 +273,8 @@ export function createFeast(scene) {
   }
 
   return {
+    target: (x, y) =>
+      y === row && x >= BANQUET.firstX && x <= BANQUET.lastX ? { x, y, act: 'feast' } : null,
     sync,
     frame,
     onFacts,
