@@ -37,6 +37,9 @@ import { lostItems } from './lost-items.js';
 import { wild } from './items-wild.js';
 import { riceItems } from './items-rice.js';
 
+import { feastTablePart } from './feast-table.js';
+export { feastTableSetting } from './feast-table.js';
+
 import { threshingTub, riceMortar } from './paddy.js';
 export { paintGround, TILE } from './ground.js';
 export {
@@ -53,9 +56,13 @@ export { FRAME_W, FRAME_H, POSES, DIRS, LOOK_NAMES };
 export { Grid };
 
 // 物件的画法。同一种物件有几个样子的（树、石头、花），按位置换种子，画出来各不相同。
+const feastPiece = part => ({ grid: feastTablePart(part), ax: 8, ay: 19, lined: true });
 const MAP_MAKERS = {
   threshingTub,
   riceMortar,
+  feastLeft: () => feastPiece('left'),
+  feastMiddle: () => feastPiece('middle'),
+  feastRight: () => feastPiece('right'),
   ...indoors,
   ...wildProps,
   ...yardBuildProps,

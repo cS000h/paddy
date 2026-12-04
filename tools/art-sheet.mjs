@@ -194,4 +194,18 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
   });
   writeFileSync(path.join(out, 'paddy.png'), gridToPng(enlarge(sample, 5)));
 }
+{
+  const sample = new Grid(83, 58);
+  sample.data.fill(P.paper1);
+  ['feastLeft', 'feastMiddle', 'feastMiddle', 'feastRight'].forEach((part, i) => {
+    over(sample, art.objectSprite(part).grid, 8 + i * 16, 4);
+    over(sample, art.objectSprite(part).grid, 8 + i * 16, 30);
+  });
+  over(sample, art.feastTableSetting('teaBowl'), 9, 5);
+  over(sample, art.feastTableSetting('teaBowl'), 57, 5);
+  for (let i = 0; i < 3; i++)
+    over(sample, art.feastTableSetting('fullPlate', i, 4 - i), 9 + i * 16, 30);
+  over(sample, art.feastTableSetting('emptyBowl'), 60, 31);
+  writeFileSync(path.join(out, 'feast-table.png'), gridToPng(enlarge(sample, 5)));
+}
 console.log('写好了：', out);

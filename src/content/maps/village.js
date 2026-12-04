@@ -2,6 +2,7 @@
 // 每张村路地图各有各的样子：溪边是竹林和弯溪，茶摊是老樟树下的广场和荷塘，村口是青石集场，
 // 渡口和后山在 village-far.js。地面用 paint.js 的几支笔画；路口、柜台和乡邻的站位
 // 是规则和作息认的地方，挪动之前先看 tests 和 people.js 的 ROUTINES。
+import { BANQUET } from '../banquet.js';
 import { ground, route, frame, edged, village } from './village-kit.js';
 
 export const cottage = {
@@ -136,6 +137,17 @@ export const creek = village(
 
 // 樟树茶摊：老樟树底下一片夯土广场，摆着茶桌、棋桌、茶摊和点心摊，四角挂灯笼；
 // 西边一道小河，过石桥回小院；南边一口荷塘、一块水田，小路往南通村口。
+const feastColumns = Array.from(
+  { length: BANQUET.lastX - BANQUET.firstX + 1 },
+  (_, i) => BANQUET.firstX + i,
+);
+const feastSeats = Object.fromEntries(
+  feastColumns.flatMap((x, i) => [
+    ['feast.' + i * 2, [x, BANQUET.row - 1, 'down']],
+    ['feast.' + (i * 2 + 1), [x, BANQUET.row + 1, 'up']],
+  ]),
+);
+
 export const tea = village(
   'tea',
   '樟树茶摊',
@@ -170,6 +182,12 @@ export const tea = village(
     route(1, 14, 'yard', 'east', '过石桥回小院'),
     route(26, 14, 'river', 'west', '去河湾渡口'),
     route(14, 20, 'market', 'east', '去村口杂货铺'),
+    ...feastColumns.map((x, i) => [
+      i === 0 ? 'feastLeft' : i === feastColumns.length - 1 ? 'feastRight' : 'feastMiddle',
+      x,
+      BANQUET.row,
+    ]),
+    ...Object.values(feastSeats).map(([x, y]) => ['stool', x, y]),
     ['tree.camphor', 9, 7],
     ['teaCounter', 17, 10, { station: 'tea', label: '樟树下的茶摊' }],
     ['table', 9, 11, { station: 'tea', label: '树下茶桌' }],
@@ -205,6 +223,7 @@ export const tea = village(
     ['rockPile', 25, 3],
   ],
   {
+    ...feastSeats,
     south: [14, 19, 'up'],
     'aman.tea': [20, 11, 'down'],
     'gui.tea': [15, 12, 'left'],

@@ -179,6 +179,7 @@ export function hintFor(scene, t) {
   const { game, shell } = scene.deps;
   const rice = t.kind === 'paddy' ? t : paddyThing(t.thing);
   if (rice) return paddyHint(scene, rice);
+  if (t.thing?.act === 'feast') return scene.feast.hint();
   if (t.kind === 'decor') {
     const p = POKES[t.decor.kind];
     const why = game.ask('search.why', { x: t.decor.x, y: t.decor.y }, scene.at());

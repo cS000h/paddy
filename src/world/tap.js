@@ -7,11 +7,13 @@ import { tileOccupied } from './target.js';
 
 export function tapAt(scene, wx, wy) {
   const { shell, platform } = scene.deps;
+  if (scene.feast?.skip()) return;
   if (scene.performer?.active && !shell.paused()) scene.performer.stop();
   if (scene.busy || shell.paused()) return;
   platform.audio.unlock();
   scene.approaching = null;
   const from = scene.player.tile;
+  if (scene.feast?.tap(wx, wy)) return;
   const person = scene.villagers.find(
     v => v.present && Math.abs(v.px - wx) < 10 && wy < v.py + 4 && wy > v.py - 28,
   );

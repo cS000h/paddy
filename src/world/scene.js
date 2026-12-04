@@ -27,14 +27,13 @@ import { smartTarget, blockedByActor } from './target.js';
 import { showEmote } from './emotes.js';
 import { showPrize } from './prize-show.js';
 import { doPaddy, setupPaddy } from './paddy.js';
+import { createFeast } from './feast.js';
 import { restoreStanding } from './safe-standing.js';
 import { ITEMS } from '../content/items.js';
 import { AFTER } from '../content/resident-work.js';
 import { safely } from './safety.js';
 import { TILE, dirTo, COMMAND_OF, fitView } from './logic.js';
-
 const VOID = CSS.paper1; // 屋子外头留白，和 art/interior.js 里屋外的纸色一样
-
 // 规则里的事落到画面上：哪种事实，在那一格放哪个动效、出哪个声。
 const FEEDBACK = {
   'plot.tilled': ['tilled', 'hoe'],
@@ -42,7 +41,6 @@ const FEEDBACK = {
   'plot.watered': ['watered', 'water'],
   'crop.harvested': ['harvested', 'harvest'],
 };
-
 export class VillageScene extends Phaser.Scene {
   constructor() {
     super('village');
@@ -106,6 +104,7 @@ export class VillageScene extends Phaser.Scene {
     this.ambient = createAmbient(this, map);
     this.performer = createPerformer(this);
     this.extras = createFieldExtras(this);
+    this.feast = createFeast(this);
     const camera = this.cameras.main;
     // 屋里看得比屋子大时，四周留白，像画在纸上的一间屋
     if (map.indoor) camera.setBackgroundColor(VOID);
@@ -126,6 +125,7 @@ export class VillageScene extends Phaser.Scene {
       setupPaddy(this),
       () => this.performer.stop(),
       () => this.extras.destroy(),
+      () => this.feast.destroy(),
     ];
     this.events.once('shutdown', () => this.cleanups.forEach(off => off()));
     this.refreshPlots();
@@ -174,11 +174,12 @@ export class VillageScene extends Phaser.Scene {
     animatePlotMarks(this, time);
     this.ambient.update(time, delta);
     this.extras.frame(delta);
+    this.feast.frame(delta);
     this.weatherFx.update(time, this.map.indoor ? 'sunny' : this.weather.code);
     const dt = Math.min(0.05, delta / 1000);
     const { intents, shell } = this.deps;
     if (!shell.paused()) {
-      for (const v of this.villagers) v.tick(dt, this.approaching === v);
+      for (const v of this.villagers) if (!this.feast.seated(v)) v.tick(dt, this.approaching === v);
     }
     this.performer.update(dt);
     const move = intents.move();
@@ -203,7 +204,6 @@ export class VillageScene extends Phaser.Scene {
   target() {
     return smartTarget(this);
   }
-
   updateHint() {
     const { game, shell } = this.deps;
     const t = this.target();
@@ -224,7 +224,6 @@ export class VillageScene extends Phaser.Scene {
     this.cursor.setVisible(!!hint).setPosition(t.x * TILE, t.y * TILE);
     if (hint) this.cursor.setTexture(hint.ok ? 'cursor:ok' : 'cursor:no');
   }
-
   /** 操控的人头顶在画面上的哪一点（画面坐标，像素）：面板把冒出来的字摆在那儿。 */
   headOnScreen(actor = this.player) {
     const camera = this.cameras.main;
@@ -234,9 +233,9 @@ export class VillageScene extends Phaser.Scene {
       y: (actor.py - 30 - view.y) * camera.zoom,
     };
   }
-
   act(hold = false) {
     const { game, shell, platform } = this.deps;
+    if (this.feast.skip()) return;
     // 正在演一件活：按一下就快进（开着小窗时这一下是给小窗的，比如钓鱼时提竿）
     if (this.performer.active) return shell.paused() ? undefined : this.performer.skip();
     if (this.busy || shell.paused()) return;
@@ -260,13 +259,11 @@ export class VillageScene extends Phaser.Scene {
     if (hold) this.heldPlot = { x: t.x, y: t.y, tool, next: this.time.now + 745 };
     return swing(this, tool, () => this.send(COMMAND_OF[tool], t, { seed }));
   }
-
   send(type, t, extra = {}) {
     const out = this.deps.game.dispatch(type, { x: t.x, y: t.y, at: this.at(), ...extra });
     if (!out.ok) this.refuse(out.reason);
     return out;
   }
-
   refuse(reason) {
     this.heldPlot = null;
     this.deps.shell.toast(reason);
@@ -294,7 +291,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   touch(thing) {
-    return touchThing(this, thing);
+    return thing.act === 'feast' ? this.feast.use(thing.x) : touchThing(this, thing);
   }
 
   /** 点了世界里的一个位置：走过去；那儿有事可做就做（见 tap.js）。 */
@@ -357,6 +354,7 @@ export class VillageScene extends Phaser.Scene {
       }
     }
     this.extras.onFacts(facts);
+    this.feast.onFacts(facts);
     if (plots) this.refreshPlots();
     this.hintKey = '';
   }
@@ -384,6 +382,7 @@ export class VillageScene extends Phaser.Scene {
         wet,
         jump,
       );
+    this.feast.sync();
     this.effects.setCooking((minute >= 660 && minute < 780) || (minute >= 1020 && minute < 1140));
   }
 

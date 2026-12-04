@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BANQUET } from '../../src/content/banquet.js';
+import { MAPS, walkable } from '../../src/content/maps/index.js';
+import { findPath } from '../../src/world/logic.js';
+import { safeStanding } from '../../src/world/safe-standing.js';
+import { feastBites, feastPortions } from '../../src/world/feast-film.js';
+
+test('茶摊宴席八个座位与旧站位都能走到，旧档在桌内时挪到桌边', () => {
+  const m = MAPS.tea;
+  const walk = (x, y) => walkable(m, x, y);
+  const chairs = Object.entries(m.spots).filter(([k]) => k.startsWith('feast.'));
+  assert.equal(chairs.length, 8);
+  assert.equal(new Set(chairs.map(([, [x, y]]) => x + ':' + y)).size, 8);
+  for (const [, [x, y]] of Object.entries(m.spots)) {
+    assert.ok(walk(x, y));
+    assert.ok(findPath(walk, { x: 2, y: 15 }, { x, y }));
+  }
+  for (let x = BANQUET.firstX; x <= BANQUET.lastX; x++) {
+    assert.equal(walk(x, BANQUET.row), false);
+    const moved = safeStanding(m, { x, y: BANQUET.row, dir: 'down' });
+    assert.equal(Math.abs(x - moved.x) + Math.abs(BANQUET.row - moved.y), 1);
+    assert.ok(walk(moved.x, moved.y));
+  }
+});
+
+test('秋社画面依照每轮村民再玩家的顺序，按菜的 ID 递减且认得好菜与糊菜', () => {
+  const mine = { id: 4, by: 'hero', name: '社饭' };
+  const other = { id: -3, by: 'shi', name: '社饭' };
+  const bad = { id: 5, by: 'hero', name: '粥' };
+  const praise = { by: 'gui', name: '社饭', kind: 'praise' };
+  const dislike = { by: 'gui', name: '粥', kind: 'bad' };
+  const result = {
+    meals: { shi: [other], gui: [mine, bad] },
+    eaten: [other],
+    reactions: [praise, dislike],
+  };
+  const bites = feastBites(result, ['gui', 'shi'], 'hero');
+  assert.deepEqual(
+    bites.map(b => [b.who, b.id, b.reaction]),
+    [
+      ['gui', 4, praise],
+      ['shi', -3, null],
+      ['hero', -3, null],
+      ['gui', 5, dislike],
+    ],
+  );
+  const plates = [
+    { id: 4, portions: 1, left: 0 },
+    { id: -3, portions: 2, left: 0 },
+    { id: 5, portions: 1, left: 0 },
+  ];
+  assert.deepEqual(
+    feastPortions(plates, bites, 1).map(d => d.left),
+    [0, 2, 1],
+  );
+  assert.deepEqual(feastPortions(plates, bites, 99), plates);
+});
