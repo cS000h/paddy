@@ -119,6 +119,7 @@ export function simulate({ days = 30, seed = 1 } = {}) {
       lines,
       purses,
       vexed,
+      paddy: game.ask('paddy'),
     });
     lines = [];
     game.dispatch('sleep', {});
@@ -147,6 +148,10 @@ export function printLog({ days, totals }, quiet = false) {
       rows.push(...d.lines);
       rows.push(`  钱：${d.purses}`);
       if (d.vexed) rows.push(`  心烦：${d.vexed}`);
+      if (d.paddy && d.paddy.stage !== 'fallow')
+        rows.push(
+          `  水田：${d.paddy.label}，水位 ${d.paddy.level}，已割 ${d.paddy.strips.filter(s => s.cutBy).length} 垄`,
+        );
     }
   const n = Object.entries(totals.deeds)
     .map(([k, v]) => `${k} ${v}`)

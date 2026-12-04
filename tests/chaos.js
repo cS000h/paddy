@@ -18,6 +18,7 @@ import { dishSize } from '../src/sim/dish.js';
 import { handheld } from '../src/content/table.js';
 import { FAIR_GAMES } from '../src/content/fair-games.js';
 import { isFairDay } from '../src/content/calendar.js';
+import { PADDY } from '../src/content/paddy.js';
 import { bestLog } from '../src/sim/cook-fire.js';
 import { COATS, HAIR } from '../src/content/wardrobe.js';
 import { PRIZE_TRACES, RELEASE_MAPS } from '../src/content/prizes.js';
@@ -894,8 +895,38 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     return send('visit.meet', { at: { x: p.x, y: p.y + 1, dir: 'up' } });
   }
 
+  function helpWithRice() {
+    const h = hero();
+    if (h.map !== 'yard') return send('travel.to', { to: 'yard', at: here() });
+    const x = 29;
+    const target = { x, y: PADDY.north };
+    const at = { x, y: PADDY.north - 1, dir: 'down' };
+    const q = game.ask('paddy', at, target);
+    if (!tally['paddy.reap']?.ok && !q.reapWhy) return send('paddy.reap', { ...target, at });
+    const byBucket = { x: PADDY.bucket.x + 1, y: PADDY.bucket.y, dir: 'left' };
+    if (!tally['paddy.thresh']?.ok && !game.ask('paddy', byBucket).threshWhy)
+      return send('paddy.thresh', { at: byBucket });
+    const byMortar = { x: PADDY.mortar.x + 1, y: PADDY.mortar.y, dir: 'left' };
+    const option = game.ask('paddy', byMortar).pound.find(o => !o.reason);
+    if (!tally['paddy.pound']?.ok && option)
+      return send('paddy.pound', { at: byMortar, item: option.item });
+    return null;
+  }
+
   function step() {
     if (steps++ === 0 && chance(0.8)) return origin();
+    const clock = game.ask('clock');
+    if (
+      clock.season === 2 &&
+      clock.dayOfSeason >= 8 &&
+      clock.dayOfSeason <= 10 &&
+      !tally['paddy.pound']?.ok &&
+      hero().energy > 26 &&
+      game.ask('pack').room >= 2
+    ) {
+      const rice = helpWithRice();
+      if (rice) return rice;
+    }
     if (game.ask('visits').active?.due && chance(0.5)) return date();
     // 比到一半的那一局多半接着比完（钓客申时就走，拖久了就作罢）
     const phase = game.ask('match')?.phase;
@@ -990,6 +1021,7 @@ export function askEverything(game) {
     'farm.detail': [[plot.x, plot.y]],
     'farm.plots': Object.keys(MAPS).map(m => [m]),
     'farm.why': ['hoe', 'seed', 'can', 'hand', 'refill'].map(t => [t, plot.x, plot.y, at]),
+    paddy: [[at, { x: 29, y: 19 }], []],
     goods: [[at], []],
     hero: [[at], []],
     homestead: [['coop'], ['workbench', at]],

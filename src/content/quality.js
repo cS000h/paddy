@@ -44,6 +44,8 @@ export const FINE_ITEMS = Object.freeze([
   'caltrop',
   'earthEar',
   'egg',
+  'newRice',
+  'stickyRice',
 ]);
 
 /** 极品的物品编号：原来的编号后面接 .fine。 */

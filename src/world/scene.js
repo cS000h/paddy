@@ -25,6 +25,7 @@ import { createAmbient } from './ambient.js';
 import { createPerformer } from './perform.js';
 import { createFieldExtras } from './visitors-events.js';
 import { smartTarget, blockedByActor } from './target.js';
+import { workPaddy } from './paddy.js';
 import { showEmote } from './emotes.js';
 import { showPrize } from './prize-show.js';
 import { ITEMS } from '../content/items.js';
@@ -250,6 +251,7 @@ export class VillageScene extends Phaser.Scene {
     if (t.kind === 'pulse') return this.extras.interactEvent(t.pulse);
     if (t.kind === 'thing') return this.touch(t.thing);
     if (t.kind === 'water') return drawWater(this, t);
+    if (t.kind === 'paddy') return workPaddy(this, 'reap', t);
     if (t.kind === 'decor') return poke(this, t.decor);
     if (!farmable(this.map, t.x, t.y)) return eatHeld(this);
     const action = hintFor(this, t);
@@ -260,7 +262,6 @@ export class VillageScene extends Phaser.Scene {
     if (hold) this.heldPlot = { x: t.x, y: t.y, tool, next: this.time.now + 745 };
     return swing(this, tool, () => this.send(COMMAND_OF[tool], t, { seed }));
   }
-
   send(type, t, extra = {}) {
     const out = this.deps.game.dispatch(type, { x: t.x, y: t.y, at: this.at(), ...extra });
     if (!out.ok) this.refuse(out.reason);

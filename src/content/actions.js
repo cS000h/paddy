@@ -22,6 +22,9 @@ export const ACTIONS = Object.freeze({
   seed: { id: 'seed', kind: 'farm', energy: 1, outdoor: true, label: '播种' },
   can: { id: 'can', kind: 'farm', energy: 2, outdoor: true, label: '浇水' },
   hand: { id: 'hand', kind: 'farm', energy: 1, outdoor: true, label: '采收' },
+  reap: { id: 'reap', kind: 'farm', energy: 6, outdoor: true, label: '割稻' },
+  thresh: { id: 'thresh', kind: 'farm', energy: 5, outdoor: true, label: '掼稻' },
+  pound: { id: 'pound', kind: 'farm', energy: 5, outdoor: true, label: '舂米' },
   refill: { id: 'refill', kind: 'chore', energy: 0, outdoor: true, label: '打水' },
   // 修院子一处（content/yard-fix.js）；请老鲁搭手也一样花力气
   fixYard: { id: 'fixYard', kind: 'craft', energy: 10, outdoor: true, label: '拾掇院子' },
