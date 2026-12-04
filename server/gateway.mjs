@@ -16,6 +16,7 @@ const validItem = item =>
   fields.every(field => Object.hasOwn(item, field)) &&
   typeof item.key === 'string' &&
   /^[\w.-]{1,128}$/.test(item.key) &&
+  typeof item.genre === 'string' &&
   item.genre !== 'maxClauseLen' &&
   Object.hasOwn(VOICE_LIMITS, item.genre) &&
   typeof item.speaker === 'string' &&

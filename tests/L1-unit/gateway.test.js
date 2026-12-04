@@ -38,13 +38,14 @@ test('网关校验批量协议、来源、尺寸和次数', async t => {
     items: [{ key: item.key, text: item.fallback }],
   });
   assert.equal((await post([{ ...item, requestKey: 'old' }])).status, 400);
+  assert.equal((await post([{ ...item, genre: { toString: null } }])).status, 400);
   assert.equal((await post([item, item])).status, 400);
   assert.equal(
     (await post(Array.from({ length: 13 }, (_, i) => ({ ...item, key: 'x' + i })))).status,
     400,
   );
   assert.equal((await post([{ ...item, facts: { long: '字'.repeat(12_000) } }])).status, 413);
-  for (let i = 0; i < 25; i++) assert.equal((await post([item])).status, 200);
+  for (let i = 0; i < 24; i++) assert.equal((await post([item])).status, 200);
   assert.equal((await post([item])).status, 429);
 });
 
