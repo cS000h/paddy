@@ -197,11 +197,10 @@ export const cooking = {
         ids.push(dish.id);
       }
       const first = !k.known[p.base];
-      const rank = RANK;
       if (first) k.known[p.base] = { times: 1, first: w.clock.day, best: p.quality };
       else {
         k.known[p.base].times++;
-        if (rank.indexOf(p.quality) > rank.indexOf(k.known[p.base].best))
+        if (RANK.indexOf(p.quality) > RANK.indexOf(k.known[p.base].best))
           k.known[p.base].best = p.quality;
       }
       body.mood(w, id, QUALITY[p.quality].mood, '做了顿饭');
@@ -391,6 +390,10 @@ export const cooking = {
         return { ok: false, reason: e.message };
       }
     });
-    ctx.provide('kitchen', Object.freeze({ take }));
+    const practiced = w => home(w).fires > 0 || Object.keys(home(w).known).length > 0;
+    const learn = ctx.own((w, base) => {
+      home(w).known[base] ??= { times: 1, first: w.clock.day, best: 'plain' };
+    });
+    ctx.provide('kitchen', Object.freeze({ take, learn, practiced }));
   },
 };

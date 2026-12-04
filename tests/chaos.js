@@ -918,6 +918,8 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
     if (game.ask('almanac').today?.id === 'qiushe') {
+      if (clock.minute === 360 && game.revision() === clock.day && game.ask('growth').origin)
+        return send('origin.harvest');
       const at = { x: BANQUET.firstX, y: BANQUET.row - 1, dir: 'down' };
       const feast = game.ask('banquet', at);
       const dish = game.ask('table').hands[0];

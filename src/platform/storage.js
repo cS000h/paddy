@@ -5,7 +5,10 @@ const BACKUP = 'dao.save.before-restore';
 // 规则里万一有逻辑错，存档本身合法、内容却不对，玩家还能退回去。
 const DAWNS = ['dao.save.dawn', 'dao.save.dawn.before'];
 
-export function createStorage(access = () => localStorage) {
+export function createStorage(access = () => localStorage, mode = 'spring') {
+  const slot = key => (mode === 'qiushe' ? key + '.qiushe' : key);
+  const key = slot(KEY);
+  const dawns = DAWNS.map(slot);
   let problem = '';
   const read = key => {
     try {
@@ -15,10 +18,11 @@ export function createStorage(access = () => localStorage) {
     }
   };
   return {
+    key,
     load() {
       let text;
       try {
-        text = access().getItem(KEY);
+        text = access().getItem(key);
       } catch {
         problem = '浏览器没有开放本地存档，请用“导出进度”留一份备份。';
         return null;
@@ -34,14 +38,14 @@ export function createStorage(access = () => localStorage) {
       }
     },
     status: () => problem,
-    raw: (backup = false) => read(backup ? BACKUP : KEY),
+    raw: (backup = false) => read(backup ? slot(BACKUP) : key),
     save(data, keepPrevious = false) {
       try {
         const store = access();
         const text = JSON.stringify(data);
-        const old = store.getItem(KEY);
-        if (keepPrevious && old) store.setItem(BACKUP, old);
-        store.setItem(KEY, text);
+        const old = store.getItem(key);
+        if (keepPrevious && old) store.setItem(slot(BACKUP), old);
+        store.setItem(key, text);
         problem = '';
         return true;
       } catch {
@@ -54,20 +58,20 @@ export function createStorage(access = () => localStorage) {
       try {
         const store = access();
         const text = JSON.stringify(data);
-        const last = store.getItem(DAWNS[0]);
+        const last = store.getItem(dawns[0]);
         if (last === text) return true;
-        if (last) store.setItem(DAWNS[1], last);
-        store.setItem(DAWNS[0], text);
+        if (last) store.setItem(dawns[1], last);
+        store.setItem(dawns[0], text);
         return true;
       } catch {
         return false;
       }
     },
     /** 清早的备份，新的在前：[文字, …]。没有的不列。 */
-    dawns: () => DAWNS.map(read).filter(Boolean),
+    dawns: () => dawns.map(read).filter(Boolean),
     clear() {
       try {
-        access().removeItem(KEY);
+        access().removeItem(key);
       } catch {
         /* 不可用的存储交给文件备份。 */
       }

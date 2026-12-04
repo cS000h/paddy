@@ -95,3 +95,32 @@ export const OLD_TIES = Object.freeze({
   zhou: { note: '以前帮老周修补过破渔网，换听了他一下午老故事。', hello: '这不是帮老头子补网的小友吗？今儿风平，来渡口坐坐！' },
   yun:  { note: '曾在后山帮云姑捡回滚下石阶的整筐嫩茶芽。', hello: '是你呀……上回多亏你帮我捡回茶芽，一直想谢你呢。' },
 });
+
+export const HARVEST_START = Object.freeze({
+  hunger: 70,
+  thirst: 70,
+  mood: 60,
+  energy: 100,
+  coins: 60,
+  items: {
+    rice: 3,
+    egg: 3,
+    'veg.qingcai': 2,
+    bean: 2,
+    wood: 8,
+    ginger: 2,
+    salt: 4,
+    soy: 2,
+    redBean: 2,
+    pork: 2,
+  },
+  familiar: 4,
+  shi: 5,
+  recipes: ['白粥', '蛋炒饭', '青菜汤'],
+  note: [
+    '先到东边的水田帮石伯割稻。',
+    '桶边掼出谷粒，石臼边舂出新米。',
+    '在灶台拿新米做一道没做过的菜。',
+    '午后把菜端去樟树下的长桌。',
+  ].join('\n'),
+});

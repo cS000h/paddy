@@ -1,0 +1,51 @@
+/* 矮横屏只滚动落脚单的内容，两个开局按钮都留在纸上。 */
+.frame[data-kind='origin'] .sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settle-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settle-footer {
+  align-items: center;
+  border-top: 1px solid var(--line, #c2b8a1);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+.sheet .settle-footer .actions {
+  margin: 0;
+  padding: 0;
+  position: static;
+}
+
+.settle-harvest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.settle-harvest small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+#app.tight .settle-footer {
+  gap: 5px 10px;
+  padding-top: 5px;
+}
+#app.narrow.tight .settle-harvest {
+  gap: 3px 8px;
+}
+
+.morning-note.harvest-note p {
+  white-space: pre-line;
+}
