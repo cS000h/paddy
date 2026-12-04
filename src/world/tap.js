@@ -2,6 +2,7 @@
 import { walkable, farmable, waterSource, actAt } from '../content/maps/index.js';
 import { tileOf, findPath, standBeside, dirTo } from './logic.js';
 import { decorAt, decorOnWater, poke } from './interactions.js';
+import { approachPaddy, doPaddy, paddyTarget } from './paddy.js';
 import { tileOccupied } from './target.js';
 
 export function tapAt(scene, wx, wy) {
@@ -36,6 +37,17 @@ export function tapAt(scene, wx, wy) {
   const walk = (x, y) =>
     walkable(scene.map, x, y) &&
     ((x === from.x && y === from.y) || !tileOccupied(scene, x, y, ignore));
+
+  const harvest =
+    !person && !visitor && !pulse && !thing && paddyTarget(scene, tile.x, tile.y, true);
+  if (harvest) {
+    const stand = approachPaddy(walk, from, harvest);
+    if (!stand) return;
+    return scene.player.walk(stand.path, () => {
+      scene.player.face(stand.dir);
+      doPaddy(scene, stand.target);
+    });
+  }
 
   if (!person && !visitor && !pulse && !thing && !farm && !water && !decor) {
     if (tileOccupied(scene, tile.x, tile.y)) return;

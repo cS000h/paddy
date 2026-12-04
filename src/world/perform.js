@@ -85,6 +85,10 @@ export function createPerformer(scene) {
     },
     drawWater: (at, period) => cue((period * 5) / 12, () => scene.effects.splashAt(at.x, at.y)),
     splash: at => scene.effects.splashAt(at.x, at.y),
+    rice: (at, period, times) => {
+      for (let i = 0; i < times; i++)
+        cue((i + 0.6) * period, () => scene.effects.straw(at.x * TILE + 8, at.y * TILE + 10));
+    },
   };
 
   /** 一步要放多久（毫秒）。 */

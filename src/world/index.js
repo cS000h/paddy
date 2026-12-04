@@ -2,6 +2,8 @@
 import Phaser from 'phaser';
 import { VillageScene } from './scene.js';
 import { guardFrames } from './safety.js';
+import { PADDY } from '../content/paddy.js';
+import { doPaddy } from './paddy.js';
 import { work } from './interactions.js';
 
 /**
@@ -71,6 +73,10 @@ export function createWorld(deps) {
     work(group, id, target = null) {
       const s = scene();
       return s?.player ? work(s, group, id, target) : null;
+    },
+    millRice(item) {
+      const s = scene();
+      if (s?.player) return doPaddy(s, { ...PADDY.mortar, mode: 'pound' }, item);
     },
     scene,
     destroy() {

@@ -39,6 +39,9 @@ export const SCRIPTS = Object.freeze({
   airQuilt: once('weave'),
   compostIn: once('press'),
   compostOut: [{ act: 'chop', times: 2, sound: 'hoe' }],
+  'paddy:reap': once('gather:herb', { around: 'rice', sound: 'harvest' }),
+  'paddy:thresh': once('chop', { times: 2, around: 'rice', sound: 'seed' }),
+  'paddy:pound': once('hammer', { times: 2, around: 'rice', sound: 'hoe' }),
   // 打水、喝水
   drink: once('scoop', { around: 'drawWater', sound: 'refill' }),
   refill: once('fillCan', { around: 'drawWater', sound: 'refill' }),

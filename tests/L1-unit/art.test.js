@@ -323,3 +323,28 @@ test('做活的动作帧和锄地帧跟着外观戴上帽子', () => {
     ),
   );
 });
+
+test('水田六态与三种田底逐格可画，移栽器具和稻把只用调色板', () => {
+  for (const stage of art.PADDY_CROPS)
+    for (let i = 0; i < 3; i++) {
+      const g = art.paddyCrop(stage, i, i % 2);
+      assert.deepEqual([g.w, g.h], [16, 16]);
+      assert.deepEqual(offPalette(g), []);
+      assert.notEqual(
+        g.data.every(x => x === 0),
+        true,
+      );
+    }
+  for (const water of art.PADDY_WATERS) {
+    const g = art.paddyGround(water);
+    assert.ok(g.data.every(Boolean), '不能露出旧的水田底图');
+    assert.deepEqual(offPalette(g), []);
+  }
+  for (const g of [
+    art.seedlingTray().grid,
+    art.threshingTub().grid,
+    art.riceMortar().grid,
+    art.riceSheaf(),
+  ])
+    assert.deepEqual(offPalette(g), []);
+});

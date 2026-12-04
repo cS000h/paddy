@@ -20,7 +20,8 @@ import { bagView, storeView } from './bag.js';
 import { mapView } from './map.js';
 import { decorView } from './decor.js';
 import * as n from './notices.js';
-import { actions, close, title, para } from './html.js';
+import { ITEMS } from '../content/items.js';
+import { actions, button, close, title, para } from './html.js';
 
 const VIEWS = {
   wardrobe: wardrobeView,
@@ -33,6 +34,12 @@ const VIEWS = {
   weather: weatherView,
   seeds: seedsView,
   field: fieldView,
+  paddyMill: m =>
+    title('舂哪样谷') +
+    actions(
+      ...m.options.map(({ item }) => button('paddyPound', ITEMS[item].name, { data: { item } })),
+      close('回去', false),
+    ),
   origin: settleView,
   book: bookView,
   event: eventView,
