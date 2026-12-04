@@ -139,8 +139,8 @@ test('作物和物品：种子、作物、收成互相指得上', () => {
 test('物品总表：每样东西字段齐全，买卖价按基准价折算，开局的东西和能托捎的货都登记过', () => {
   assert.equal(
     Object.keys(ITEMS).length,
-    186,
-    '133 样寻常的（这次增了稻作五样），39 样极品（含新米、糯米），14 样彩头',
+    187,
+    '134 样寻常的（包括赤豆），39 样极品（含新米、糯米），14 样彩头',
   );
   const KINDS = ['food', 'whole', 'spice', 'snack', 'seed', 'material', 'craft', 'tool', 'bait'];
   for (const [id, item] of Object.entries(ITEMS)) {

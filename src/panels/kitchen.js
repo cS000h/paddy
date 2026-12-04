@@ -4,6 +4,7 @@ import { METHODS, CUTS, POTS } from '../content/recipes.js';
 import { ITEMS } from '../content/items.js';
 import { button, actions, close, title, para, itemRow, esc, paged } from './html.js';
 import { stovePicture, servedImg } from './stove-picture.js';
+import { festivalLabel } from './festival-label.js';
 import { handheld, wareOf, potOf, WARE, TABLE_LINES } from '../content/table.js';
 
 /**
@@ -121,7 +122,7 @@ function preview(m, game, goods, servings) {
     ),
   ]);
   const head = known ? p.name : p.ok ? '没做过的搭配' : '等你下锅';
-  return `<section class="kitchen-preview"><h3>${esc(head)}</h3>${pots}${stovePicture({ ...input, base: known ? p.base : undefined }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
+  return `<section class="kitchen-preview"><h3>${esc(head)}</h3>${p.festival ? festivalLabel(p.festival) : ''}${pots}${stovePicture({ ...input, base: known ? p.base : undefined }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
     ${actions(
       button('cookPlain', '稳稳做家常饭', { disabled: !p.ok }),
       button('cookHeat', method === 'mix' ? '拌匀装盘' : '亲自掌火', {

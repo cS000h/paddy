@@ -20,7 +20,7 @@ import { FIRE_PERFECT, FIRE_QUALITY, FIRE_TWISTS } from '../../content/cook-fire
 import { fireAt } from '../cook-fire.js';
 import { fill } from '../../content/text.js';
 import { previewMeal } from '../cuisine.js';
-import { validDish } from '../dish.js';
+import { validDish, festiveMeal } from '../dish.js';
 import { near } from './people.js';
 import {
   handheld,
@@ -186,7 +186,7 @@ export const cooking = {
       for (const item of [...input.items, ...p.spices]) pack.use(w, id, item, 1, '做' + p.base);
       const ids = [];
       // 这一锅的节拍、每一拍怎样只在出锅这一下用，不跟着饭菜存
-      const { plan, beats, perfect, fire, shares, plenty, ...meal } = p;
+      const { plan, beats, perfect, fire, shares, plenty, festival, ...meal } = p;
       // 一锅拨几份，每份照分到的饱腹、体力；增益跟着这一锅，只落在头一份上（pot 记头一份的 id）
       let pot = 0;
       for (const share of shares) {
@@ -208,6 +208,7 @@ export const cooking = {
       fact('meal.cooked', {
         who: id,
         ...meal,
+        ...(festival ? { festival, fits: true } : {}),
         // 「做满 30 份」照粮食算份数，拨小份不多算
         servings: plenty,
         portions: p.servings,
@@ -291,6 +292,7 @@ export const cooking = {
       fact('meal.eaten', {
         who: id,
         dish: d.name,
+        ...festiveMeal(w, id, [d], compute, body),
         buff: buffing(d) ? d.buff : null,
         quality: d.quality,
         snack: false,
@@ -324,6 +326,7 @@ export const cooking = {
       fact('meal.eaten', {
         who: id,
         dish: dishes.map(d => d.name).join('、'),
+        ...festiveMeal(w, id, dishes, compute, body),
         buff: best?.buff || null,
         quality: top.quality,
         snack: false,

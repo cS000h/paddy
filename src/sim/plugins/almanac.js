@@ -70,6 +70,16 @@ export const almanac = {
       const id = feastOn(w.clock.day);
       return id ? { id, def: FEASTS[id] } : null;
     };
+    const fits = (w, dish) => {
+      const def = feast(w)?.def;
+      return !!(def?.dishes?.includes(dish.base) || (def?.newRice && dish.fresh));
+    };
+    compute.tap('meal.preview', (r, { w }) => {
+      if (fits(w, r)) r.festival = feast(w).def.name;
+    });
+    compute.tap('meal.fits', (r, { w, dishes }) => {
+      if (dishes.some(dish => fits(w, dish))) r.value = feast(w).def.name;
+    });
     /** 这一季的天时（第一季平常）。 */
     function decide(w) {
       const t = w.purses.tally;
@@ -234,6 +244,7 @@ export const almanac = {
       Object.freeze({
         year: w => w.almanac.year,
         feast,
+        fits,
         join: ctx.own(w => {
           w.almanac.joined = w.clock.day;
         }),

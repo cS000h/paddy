@@ -95,7 +95,19 @@ function toppings(g, s, frame, served, kind) {
     g.blit(morsel('tea', null, quality), 40, 23);
     return;
   }
-  const rice = items.includes('rice');
+  if (base === '糍团') {
+    for (const [x, y] of [
+      [17, 18],
+      [27, 14],
+      [36, 19],
+    ]) {
+      g.blit(riceBall(0), x, y)
+        .set(x + 6, y + 4, P.c2)
+        .set(x + 7, y + 4, P.c1);
+    }
+    return;
+  }
+  const rice = items.includes('rice') || items.includes('stickyRice');
   if (rice && method !== 'roast') {
     g.ellipse(31, center, 14, 4, P.e2).ellipse(30, center - 1, 13, 4, P.paper1);
     for (const [x, y] of [

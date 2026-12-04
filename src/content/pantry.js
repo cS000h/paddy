@@ -49,6 +49,7 @@ const RAW = {
   'veg.qingcai': food('青菜', 2, 8, 'neutral', ['green'], { season: [0, 2, 3] }),
   potato: food('土豆', 2, 14, 'neutral', ['staple'], { season: [0, 1, 2] }),
   herb: food('香草', 2, 3, 'cool', ['herb', 'fragrant', 'raw'], { season: [0, 1, 2] }),
+  redBean: food('赤豆', 3, 10, 'neutral', ['sweet', 'staple'], { season: [2, 3] }),
   bean: food('豆子', 3, 12, 'neutral', ['staple']),
   shoot: food('竹笋', 4, 10, 'cool', ['wild', 'umami'], { season: [0, 3], short: '笋' }),
   shepherd: food('荠菜', 2, 6, 'cool', ['wild', 'green'], { season: [0], ...NO }),

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
-import { bestFire, must, stocked, carried } from '../helpers.js';
+import { bestFire, must, stocked, carried, near, travel } from '../helpers.js';
 
 const show = errors =>
   errors
@@ -135,6 +135,20 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   const listener = createGame({ saved: tales });
   assert.ok(must(listener, 'tale.hear', { to: 'zhou', at: byZhou }).includes('tale.heard'));
   done['tale.hear'] = (done['tale.hear'] || 0) + 1;
+
+  // 秋冬铺子添了赤豆，固定种子的随机路径不再总碰到买书；保留真实命令与钱、书两端的覆盖。
+  const shelfSave = structuredClone(createGame({ seed: 25 }).save());
+  shelfSave.state.world.households.home.coins += 100;
+  const reader = createGame({ saved: shelfSave });
+  travel(reader, 'cottage');
+  const shelf = near('cottage', 'bookshelf');
+  assert.ok(reader.ask('shelf', shelf).buy.some(book => book.id === 'creek'));
+  const paid = reader.ask('shelf', shelf).buy.find(book => book.id === 'creek').coins;
+  const coins = reader.ask('home').coins;
+  assert.ok(must(reader, 'book.buy', { id: 'creek', at: shelf }).includes('book.bought'));
+  assert.equal(reader.ask('home').coins, coins - paid);
+  assert.ok(reader.ask('shelf', shelf).books.some(book => book.id === 'creek'));
+  done['book.buy'] = (done['book.buy'] || 0) + 1;
 
   const never = createGame()
     .commands()

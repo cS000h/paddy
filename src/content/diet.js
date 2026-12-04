@@ -14,7 +14,7 @@ const words = text => text.trim().split(/\s+/);
 /** 哪样东西归哪一类（极品、彩头照原来那样，各种鱼都算「鱼」）。姜、香草、艾草是佐料，不算数。 */
 // prettier-ignore
 export const GROUP_OF = Object.freeze({
-  ...Object.fromEntries(words('rice potato taro cake zongzi mooncake niangao bun yam').map(k => [k, 'grain'])),
+  ...Object.fromEntries(words('rice stickyRice redBean potato taro cake zongzi mooncake niangao bun yam').map(k => [k, 'grain'])),
   ...Object.fromEntries(
     words(`veg.qingcai shoot shepherd chive cucumber tomato longbean pumpkin mushroom radish cabbage
       malan brake earthEar pickle`).map(k => [k, 'veg']),
