@@ -172,4 +172,39 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
   strip.vline(split, 3, 16, P.g6);
   writeFileSync(path.join(out, 'renxin-emotes.png'), gridToPng(enlarge(strip, 4)));
 }
+// 左侧看田里各期，右侧同时看桌段拼合和碗盘在原尺寸下的读感。
+{
+  const sample = new Grid(139, 134);
+  sample.data.fill(P.paper1);
+  art.PADDY_WATERS.forEach((water, i) => {
+    over(sample, art.paddyGround(water, i), 4 + i * 19, 4);
+  });
+  for (const [i, stage] of art.PADDY_CROPS.entries()) {
+    for (let variant = 0; variant < 3; variant++) {
+      const x = 4 + variant * 16;
+      const y = 25 + i * 17;
+      const water = stage === 'ripe' || stage === 'stubble' ? 'dry' : 'shallow';
+      over(sample, art.paddyGround(water, variant), x, y);
+      over(sample, art.paddyCrop(stage, variant, variant % 2), x, y);
+    }
+  }
+  sample.rect(65, 4, 70, 49, P.m1).rect(65, 58, 70, 70, P.j1);
+  [art.seedlingTray(), art.threshingTub(), art.riceMortar()].forEach(({ grid }, i) => {
+    over(sample, grid, 69 + i * 21, 16);
+  });
+  for (const [row, settings] of [
+    ['teaBowl', null, null, 'teaBowl'],
+    ['fullPlate', 'fullPlate', 'emptyBowl', 'fullPlate'],
+  ].entries()) {
+    const y = 65 + row * 29;
+    ['left', 'middle', 'middle', 'right'].forEach((part, i) => {
+      const x = 68 + i * 16;
+      over(sample, art.feastTablePart(part), x, y);
+      if (!settings[i]) return;
+      const sprite = art.feastTableSetting(settings[i], i);
+      over(sample, sprite, x + ((16 - sprite.w) >> 1), y + ((14 - sprite.h) >> 1));
+    });
+  }
+  writeFileSync(path.join(out, 'paddy-feast.png'), gridToPng(enlarge(sample, 5)));
+}
 console.log('写好了：', out);

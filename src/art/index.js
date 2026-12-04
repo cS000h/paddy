@@ -38,6 +38,16 @@ import { wild } from './items-wild.js';
 import { riceItems } from './items-rice.js';
 
 export { paintGround, TILE } from './ground.js';
+export {
+  PADDY_WATERS,
+  PADDY_CROPS,
+  paddyGround,
+  paddyCrop,
+  seedlingTray,
+  threshingTub,
+  riceMortar,
+} from './paddy.js';
+export { feastTablePart, feastTableSetting } from './feast-table.js';
 export { FRAME_W, FRAME_H, POSES, DIRS, LOOK_NAMES };
 export { Grid };
 
