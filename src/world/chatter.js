@@ -3,6 +3,7 @@
 import { showEmote } from './emotes.js';
 import { dirTo } from './logic.js';
 import { PEOPLE } from '../content/people.js';
+import { captionDuration } from '../shell/words.js';
 import {
   CHAT_RULES as R,
   OPEN,
@@ -17,6 +18,8 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const apart = (a, b) => Math.max(Math.abs(a.tile.x - b.tile.x), Math.abs(a.tile.y - b.tile.y));
 const fillT = (s, t) => s.replace('{t}', t);
+const lineBy = (name, text) => `${name}：“${text}”`;
+const isIdle = v => v.present && !v.commuting && !v.path.length;
 
 /**
  * @param {Phaser.Scene} scene 村庄场景
@@ -26,22 +29,20 @@ export function createChatter(scene, strangers) {
   let wait = rand(R.every) / 2; // 刚到一张图，早一点听见有人说话
   const lastPair = new Map(); // 'a|b' → 说过的时刻（秒）
   let clock = 0;
+  let reply = null;
 
   // 站在原地、没在赶路的乡邻
-  const idle = () =>
-    scene.villagers.filter(
-      v => v.present && !v.commuting && !v.path.length && v !== scene.approaching,
-    );
+  const idle = v => isIdle(v) && v !== scene.approaching;
 
-  function say(actor, name, text, emote) {
+  function say(actor, text, emote) {
     showEmote(scene, actor, emote);
-    scene.deps.shell.toast(`${name}：“${text}”`);
+    scene.deps.shell.toast(text);
   }
 
-  function face(a, b) {
+  function face(a, b, hold) {
     if (a.turnTo) {
       a.turnTo(b);
-      a.work.wait = Math.max(a.work.wait || 0, R.reply + 2.5);
+      a.work.wait = Math.max(a.work.wait || 0, hold);
     } else a.face(dirTo(a.tile, b.tile));
   }
 
@@ -49,7 +50,7 @@ export function createChatter(scene, strangers) {
   function choose() {
     const me = scene.player;
     const fresh = (a, b) => clock - (lastPair.get(a.id + '|' + b.id) ?? -1e9) > R.rest;
-    const people = idle().filter(v => apart(v, me) <= R.hear);
+    const people = scene.villagers.filter(v => idle(v) && apart(v, me) <= R.hear);
     const pairs = [];
     for (const a of people)
       for (const b of people)
@@ -79,23 +80,42 @@ export function createChatter(scene, strangers) {
   function talk([a, b]) {
     lastPair.set(a.id + '|' + b.id, clock);
     lastPair.set(b.id + '|' + a.id, clock);
-    face(a, b);
-    face(b, a);
     const [first, second, bName] = lines(a, b);
-    say(a, PEOPLE[a.id].name, first, 'note');
-    scene.time.delayedCall(R.reply * 1000, () =>
-      scene.guard(() => {
-        if (!b.sprite?.active || !b.sprite.visible) return;
-        say(b, bName, second, b.visitor ? 'dots' : 'note');
-      }),
-    );
+    const opening = lineBy(PEOPLE[a.id].name, first);
+    const answering = lineBy(bName, second);
+    // 没有头顶位置时短句也走底栏，按底栏时长留足读字的时间。
+    const openingSec = Math.max(R.reply, captionDuration(opening) / 1000);
+    const totalSec = openingSec + captionDuration(answering) / 1000;
+    face(a, b, totalSec);
+    face(b, a, totalSec);
+    say(a, opening, 'note');
+    reply = { a, b, text: answering, at: clock + openingSec };
+  }
+
+  function advanceReply() {
+    const { a, b, text, at } = reply;
+    const audible = v => v.sprite?.active && v.sprite.visible && apart(v, scene.player) <= R.hear;
+    if (!audible(a) || !audible(b) || !idle(a) || (!b.visitor && !idle(b))) {
+      reply = null;
+      return;
+    }
+    if (clock < at) return;
+    reply = null;
+    say(b, text, b.visitor ? 'dots' : 'note');
   }
 
   return {
     frame(delta) {
       const dt = delta / 1000;
       clock += dt;
-      if (scene.map.indoor || scene.deps.shell.paused()) return;
+      if (scene.map.indoor || scene.deps.shell.paused()) {
+        reply = null;
+        return;
+      }
+      if (reply) {
+        advanceReply();
+        return;
+      }
       wait -= dt;
       if (wait > 0) return;
       wait = rand(R.every);

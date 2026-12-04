@@ -1,5 +1,5 @@
 // L1 外壳里不依赖浏览器的部分：输入意图、外壳状态、寻路和“点一下该做什么”。
-import { plotWords } from '../../src/shell/words.js';
+import { captionDuration, plotWords } from '../../src/shell/words.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rollSheet, cycleSheet, locked, FIRST_SHEET } from '../../src/shell/settle.js';
@@ -21,6 +21,65 @@ import {
 } from '../../src/world/logic.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { newGame, must } from '../helpers.js';
+import { createChatter } from '../../src/world/chatter.js';
+
+function chatterScene() {
+  const villagers = ['shi', 'gui'].map((id, x) => ({
+    id,
+    tile: { x, y: 0 },
+    present: true,
+    path: [],
+    sprite: { active: true, visible: true },
+    work: {},
+    turnTo() {},
+  }));
+  const heard = [];
+  const scene = {
+    villagers,
+    player: { tile: { x: 0, y: 0 } },
+    map: {},
+    textures: { exists: () => false },
+    deps: { shell: { paused: () => false, toast: text => heard.push(text) } },
+  };
+  return { scene, heard, chatter: createChatter(scene, () => []) };
+}
+
+test('村民接话等前一句读完，同一句只出现一回', () => {
+  const { heard, chatter, scene } = chatterScene();
+  chatter.frame(20_000);
+  assert.equal(heard.length, 1);
+  const ms = captionDuration(heard[0]);
+  chatter.frame(2400);
+  assert.equal(heard.length, 1);
+  chatter.frame(ms - 2400 - 10);
+  assert.equal(heard.length, 1);
+  chatter.frame(20);
+  assert.equal(heard.length, 2);
+  assert.ok(scene.villagers.every(v => v.work.wait * 1000 >= ms + captionDuration(heard[1])));
+  chatter.frame(4000);
+  assert.equal(heard.length, 2);
+});
+
+test('走远、打开小窗或村民走开时，余下的接话取消', () => {
+  const interruptions = [
+    s => {
+      s.player.tile.x = 40;
+    },
+    s => {
+      s.deps.shell.paused = () => true;
+    },
+    s => {
+      s.villagers[0].path.push({ x: 4, y: 0 });
+    },
+  ];
+  for (const interrupt of interruptions) {
+    const { heard, chatter, scene } = chatterScene();
+    chatter.frame(20_000);
+    interrupt(scene);
+    chatter.frame(5000);
+    assert.equal(heard.length, 1);
+  }
+});
 
 test('外壳状态和输入意图：一个听众出错，别的照常收到；没人接错时通知完再抛出', () => {
   const errors = [];
