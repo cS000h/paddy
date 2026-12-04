@@ -39,13 +39,13 @@ export function cookedView(m, game, here) {
   const dish = onStove || kitchen.carried.find(d => d.id === m.servedId);
   const gold = c.perfect || c.quality === 'great';
   const chips = [
-    c.first && chip('头一回做', 'first'),
     c.perfect && chip(FIRE_PERFECT[c.method].name, 'gold'),
     c.twist && chip(FIRE_TWISTS[c.twist].name, 'twist'),
     chip(q.name, gold ? 'gold' : q.mood > 0 ? 'done' : q.mood < 0 ? 'warn' : 'cur'),
   ].filter(Boolean);
   const wood = game.ask('goods', here).find(i => i.id === 'wood')?.n || 0;
   const mood = q.mood > 0 ? ` · 心情 +${q.mood}` : '';
+  const stars = '★'.repeat(c.flavor || 0) + '☆'.repeat(3 - (c.flavor || 0));
   const note = [beatsText(c), c.first ? '已记入菜谱册' : '', q.xp ? '厨艺长了一点' : '']
     .filter(Boolean)
     .join(' · ');
@@ -56,7 +56,8 @@ export function cookedView(m, game, here) {
       <div class="fire-scene" data-fire-scene><canvas class="fire-canvas" data-fire-canvas></canvas></div>
       <div class="fire-side">
         <div class="cooked-card${gold ? ' gold' : ''}">${dish ? servedImg(dish) : ''}
-          <p><b>${esc(c.name)}</b><small>饱腹 +${esc(c.full)}${mood}</small></p></div>
+          <div><p><b>${esc(c.name)}</b>${c.first ? '<span class="cooked-new">新</span>' : ''}<small>饱腹 +${esc(c.full)}${mood}</small></p>
+          <p class="cooked-effects">滋味${stars} · ${esc(c.buffText)}</p></div></div>
         <p class="cooked-line">${esc(c.line)}</p>
         <p class="cooked-note">${esc(note)}</p>
         ${actions(

@@ -98,11 +98,12 @@ function preview(m, game, goods, servings) {
   const wood = goods.find(i => i.id === 'wood')?.n || 0;
   const fire = method === 'mix' ? '凉拌不用柴' : `每锅用一根柴 · 家里和身上共${wood}根`;
   const per = p.ok && p.servings > 1 ? '每份' : '';
-  const summary = p.ok
+  const known = p.ok && p.known;
+  const summary = known
     ? `<p>${p.servings}份 · ${per}饱腹 +${p.full} · 体力 +${p.energy}<br>` +
       `${esc(p.why)}——${esc(p.buffText)}</p>${para(p.notes.join('；'), 'aside')}`
-    : para(p.reason);
-  const ware = p.ok ? wareOf(p) : null;
+    : para(p.ok ? `${p.servings}份` : p.reason);
+  const ware = known ? wareOf(p) : null;
   const clean = ware ? game.ask('table').ware.clean[ware] : 0;
   const bowls = ware
     ? para(`盛${WARE.names[ware]}端上桌 · 碗架上干净的还有${clean}只`, 'aside')
@@ -118,7 +119,8 @@ function preview(m, game, goods, servings) {
       ),
     ),
   ]);
-  return `<section><h3>${p.ok ? esc(p.name) : '等你下锅'}</h3>${pots}${stovePicture({ ...input, base: p.base }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
+  const head = known ? p.name : p.ok ? '没做过，出锅才知道' : '等你下锅';
+  return `<section class="kitchen-preview"><h3>${esc(head)}</h3>${pots}${stovePicture({ ...input, base: known ? p.base : undefined }, 'prep', p.ok)}${summary}${bowls}${para(fire, 'aside')}
     ${actions(
       button('cookPlain', '稳稳做家常饭', { disabled: !p.ok }),
       button('cookHeat', method === 'mix' ? '拌匀装盘' : '亲自掌火', {
@@ -154,9 +156,11 @@ export function kitchenView(m, game, here) {
 }
 
 export function recipesView(m, game, here) {
-  const recipes = game.ask('kitchen', here).recipes;
+  const kitchen = game.ask('kitchen', here);
+  const recipes = [...kitchen.recipes, ...kitchen.discoveries];
   const book = paged(recipes, m.page || 0, 8, 'recipePage');
   const rows = book.items.map(r => {
+    if (r.custom) return itemRow({ name: `✓ ${r.name}`, notes: [`自己配的 · 做过${r.times}回`] });
     const parts = [...r.items, ...r.spices].map(k => ITEMS[k].name).join('、');
     return itemRow({
       image: servedImg(r),

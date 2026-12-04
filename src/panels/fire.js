@@ -106,10 +106,10 @@ export function fireView(m, game) {
   const tag =
     { fry: '三拍出镬气', stew: '守住小火' }[m.method] ||
     `翻面${p.plan.brown.length === 3 ? '两' : CN[p.plan.brown.length - 1]}回`;
-  return `<header class="fire-head"><h2>掌火 · ${esc(METHODS[m.method])}<small>${esc(p.name)} · ${tag}</small></h2>
+  return `<header class="fire-head"><h2>掌火 · ${esc(METHODS[m.method])}<small>${esc(p.known ? p.name : '出锅才知道')} · ${tag}</small></h2>
       <p class="fire-chips" data-fire-chips></p></header>
     <div class="fire-play">
-      <div class="fire-scene" data-fire-scene data-base="${esc(p.base)}"><canvas class="fire-canvas" data-fire-canvas></canvas><b class="fire-sound" data-fire-sound></b></div>
+      <div class="fire-scene" data-fire-scene data-base="${esc(p.known ? p.base : '')}"><canvas class="fire-canvas" data-fire-canvas></canvas><b class="fire-sound" data-fire-sound></b></div>
       <div class="fire-side">
         <p class="fire-say"><b data-fire-cue>&nbsp;</b><small data-fire-hint>&nbsp;</small></p>
         ${barsFor(m, p.plan, s)}
