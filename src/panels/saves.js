@@ -25,12 +25,17 @@ export function savesView(m, game) {
     m.problem ? button('exportOriginal', '导出浏览器原档') : '',
     m.backup ? button('exportBackup', '导出导入前备份') : '',
   );
+  const playlog = actions(
+    button('exportPlaylog', '导出试玩记录'),
+    button('clearPlaylog', '清空试玩记录'),
+  );
   // 这一局里程序出过错：把记录导出来，交给做游戏的人查
   const faults = m.faults
     ? `${para(`这次打开以来，程序出过 ${m.faults} 处错，已经记下。`, 'aside')}${actions(button('exportProblems', '导出出错记录'))}`
     : '';
   return `${title('进度与玩法', `第 ${game.ask('clock').day} 日`)}
-    ${intro}${para(m.message)}${files}${dawnsBlock(m.dawns)}${faults}
+    ${intro}${para(m.message)}${files}
+    <h3>试玩记录</h3>${para(`记录只留在这个浏览器里，不会上传。现在有 ${m.playlogCount} 条。`)}${playlog}${dawnsBlock(m.dawns)}${faults}
     <h3>今天去哪里</h3>${HOW_TO.map(text => para(text)).join('')}
     ${para('手机请横过来玩。下载的 HTML 要交给能运行网页脚本的浏览器打开；聊天软件和文件预览可能只显示静态页面。', 'aside')}
     ${actions(close('回去', false))}`;

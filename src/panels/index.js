@@ -42,6 +42,7 @@ export function createPanels({
   shell,
   platform,
   actions,
+  onPlaylogPanels = () => {},
   here,
   spot = () => null,
   report = error => {
@@ -159,6 +160,11 @@ export function createPanels({
       journalOpen = false;
       renderAll();
     }
+    const panel =
+      state.modal?.kind === 'book' && state.modal.tab === 'persona' ? 'person' : state.modal?.kind;
+    onPlaylogPanels(
+      journalOpen ? (journalTab === 'chronicle' ? ['journal', 'chronicle'] : ['journal']) : [panel],
+    );
     const drawer = journalOpen && (touch() || small(platform.device.profile()));
     root.classList.toggle('drawer-open', drawer);
     el.toolbar.inert = !!state.modal || drawer;
@@ -204,6 +210,7 @@ export function createPanels({
   const LOCAL = {
     journalTab({ tab }) {
       journalTab = tab;
+      renderShell(shell.get());
       renderAll();
       el.journal.querySelector('section').scrollTop = 0;
       el.journal.querySelector(`[data-tab="${tab}"]`)?.focus();

@@ -34,6 +34,7 @@ import { activityActions } from './activities.js';
 import { kitchenActions } from './kitchen.js';
 import { readingActions } from './reading.js';
 import { travelActions } from './travel.js';
+import { playtestLog } from './playlog.js';
 
 const platform = createWebPlatform(document.getElementById('app'));
 const debug = platform.debug();
@@ -77,6 +78,9 @@ function start() {
     game = createGame({ seed: platform.seed(), debug, onError });
   }
 
+  const playlog = playtestLog(game);
+  playlog.connect();
+  playlog.start(game.ask('clock').day);
   const intents = createIntents({ onError: report });
   shell = createShellState({ onError: report });
   const world = createWorld({
@@ -118,7 +122,7 @@ function start() {
   // 面板上的按钮能做的事。按钮写 data-do="名字"，带的 data-* 会传进来。
   const deps = { game, shell, platform, run, here, world };
   const actions = {
-    ...saveActions({ ...deps, loadProblem, stopSaving, problems }),
+    ...saveActions({ ...deps, loadProblem, stopSaving, problems, playlog }),
     ...homeActions(deps),
     ...encounterActions(deps),
     ...marketActions(deps),
@@ -147,6 +151,7 @@ function start() {
     shell,
     platform,
     actions,
+    onPlaylogPanels: playlog.panels,
     here,
     report,
     spot: () => world.headOnScreen(),
@@ -195,7 +200,9 @@ function start() {
     // 刚醒来：另存一份“今天清早”，玩坏了能退回来
     if (saving && facts.some(f => f.type === 'day.started')) platform.storage.saveDawn(game.save());
   });
-  platform.onHide(() => {
+  platform.onHide(event => {
+    if (event?.type === 'pagehide' || document.visibilityState === 'hidden')
+      playlog.hidden(event?.type === 'pagehide');
     intents.release();
     const at = here();
     if (at && !shell.paused()) game.dispatch('person.place', at);
@@ -212,13 +219,18 @@ function start() {
   // 先约好下一帧再干活：这一帧出了错，时间照样往前走。
   let carried = 0;
   let last = performance.now();
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now();
+    if (document.visibilityState === 'visible') playlog.visible();
+  });
   function tick(now) {
     requestAnimationFrame(tick);
     const seconds = Math.min(0.25, (now - last) / 1000);
     last = now;
     try {
-      if (shell.paused() || document.visibilityState !== 'visible') return;
-      if (game.ask('clock').stopped) return;
+      if (document.visibilityState !== 'visible') return;
+      playlog.active(seconds);
+      if (shell.paused() || game.ask('clock').stopped) return;
       carried += seconds / CALENDAR.realSecondsPerGameMinute;
       if (carried >= CALENDAR.tickMinutes) {
         carried -= CALENDAR.tickMinutes;
