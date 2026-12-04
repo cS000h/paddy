@@ -15,7 +15,7 @@ export const paddyStrip = (x, y) =>
   y >= PADDY.north && y <= PADDY.south
     ? PADDY.strips.findIndex(s => x >= s.left && x <= s.right)
     : -1;
-const variant = (x, y) => (x * 7 + y * 13) % 3;
+const variant = (x, y) => (x % 4) + (y % 4) * 4;
 
 export function paddyLook(view, x, y) {
   const i = paddyStrip(x, y);
@@ -107,9 +107,9 @@ const groundKey = (water, v) => 'paddy:ground:' + water + ':' + v;
 const cropKey = (crop, v) => 'paddy:crop:' + crop + ':' + v;
 
 export function paddyTextures(add) {
-  for (let v = 0; v < 3; v++) {
+  for (let v = 0; v < 16; v++) {
     for (const water of PADDY_WATERS) add(groundKey(water, v), paddyGround(water, v));
-    for (const crop of PADDY_CROPS) add(cropKey(crop, v), paddyCrop(crop, v, v % 2));
+    for (const crop of PADDY_CROPS) add(cropKey(crop, v), paddyCrop(crop, v));
   }
   add('paddy:sheaf', riceSheaf());
 }
@@ -129,6 +129,14 @@ export function setupPaddy(scene) {
         .image(x * TILE, y * TILE, cropKey('seedling', 0))
         .setOrigin(0)
         .setDepth((y + 1) * TILE - 2);
+      // 露出地景本身随四季变色的草埂；垄间窄缝仅留水或泥，仍在原格上点收。
+      const left = x === strips[0].left ? 3 : 0;
+      const right = x === strips.at(-1).right ? 3 : 0;
+      const top = y === north ? 3 : 0;
+      const bottom = y === south ? 3 : 0;
+      ground.setCrop(left, top, TILE - left - right, TILE - top - bottom);
+      const furrow = strips.some(s => s.left === x) ? 2 : 0;
+      plant.setCrop(left + furrow, top, TILE - left - right - furrow, TILE - top - bottom);
       cells.push({ x, y, ground, plant });
     }
   }
