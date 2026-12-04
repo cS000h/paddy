@@ -57,7 +57,7 @@ export const FEASTS = Object.freeze({
     rumor: ['昨儿端午龙舟划得真齐整，连下游外乡客都在岸边拍手！', '昨儿岸上有人白拿了三四个粽子却连声谢都不说，怪小气。'],
   },
   qixi: {
-    name: '七夕', season: 1, day: 12, big: false, place: null, slots: [],
+    name: '七夕', season: 2, day: 3, big: false, place: null, slots: [],
     note: '快七夕了，傍晚杂货铺门口要摆桌比穿针乞巧。', tea: '听说今年七夕赢了穿针的，铺子送一包麦芽糖！',
     talk: ['qiao', '“七夕傍晚来铺口比穿针呀，赢了有麦芽糖！”'], prep: '不用特意备物，傍晚歇工早些去村口杂货铺凑个巧。',
     morning: '你想起来，今天是七夕，夜里抬头该看得见银河。',
@@ -98,7 +98,7 @@ export const FEASTS = Object.freeze({
     rumor: ['昨儿立冬那锅羊肉汤真地道，喝完一宿被窝都是暖的！', '昨儿天太冷，大锅肉汤没到晌午就见底，晚去的白跑一趟。'],
   },
   dongzhi: {
-    name: '冬至', season: 3, day: 6, big: true, place: 'tea', slots: [1, 2],
+    name: '冬至', season: 3, day: 8, big: true, place: 'tea', slots: [1, 2],
     note: '冬至大过年，茶摊支蒸笼蒸年糕，夜里最长要守炉。', tea: '蒸年糕缺好手帮忙舂米揉团，干活的先分一块！',
     talk: ['shi', '“冬至蒸年糕缺人手，有力气的来茶摊搭把手。”'], prep: '备两份米在家搓汤圆，留着冬至夜吃。',
     morning: '你一睁眼就想起来，今天冬至，是一年里夜最长的一天。',
