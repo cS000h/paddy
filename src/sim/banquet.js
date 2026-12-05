@@ -1,4 +1,4 @@
-import { BANQUET, BANQUET_MENU, BANQUET_SAY } from '../content/banquet.js';
+import { BANQUET, BANQUET_COMMON, BANQUET_MENU, BANQUET_SAY } from '../content/banquet.js';
 import { PEOPLE, ON_MAP } from '../content/people.js';
 import { ITEMS } from '../content/pantry.js';
 import { RECIPES, QUALITY } from '../content/recipes.js';
@@ -42,7 +42,7 @@ export function banquetDish(w, by, dish, portions, partSizes, almanac, day) {
 }
 
 export function homeDishes(w, who, { purse, persona, almanac }, day) {
-  return ON_MAP.flatMap((id, i) => {
+  const dishes = ON_MAP.flatMap((id, i) => {
     const house = purse.houseOf(id);
     if (id === who || !house || purse.houseOf(who) === house) return [];
     const tier = houseTier(
@@ -52,22 +52,44 @@ export function homeDishes(w, who, { purse, persona, almanac }, day) {
     );
     if (!tier) return [];
     const base = BANQUET_MENU[id][tier === 'good' ? 0 : 1];
-    const [, , ingredients] = RECIPES.find(([name]) => name === base);
-    const n = BANQUET.housePortions;
-    const full = Math.round(
-      ingredients.reduce((sum, key) => sum + ITEMS[key].full, 0) * QUALITY[tier].full,
-    );
-    const fulls = Array.from({ length: n }, (_, k) => Math.floor(full / n) + Number(k < full % n));
-    const dish = {
-      id: -i - 1,
-      name: base,
-      base,
-      quality: tier,
-      flavor: tier === 'good' ? 2 : 1,
-      fresh: id === 'shi',
-    };
-    return [banquetDish(w, id, dish, n, fulls, almanac, day)];
+    return [houseDish(w, id, i, base, tier, almanac, day)];
   });
+  return dishes;
+}
+
+function houseDish(w, id, i, base, tier, almanac, day) {
+  const [, , ingredients] = RECIPES.find(([name]) => name === base);
+  const n = BANQUET.housePortions;
+  const full = Math.round(
+    ingredients.reduce((sum, key) => sum + ITEMS[key].full, 0) * QUALITY[tier].full,
+  );
+  const fulls = Array.from({ length: n }, (_, k) => Math.floor(full / n) + Number(k < full % n));
+  const dish = {
+    id: -i - 1,
+    name: base,
+    base,
+    quality: tier,
+    flavor: tier === 'good' ? 2 : 1,
+    fresh: id === 'shi',
+  };
+  return banquetDish(w, id, dish, n, fulls, almanac, day);
+}
+
+export function banquetMenu(w, who, services, day, festival) {
+  const dishes = homeDishes(w, who, services, day);
+  const common = BANQUET_COMMON[festival];
+  if (!common) return dishes;
+  const host = common.cooks.map(id => dishes.find(d => d.by === id)).find(Boolean) ?? dishes[0];
+  const by = host?.by ?? ON_MAP.find(id => id !== who);
+  const tier = host?.quality ?? 'plain';
+  const pot = houseDish(w, by, ON_MAP.indexOf(by), common[tier], tier, services.almanac, day);
+  return [pot, ...dishes.filter(d => d.id !== pot.id)];
+}
+
+export function isCommonDish(dish, festival) {
+  const common = BANQUET_COMMON[festival];
+  // 只有村中备的菜项是公锅。玩家端来同名的菜仍是独立的一盘。
+  return !!common && dish.id < 0 && (dish.base === common.good || dish.base === common.plain);
 }
 
 export function banquetScore(dish, guest, player, opinion, jitter) {

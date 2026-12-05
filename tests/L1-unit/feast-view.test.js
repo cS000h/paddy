@@ -4,6 +4,7 @@ import { BANQUET } from '../../src/content/banquet.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { findPath } from '../../src/world/logic.js';
 import { safeStanding } from '../../src/world/safe-standing.js';
+import { feastDishArt, feastFoodKind } from '../../src/art/feast-food.js';
 import { feastBites, feastPortions } from '../../src/world/feast-film.js';
 
 test('茶摊宴席八个座位与旧站位都能走到，旧档在桌内时挪到桌边', () => {
@@ -55,4 +56,25 @@ test('秋社画面依照每轮村民再玩家的顺序，按菜的 ID 递减且�
     [0, 2, 1],
   );
   assert.deepEqual(feastPortions(plates, bites, 99), plates);
+});
+
+test('公锅、鱼、糍团、汤和盘菜各有四种真实份量画面，器皿锚点不变', () => {
+  const samples = [
+    [{ base: '社饭', items: ['rice'] }, 'rice'],
+    [{ base: '红烧鱼', items: ['fish'] }, 'fish'],
+    [{ base: '糍团', items: ['stickyRice', 'redBean'] }, 'mochi'],
+    [{ base: '南瓜粥', items: ['rice', 'pumpkin'] }, 'broth'],
+    [{ base: '烤南瓜', items: ['pumpkin'] }, 'pumpkin'],
+  ];
+  for (const [food, kind] of samples) {
+    assert.equal(feastFoodKind(food), kind);
+    const pot = kind === 'rice';
+    const states = [4, 3, 2, 1, 0].map(left => feastDishArt(food, 4, left, pot));
+    assert.equal(new Set(states.map(g => g.data.join(','))).size, 5);
+    assert.deepEqual(
+      states.map(g => [g.w, g.h]),
+      Array.from({ length: 5 }, () => [25, pot ? 20 : 15]),
+    );
+    assert.ok(states.every(g => g.get(12, g.h - 4) === states[0].get(12, g.h - 4)));
+  }
 });

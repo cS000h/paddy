@@ -9,12 +9,12 @@ import {
   feastCups,
   feastTableSize,
   feastPlates,
-  feastPot,
+  feastDinerBowl,
   feastRoundTable,
   feastSteam,
   feastStool,
-  feastTableSetting,
 } from '../src/art/feast-table.js';
+import { feastDishArt } from '../src/art/feast-food.js';
 import { MAPS, GROUND } from '../src/content/maps/index.js';
 import { gridToPng, enlarge } from './png.mjs';
 
@@ -222,18 +222,26 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
     over(sample, stool, x0 + x - 10, y0 + y - 2);
   over(sample, feastStool(true), x0 - 38, y0 + 30);
   over(sample, feastRoundTable(), x0 - 46, y0 - feastTableSize.originY);
-  for (const [x, y] of feastCups)
-    over(sample, feastTableSetting('riceCup'), x0 + x - 6, y0 + y - 5);
-  feastPlates.slice(0, 7).forEach(([x, y], i) => {
-    const dish = feastTableSetting(i === 4 ? 'emptyBowl' : 'fullPlate', i % 3, 3);
+  for (const [x, y] of feastCups) over(sample, feastDinerBowl(), x0 + x - 6, y0 + y - 5);
+  const menu = [
+    { base: '红烧鱼', items: ['fish'] },
+    { base: '糍团', items: ['stickyRice', 'redBean'] },
+    { base: '豆子饭', items: ['rice', 'bean'] },
+    { base: '南瓜粥', items: ['rice', 'pumpkin'] },
+    { base: '炒菌子', items: ['mushroom'] },
+    { base: '栗子焖鸡', items: ['chicken'] },
+    { base: '烤南瓜', items: ['pumpkin'] },
+  ];
+  feastPlates.slice(0, menu.length).forEach(([x, y], i) => {
+    const dish = feastDishArt(menu[i], 4, 4 - (i % 5));
     over(sample, dish, x0 + x - (dish.w >> 1), y0 + y - (dish.h >> 1));
   });
-  over(sample, feastPot(), x0 - 11, y0 - 15);
+  over(sample, feastDishArt(undefined, 4, 4, true), x0 - 12, y0 - 15);
   over(sample, feastSteam(0), x0 - 9, y0 - 32);
   for (let frame = 0; frame < 2; frame++) {
     const x = 118 + frame * 38;
     sample.rect(x, 18, 35, 38, P.t1);
-    over(sample, feastPot(), x + 6, 34);
+    over(sample, feastDishArt(undefined, 4, 2 - frame, true), x + 5, 32);
     over(sample, feastSteam(frame), x + 8, 17);
   }
   writeFileSync(path.join(out, 'feast-table.png'), gridToPng(enlarge(sample, 5)));

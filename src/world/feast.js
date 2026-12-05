@@ -65,10 +65,10 @@ export function createFeast(scene) {
     actor.sync();
   }
 
-  function seatPose(index, important) {
-    const cycle = (breath + index * 770) % 4700;
-    if (important) return film.elapsed % film.step < film.step * 0.45 ? 'reach' : 'bite';
-    return cycle < 360 ? 'reach' : cycle < 880 ? 'bite' : 'rest';
+  function seatPose(important) {
+    if (!important) return 'rest';
+    const phase = film.elapsed - 500 - (film.count - 1) * film.step;
+    return phase < film.step * 0.55 ? 'reach' : 'bite';
   }
 
   function updateActors(view) {
@@ -98,13 +98,12 @@ export function createFeast(scene) {
         actor.setVisible(true);
       }
       actor.dir = spot.dir;
-      costume(actor, spot, seatPose(index, film?.active === actor.id));
+      costume(actor, spot, seatPose(film?.active === actor.id));
       laid.set(actor.id, spot);
     }
 
     heroChair = view.sat && same(playerChair, scene.player.tile) ? playerChair : null;
-    if (heroChair)
-      costume(scene.player, heroChair, film ? seatPose(7, film.active === hero) : 'rest');
+    if (heroChair) costume(scene.player, heroChair, seatPose(film?.active === hero));
     else if (wasOpen) stand(scene.player);
   }
   function sync() {
@@ -127,6 +126,7 @@ export function createFeast(scene) {
     const last = film;
     if (!last) return false;
     film = null;
+    scenery.clearBite();
     scene.busy = false;
     scene.hintKey = '';
     draw();
@@ -138,16 +138,21 @@ export function createFeast(scene) {
   function frame(delta) {
     if (!session?.open) return;
     breath += delta;
-    scenery.frame(breath);
+    scenery.frame(breath, delta);
     if (film) {
       film.elapsed += delta;
       const count = Math.max(0, Math.floor((film.elapsed - 500) / film.step) + 1);
       if (count > film.bites.length) finish();
       else if (count > film.count) {
         film.count = count;
-        const { who, reaction } = film.bites[count - 1];
+        const { who, id, reaction } = film.bites[count - 1];
         film.active = who;
         draw();
+        const diner =
+          who === hero
+            ? guestChairs.length
+            : session.seats.filter(s => s.id !== hero).findIndex(s => s.id === who);
+        scenery.showBite(id, diner, film.step);
         if (reaction) {
           const actor = scene.villagers.find(v => v.id === who);
           showEmote(

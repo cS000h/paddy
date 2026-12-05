@@ -4,7 +4,7 @@ import { BANQUET, BANQUET_LINES } from '../../content/banquet.js';
 import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { potOf } from '../../content/table.js';
 import { feastOn } from './almanac.js';
-import { SEATS, seatAt, banquetDish, homeDishes, eatBanquet } from '../banquet.js';
+import { SEATS, seatAt, banquetDish, banquetMenu, eatBanquet, isCommonDish } from '../banquet.js';
 import { emptyBanquet, validBanquet } from '../banquet-save.js';
 
 const forDay = day => FEASTS[feastOn(day)]?.banquet === true;
@@ -58,7 +58,7 @@ export const feast = {
       return {
         ...emptyBanquet(),
         day,
-        dishes: homeDishes(w, who, { purse, persona, almanac }, day),
+        dishes: banquetMenu(w, who, { purse, persona, almanac }, day, feastOn(day)),
         seats: guestSeats(who),
       };
     };
@@ -262,7 +262,11 @@ export const feast = {
         sat: b.sat,
         result: b.result,
         dishes: open
-          ? b.dishes.map(({ fulls: _fulls, ...d }) => ({ ...d, empty: d.left === 0 }))
+          ? b.dishes.map(({ fulls: _fulls, ...d }) => ({
+              ...d,
+              empty: d.left === 0,
+              common: isCommonDish(d, feastOn(b.day)),
+            }))
           : [],
         canPut: !serveWhy,
         canSit: !sitWhy,

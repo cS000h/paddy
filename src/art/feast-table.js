@@ -110,12 +110,21 @@ export const feastPlates = [
 ];
 
 export const feastCups = [
-  [-34, -10],
-  [0, -22],
-  [34, -10],
-  [-19, 13],
-  [19, 13],
+  [-20, -27],
+  [20, -27],
+  [-46, 7],
+  [43, -15],
+  [46, 17],
+  [24, 30],
+  [-25, 30],
 ];
+
+export const feastDinerBowl = () =>
+  new Grid(13, 11)
+    .ellipse(6, 7, 5, 3, P.n2)
+    .ellipse(6, 5, 5, 2, P.w3)
+    .ellipse(6, 4, 4, 2, P.paper0)
+    .hline(4, 8, 4, P.w4);
 
 export const feastTableSize = { rx: 44, ry: 25, originY: 29, height: 72 };
 
