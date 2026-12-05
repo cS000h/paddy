@@ -168,6 +168,13 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
       await p.locator('[data-do="paddyGate"][data-to="in"]').waitFor();
     };
     try {
+      const currents = () =>
+        p.evaluate(() => {
+          const s = window.__dao.world.scene();
+          return ['paddy-current', 'paddy-gate-current'].map(name =>
+            s.children.getByName(name).commandBuffer.slice(),
+          );
+        });
       for (const to of ['in', 'out', 'shut']) {
         await openGate();
         const button = p.locator('[data-do="paddyGate"][data-to="' + to + '"]');
@@ -183,6 +190,12 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
           to === 'shut' ? null : to,
         );
         await frames(p, 16);
+        const [flow, throat] = await currents();
+        assert.ok(flow.length);
+        assert.equal(throat.length > 0, to !== 'shut');
+        await frames(p, 10);
+        const [later] = await currents();
+        assert.notDeepEqual(later, flow, '沟河水纹不是停在原地');
         await p.evaluate(() => document.fonts.ready.then(() => true));
         await p.screenshot({
           path: path.join(dir, 'gate-' + device + '-' + to + '.png'),

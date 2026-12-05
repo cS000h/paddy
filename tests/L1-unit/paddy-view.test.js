@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { paddyLook, approachPaddy, paddyTarget } from '../../src/world/paddy.js';
+import { creekThread, ditchThread, gateThread } from '../../src/world/paddy-current.js';
 import { safeStanding } from '../../src/world/safe-standing.js';
 import { inspect } from 'node:util';
 
@@ -72,4 +73,17 @@ test('旧档站在新桶臼上时，回到最邻近的可站格；合法站位�
     assert.equal(next.dir, old.dir);
     assert.equal(safeStanding(MAPS.yard, next), next);
   }
+});
+
+test('南沟流线汇入溪流；闸内引水和放水方向相反', () => {
+  const [x, y] = ditchThread(1, 0);
+  const [cx] = creekThread((y + 0.5) / 33, 0);
+  assert.ok(Math.abs(x - cx) < 0.3);
+  for (let i = 0; i <= 100; i++) {
+    const [x, y] = ditchThread(i / 100, 0);
+    assert.equal(MAPS.yard.ground[Math.floor(y)][Math.floor(x)], 'w');
+  }
+  assert.equal(walkable(MAPS.yard, 35, 26), true);
+  assert.deepEqual(gateThread(0, 'in', 0), gateThread(1, 'out', 0));
+  assert.ok(gateThread(0, 'in', 0)[1] > gateThread(1, 'in', 0)[1]);
 });
