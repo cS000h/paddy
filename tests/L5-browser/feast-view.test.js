@@ -39,7 +39,7 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
   const b = await launch();
   if (!b) return t.skip('本机没有可用的 Chrome');
   t.after(() => b.close());
-  const out = '.cache/107-browser';
+  const out = '.cache/129-browser';
   const built = spawnSync(
     process.execPath,
     ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
@@ -48,9 +48,27 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const server = await serve(path.join(root, out));
   t.after(() => server.close());
-  const dir = path.join(root, '.cache', '107-shots');
+  const dir = path.join(root, '.cache', '129-shots');
   await mkdir(dir, { recursive: true });
   const g = afternoon();
+  const emptyHanded = afternoon(false, true).save();
+  const fullTable = afternoon();
+  const at = { x: 11, y: 8 };
+  const serveHeld = () =>
+    must(fullTable, 'feast.put', { id: fullTable.ask('table').hands[0].id, at });
+  serveHeld();
+  for (const items of [
+    ['newRice', 'egg'],
+    ['newRice', 'ginger'],
+  ]) {
+    must(fullTable, 'travel.to', { to: 'yard' });
+    const recipe = { items, method: 'fry', servings: 1, at: STOVE };
+    must(fullTable, 'cook', { ...recipe, log: bestFire(fullTable, recipe) });
+    const dish = fullTable.ask('kitchen', STOVE).dishes.at(-1);
+    must(fullTable, 'dish.carry', { id: dish.id, at: STOVE });
+    must(fullTable, 'travel.to', { to: 'tea' });
+    serveHeld();
+  }
   const ordinary = newGame(42);
   settle(ordinary);
   must(ordinary, 'travel.to', { to: 'tea' });
@@ -115,8 +133,20 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       ),
       2,
     );
+    assert.equal(
+      await p.evaluate(
+        () =>
+          window.__dao.world
+            .scene()
+            .children.list.filter(
+              s =>
+                s.texture?.key === 'feast:teaCup' || s.texture?.key === 'feast:festivalTeaCounter',
+            ).length,
+      ),
+      0,
+    );
     await capture('1-tea');
-    loaded = g.save();
+    loaded = emptyHanded;
     await ready();
     await p.waitForFunction(() => window.__dao.game.ask('banquet').open);
     assert.equal(
@@ -126,6 +156,40 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       }),
       6,
     );
+    assert.equal(
+      await p.evaluate(() => {
+        const table = window.__dao.game.ask('banquet');
+        return table.dishes.filter(d => d.common && d.left === d.portions).length;
+      }),
+      1,
+    );
+    const fullPot = await p.evaluate(
+      () =>
+        window.__dao.world.scene().children.list.find(s => s.texture?.key?.startsWith('feast:pot:'))
+          ?.texture.key,
+    );
+    assert.ok(fullPot, '空手赴席也有真实公锅');
+    assert.equal(await p.evaluate(() => window.__dao.game.ask('table').hands.length), 0);
+    await capture('1-open-without-player-dish');
+    loaded = fullTable.save();
+    await ready();
+    await tap();
+    await until(p, () => window.__dao.game.ask('banquet').sat);
+    const count = await p.evaluate(() => {
+      const scene = window.__dao.world.scene();
+      const sprites = prefix => scene.children.list.filter(s => s.texture?.key?.startsWith(prefix));
+      return [
+        sprites('feast:pot:').length,
+        sprites('feast:dish:').length,
+        sprites('feast:dinerBowl').length,
+        sprites('feast:teaCup').length,
+        sprites('feast:festivalTeaCounter').length,
+      ];
+    });
+    assert.deepEqual(count, [1, 8, 7, 7, 1], '满桌菜、各席饭碗与茶盏都在，壶留在茶摊');
+    await capture('full-table');
+    loaded = g.save();
+    await ready();
     await tap();
     await until(p, () => window.__dao.game.ask('banquet').dishes.some(d => d.by === 'hero'), 450);
     assert.equal(await p.evaluate(() => window.__dao.game.ask('banquet').sat), false);
@@ -135,9 +199,20 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     await p.waitForFunction(() =>
       window.__dao.world
         .scene()
-        .children.list.some(s => s.texture?.key?.startsWith('feast:emptyBowl')),
+        .children.list.some(s => s.texture?.key?.startsWith('feast:morsel:')),
     );
     await capture('3-eating');
+    const smaller = await p.waitForFunction(
+      full =>
+        window.__dao.world
+          .scene()
+          .children.list.some(
+            s => s.texture?.key?.startsWith('feast:pot:') && s.texture.key !== full,
+          ),
+      fullPot,
+    );
+    assert.ok(smaller, '同一口公锅按回放真实减量');
+    await capture('3b-pot-depleted');
     if (touch) await tap();
     const result = p.getByRole('dialog', { name: '秋社散席' });
     await result.waitFor({ timeout: 15000 });

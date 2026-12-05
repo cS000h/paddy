@@ -98,54 +98,64 @@ export function feastTableSetting(state, variant = 0, portions = 4, selection = 
 }
 
 export const feastPlates = [
-  [-27, -8],
-  [-14, -16],
-  [14, -16],
-  [27, -8],
-  [21, 7],
-  [-21, 7],
-  [0, 16],
-  [-32, 4],
-  [32, 4],
+  [-27, -12],
+  [-5, -23],
+  [21, -17],
+  [40, -5],
+  [27, 9],
+  [-33, 8],
+  [-4, 20],
+  [-13, 7],
+  [8, 7],
 ];
 
+// 碗坐在桌沿内侧；这里和夹菜落点共用同一组坐标。
 export const feastCups = [
-  [-34, -10],
-  [0, -22],
-  [34, -10],
-  [-19, 13],
-  [19, 13],
+  [-22, -24],
+  [11, -28],
+  [-47, -1],
+  [38, -18],
+  [43, 6],
+  [21, 20],
+  [-24, 20],
 ];
 
-export const feastTableSize = { rx: 44, ry: 25, originY: 29, height: 72 };
+export const feastDinerBowl = () =>
+  new Grid(13, 11)
+    .ellipse(7, 8, 5, 2, SHADOW)
+    .hline(4, 8, 8, P.t2)
+    .ellipse(6, 6, 4, 2, P.w4)
+    .ellipse(6, 5, 5, 2, P.w2)
+    .ellipse(6, 4, 5, 2, P.paper0)
+    .ellipse(6, 4, 4, 1, P.w3)
+    .hline(4, 7, 3, P.w1);
+
+export const feastTableSize = { rx: 56, ry: 34, originY: 38, height: 86 };
 
 export function feastRoundTable() {
-  const g = new Grid(92, 72);
-  g.ellipse(46, 56, 42, 12, SHADOW);
+  const g = new Grid(116, 86);
+  g.ellipse(58, 68, 52, 14, SHADOW);
   for (const [x, y, length] of [
-    [14, 44, 14],
-    [32, 51, 16],
-    [60, 51, 16],
-    [75, 44, 14],
+    [18, 55, 13],
+    [40, 65, 15],
+    [77, 65, 15],
+    [95, 54, 15],
   ]) {
     g.ellipse(x + 1, y + length, 6, 2, SHADOW)
       .rect(x - 3, y, 8, length, P.e6)
       .rect(x - 2, y, 3, length - 1, P.t2)
       .rect(x - 1, y + 2, 1, length - 4, P.t0);
   }
-  g.ellipse(46, 37, 44, 24, P.e6)
-    .ellipse(46, 34, 44, 24, P.t2)
-    .ellipse(46, 29, 44, 25, P.t3)
-    .ellipse(46, 28, 43, 24, P.t0)
-    .ellipse(46, 27, 40, 21, P.t1);
-  for (let y = 10; y < 48; y += 6) {
-    const span = Math.floor(38 * Math.sqrt(1 - ((y - 27) / 22) ** 2));
-    g.hline(46 - span, 46 + span, y, P.t2);
-    g.hline(49 - span, 45 + span, y + 1, P.t0);
+  g.ellipse(58, 46, 56, 33, P.e6)
+    .ellipse(58, 43, 56, 33, P.t2)
+    .ellipse(58, 38, 56, 34, P.t3)
+    .ellipse(58, 37, 55, 33, P.t0)
+    .ellipse(58, 36, 53, 31, P.t1);
+  for (let y = 10; y < 66; y += 7) {
+    const span = Math.floor(51 * Math.sqrt(1 - ((y - 36) / 31) ** 2));
+    g.hline(58 - span, 58 + span, y, P.t2).hline(61 - span, 57 + span, y + 1, P.t0);
   }
-  // 米色细边把深色桌裙和桌面拆开，前脚不混进地面的投影。
-  g.hline(30, 62, 49, P.t0).hline(33, 59, 52, P.h2);
-  return g;
+  return g.hline(39, 77, 66, P.t0).hline(40, 76, 69, P.h2);
 }
 
 export function feastStool(player = false) {

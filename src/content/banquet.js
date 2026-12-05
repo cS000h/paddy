@@ -22,7 +22,12 @@ export const BANQUET = Object.freeze({
   festiveMood: 2,
 });
 
-// 六户各一道，名字沿用现有菜谱。石伯家用今年的新米。
+// 公锅沿用张罗人那一户的上菜位，不挤占玩家的份额或改存档。
+export const BANQUET_COMMON = {
+  qiushe: { cooks: ['shi'], good: '社饭', plain: '糯米饭' },
+};
+
+// 各户各一道，名字沿用现有菜谱。石伯家用今年的新米。
 export const BANQUET_MENU = {
   shi: ['腊肉焖饭', '豆子饭'],
   gui: ['栗子焖鸡', '南瓜粥'],

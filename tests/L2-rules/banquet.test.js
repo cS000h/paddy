@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame } from '../../src/port/game.js';
-import { BANQUET_MENU } from '../../src/content/banquet.js';
+import { BANQUET_COMMON, BANQUET_MENU } from '../../src/content/banquet.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { banquetScore, houseTier, tasting, SEATS } from '../../src/sim/banquet.js';
 import { bestFire, must, near, newGame, refused, stocked, STOVE } from '../helpers.js';
@@ -50,8 +50,13 @@ test('秋社茶摊午时开桌，两段皆可上桌；坐席对应空地，家�
   assert.equal(new Set(table.seats.map(s => s.x + ',' + s.y)).size, 6);
   assert.equal(newGame().ask('banquet', at).today, false);
   assert.ok(table.dishes.length > 0);
+  const publicDishes = table.dishes.filter(d => d.common);
+  assert.equal(publicDishes.length, 1);
+  assert.ok(Object.values(BANQUET_COMMON.qiushe).includes(publicDishes[0].base));
+  assert.notEqual(publicDishes[0].by, 'hero');
+  assert.ok(table.dishes.some(d => !d.common));
   for (const dish of table.dishes) {
-    assert.ok(BANQUET_MENU[dish.by].includes(dish.base));
+    if (!dish.common) assert.ok(BANQUET_MENU[dish.by].includes(dish.base));
     assert.equal(dish.left, 4);
     assert.equal(dish.empty, false);
   }
@@ -108,6 +113,17 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
   const dish = g.ask('banquet', at).dishes.find(d => d.by === 'hero');
   assert.equal(dish.left, 3);
   assert.ok(dish.fits && dish.fresh);
+  assert.equal(dish.common, false);
+  assert.equal(g.ask('banquet', at).dishes.filter(d => d.common).length, 1);
+  const beforeLoad = g.save();
+  const legacy = structuredClone(beforeLoad);
+  const commonId = g.ask('banquet', at).dishes.find(d => d.common).id;
+  const oldPot = legacy.state.world.banquet.dishes.find(d => d.id === commonId);
+  oldPot.name = oldPot.base = BANQUET_MENU[oldPot.by][0];
+  const existingV55 = createGame({ saved: legacy, debug: true });
+  assert.equal(existingV55.save().version, 55);
+  assert.equal(existingV55.ask('banquet', at).dishes.filter(d => d.common).length, 0);
+  assert.deepEqual(existingV55.save().state.world.banquet, legacy.state.world.banquet);
   const loaded = reopen(g);
   assert.deepEqual(loaded.ask('banquet', at), g.ask('banquet', at));
   const out = loaded.dispatch('feast.sit', { at });

@@ -1,17 +1,20 @@
 import {
   feastCups,
+  feastDinerBowl,
   feastHarvestBundle,
   feastLanterns,
   feastSeated,
   feastSideStand,
   feastTableSize,
   feastPlates,
-  feastPot,
   feastRoundTable,
   feastSteam,
   feastStool,
   feastTableSetting,
 } from '../art/feast-table.js';
+import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
+import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
+import { objectSprite } from '../art/index.js';
 import { BANQUET } from '../content/banquet.js';
 import { RECIPES } from '../content/recipes.js';
 import { walkable } from '../content/maps/index.js';
@@ -81,14 +84,18 @@ export function feastPropAtPixel(scene, px, py) {
 const chair = (dx, dy, dir) => ({ px: cx + dx, py: cy + dy, dir });
 // 凳子围成一圈，下边只放两只斜角凳；靠正南留出上菜的走道。
 export const guestChairs = [
-  chair(-16, -22, 'down'),
-  chair(16, -22, 'down'),
-  chair(-55, 4, 'right'),
-  chair(43, -18, 'left'),
-  chair(52, 17, 'left'),
-  chair(29, 36, 'up'),
+  chair(-21, -31, 'down'),
+  chair(12, -32, 'down'),
+  chair(-60, 2, 'right'),
+  chair(46, -24, 'left'),
+  chair(59, 17, 'left'),
+  chair(29, 42, 'up'),
 ];
-export const playerChair = { ...chair(-28, 32, 'up'), x: 10, y: 12 };
+const playerSeat = chair(-29, 40, 'up');
+export const playerChair = {
+  ...playerSeat,
+  ...tileOf(playerSeat.px, playerSeat.py - 2),
+};
 // 画面可挪桌，宴席规则仍用原来的席号；到新座后才翻译到旧坐标。
 export const ruleChair = { x: BANQUET.firstX, y: BANQUET.row + 1, dir: 'up' };
 
@@ -96,7 +103,7 @@ export const feastSurface = (x, y) => ellipse(x, y, feastTableSize.rx, feastTabl
 export const hitPlayerChair = (x, y) =>
   Math.abs(x - playerChair.px) <= 7 && Math.abs(y - playerChair.py) <= 6;
 
-const floorFoot = (x, y) => ellipse(x, y - 5, 40, 22);
+const floorFoot = (x, y) => ellipse(x, y - 5, 50, 27);
 const oldTableCell = (x, y) =>
   stoneTables.some(([tx, ty]) => (x === tx || x === tx + 1) && y === ty);
 const timber = x => x >= BANQUET.firstX && x <= BANQUET.lastX;
@@ -165,11 +172,14 @@ export function createFeastView(scene) {
   const stones = scene.scenery.filter(
     s => stoneOrStool(s) || (s.kind === 'lantern' && s.x === 7 && (s.y === 8 || s.y === 13)),
   );
+  const counter = scene.scenery.find(s => s.kind === 'teaCounter')?.sprite;
   for (const s of old) s.sprite.setVisible(false);
 
   const base = [];
   const settings = [];
   let steam = null;
+  let bite = null;
+  const courses = new Map();
   let layout = null;
   let painted = '';
   const texture = (key, make) => {
@@ -190,7 +200,9 @@ export function createFeastView(scene) {
     layout = open;
     clear(base);
     steam = null;
+    clearBite();
     for (const s of stones) s.sprite.setVisible(!open);
+    counter?.setVisible(!open);
     if (!open) {
       add(base, 140, 145, 156, 'dailyStand', () => feastSideStand(false));
       add(base, 147, 195, 201, 'basket', feastHarvestBundle);
@@ -201,6 +213,17 @@ export function createFeastView(scene) {
         );
       return;
     }
+    if (counter)
+      add(
+        base,
+        counter.x,
+        counter.y,
+        counter.depth,
+        'festivalTeaCounter',
+        () => objectSprite('teaCounter', 0, 'feast').grid,
+        counter.originX,
+        counter.originY,
+      );
     add(base, 133, 151, 151, 'sideLanterns', feastLanterns, 0.5, 1);
     add(base, 273, 138, 138, 'sideLanterns', feastLanterns, 0.5, 1);
     for (const prop of feastProps) add(base, prop.px, prop.py, prop.depth, prop.key, prop.make);
@@ -226,38 +249,88 @@ export function createFeastView(scene) {
       feastTableSize.originY / feastTableSize.height,
     );
     for (const [dx, dy] of feastCups)
-      add(base, cx + dx, cy + dy, top, 'riceCup', () => feastTableSetting('riceCup'));
-    add(base, cx, cy - 5, top + 0.1, 'pot', feastPot);
+      add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl);
+    for (const [dx, dy] of feastTeaCups)
+      add(base, cx + dx, cy + dy, top + 0.5, 'teaCup', feastTeaCup);
     steam = add(base, cx, cy - 22, top + 1, 'steam:0', () => feastSteam(0));
+    steam.setVisible(false);
   }
 
   function render(open, dishes) {
     if (layout !== open) setLayout(open);
-    const key = JSON.stringify([open, dishes.map(d => [d.id, d.left])]);
+    const key = JSON.stringify([
+      open,
+      dishes.map(d => [d.id, d.base, d.quality, d.portions, d.left, d.common]),
+    ]);
     if (painted === key) return;
     painted = key;
     clear(settings);
+    courses.clear();
     if (!open) return;
-    const shown = Math.max(6, dishes.length);
-    for (let i = 0; i < shown && i < feastPlates.length; i++) {
-      const d = dishes[i];
+    const pot = dishes.find(d => d.common);
+    if (pot) course(pot, 0, -5, top + 0.1, true);
+    steam?.setVisible(!!pot?.left);
+    const plates = dishes.filter(d => !d.common);
+    plates.slice(0, feastPlates.length).forEach((d, i) => {
       const [dx, dy] = feastPlates[i];
-      const state = !d ? 'placeBowl' : d.left ? 'fullPlate' : 'emptyBowl';
-      const variant = i % 3;
-      const recipe = d && RECIPES.find(([name]) => name === d.base);
-      const selection = recipe && {
-        base: recipe[0],
-        method: recipe[1],
-        items: recipe[2],
-        spices: recipe[3],
-        quality: d.quality,
-      };
-      const key = [state, variant, d?.left, selection?.base, selection?.quality].join(':');
-      const plate = add(settings, cx + dx, cy + dy, top + 0.2 + i / 100, key, () =>
-        feastTableSetting(state, variant, d?.left ?? 0, selection),
-      );
-      if (i >= 7) plate.setScale(0.7);
-    }
+      const scale = i >= 7 ? 0.7 : 1;
+      course(d, dx, dy, top + 0.2 + i / 100, false, scale).setScale(scale);
+    });
+  }
+
+  function course(dish, dx, dy, depth, pot = false, scale = 1) {
+    const items = RECIPES.find(([name]) => name === dish.base)?.[2];
+    const food = { base: dish.base, quality: dish.quality, items };
+    const kind = pot ? 'rice' : feastFoodKind(food);
+    const key = [pot ? 'pot' : 'dish', dish.base, dish.quality, dish.portions, dish.left].join(':');
+    const [ox, oy] = feastBiteOffset(
+      kind,
+      dish.portions,
+      Math.min(dish.left, dish.portions - 1),
+      pot,
+    );
+    courses.set(dish.id, {
+      dx: dx + ox * scale,
+      dy: dy + oy * scale,
+      kind,
+      burnt: dish.quality === 'burnt',
+    });
+    return add(settings, cx + dx, cy + dy, depth, key, () =>
+      feastDishArt(food, dish.portions, dish.left, pot),
+    );
+  }
+
+  function clearBite() {
+    bite?.image.destroy();
+    bite = null;
+  }
+
+  function showBite(id, diner, step) {
+    clearBite();
+    const from = courses.get(id);
+    const to = feastCups[diner];
+    if (!from || !to) return;
+    const { kind, burnt } = from;
+    const image = scene.add
+      .image(
+        cx + from.dx,
+        cy + from.dy,
+        texture('feast:morsel:' + kind + ':' + burnt, () => feastMorsel(kind, burnt)),
+      )
+      .setDepth(top + 2);
+    bite = { image, from, to, elapsed: 0, step };
+  }
+
+  function moveBite(delta) {
+    if (!bite) return;
+    bite.elapsed += delta;
+    const { elapsed, step, from, to, image } = bite;
+    if (elapsed >= step * 0.9) return clearBite();
+    const t = Math.min(1, elapsed / Math.min(step * 0.55, 240));
+    image.setPosition(
+      Math.round(cx + from.dx + (to[0] - from.dx) * t),
+      Math.round(cy + from.dy + (to[1] - from.dy) * t - 8 * t * (1 - t) - 2 * t),
+    );
   }
 
   return {
@@ -267,12 +340,17 @@ export function createFeastView(scene) {
         feastSeated(look, dir, pose),
       );
     },
-    frame(breath) {
+    showBite,
+    clearBite,
+    frame(breath, delta) {
+      moveBite(delta);
       if (!steam) return;
       const phase = Math.floor(breath / 390) % 2;
       steam.setTexture(texture('feast:steam:' + phase, () => feastSteam(phase)));
     },
     destroy() {
+      counter?.setVisible(true);
+      clearBite();
       clear(base);
       clear(settings);
     },

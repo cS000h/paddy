@@ -5,7 +5,19 @@ import { roomSprite, turnRug, ROOM_LEGEND } from './room-kit.js';
 import { ROOM_SKETCHES as R } from './room-sketches.js';
 import { FURNITURE_SKETCHES } from './furniture-sketches.js';
 import { RUG_AX } from './furniture.js';
+import { setFeastTeaPot } from './feast-tea.js';
 const wrap = (g, ax = g.w / 2) => ({ grid: g, ax, ay: g.h });
+function teaCounter(feast = false) {
+  const g = new Grid(52, 45);
+  g.rect(3, 7, 3, 36, P.t3).rect(46, 7, 3, 36, P.t3);
+  g.rect(1, 3, 50, 9, P.i2)
+    .rect(2, 3, 48, 4, P.i0)
+    .rect(5, 27, 42, 14, P.t2)
+    .rect(3, 24, 46, 4, P.t0);
+  for (const x of feast ? [21, 34] : [10, 21, 34])
+    g.ellipse(x, 22, 4, 2, P.l1).rect(x - 2, 21, 4, 2, P.w4);
+  return wrap(feast ? setFeastTeaPot(g) : g);
+}
 export const indoors = {
   // 以下几件照 A-39a 原样稿（art/room-sketches.js）：斜上方看下来、深木描边、右下接地影。
   // 床靠西墙：床头两根柱头，拼布被平铺，床尾薄沿托住布被。
@@ -26,16 +38,7 @@ export const indoors = {
     g.line(5, 9, 16, 9, P.ink1).line(13, 6, 16, 9, P.ink1).line(13, 12, 16, 9, P.ink1);
     return wrap(g);
   },
-  teaCounter() {
-    const g = new Grid(52, 45);
-    g.rect(3, 7, 3, 36, P.t3).rect(46, 7, 3, 36, P.t3);
-    g.rect(1, 3, 50, 9, P.i2)
-      .rect(2, 3, 48, 4, P.i0)
-      .rect(5, 27, 42, 14, P.t2)
-      .rect(3, 24, 46, 4, P.t0);
-    for (const x of [10, 21, 34]) g.ellipse(x, 22, 4, 2, P.l1).rect(x - 2, 21, 4, 2, P.w4);
-    return wrap(g);
-  },
+  teaCounter: () => teaCounter(),
   marketCounter() {
     const g = new Grid(52, 36);
     g.ellipse(26, 33, 25, 2, SHADOW).rect(3, 16, 46, 16, P.t2).rect(1, 14, 50, 4, P.t0);
@@ -56,6 +59,7 @@ export const indoors = {
 
 // 同一种物件在屋里换一副样子（地图数据里写 look）：饭桌是木方桌，出门的路口是门洞。
 export const indoorLooks = {
+  teaCounter: { feast: () => teaCounter(true) },
   table: {
     // 旧榆木方桌（A-39a）：受光的桌面占大半，下面只露桌沿和短腿；对着左边那一格
     wood: () => roomSprite(R.table, { ax: 8 }),
