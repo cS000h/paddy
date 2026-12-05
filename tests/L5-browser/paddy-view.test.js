@@ -193,9 +193,16 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
         const [flow, throat] = await currents();
         assert.ok(flow.length);
         assert.equal(throat.length > 0, to !== 'shut');
-        await frames(p, 10);
-        const [later] = await currents();
-        assert.notDeepEqual(later, flow, '沟河水纹不是停在原地');
+        // 手动走帧会从真实时钟重新起算，两次采样可能落在同一水纹帧。
+        await p.waitForFunction(
+          previous => {
+            const scene = window.__dao.world.scene();
+            const current = scene.children.getByName('paddy-current').commandBuffer;
+            return JSON.stringify(current) !== previous;
+          },
+          JSON.stringify(flow),
+          { timeout: 3000 },
+        );
         await p.evaluate(() => document.fonts.ready.then(() => true));
         await p.screenshot({
           path: path.join(dir, 'gate-' + device + '-' + to + '.png'),
