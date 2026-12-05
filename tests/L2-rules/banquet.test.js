@@ -117,11 +117,14 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
   assert.equal(g.ask('banquet', at).dishes.filter(d => d.common).length, 1);
   const beforeLoad = g.save();
   const legacy = structuredClone(beforeLoad);
+  legacy.version = 55;
+  legacy.state.world.meta.version = 55;
+  delete legacy.state.world.narrate;
   const commonId = g.ask('banquet', at).dishes.find(d => d.common).id;
   const oldPot = legacy.state.world.banquet.dishes.find(d => d.id === commonId);
   oldPot.name = oldPot.base = BANQUET_MENU[oldPot.by][0];
   const existingV55 = createGame({ saved: legacy, debug: true });
-  assert.equal(existingV55.save().version, 55);
+  assert.equal(existingV55.save().version, beforeLoad.version);
   assert.equal(existingV55.ask('banquet', at).dishes.filter(d => d.common).length, 0);
   assert.deepEqual(existingV55.save().state.world.banquet, legacy.state.world.banquet);
   const loaded = reopen(g);
