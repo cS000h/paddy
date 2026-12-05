@@ -15,6 +15,8 @@ import { HeldItem } from './held.js';
 import { createTableDishes } from './table-dishes.js';
 import { syncStalls } from './stalls.js';
 import { createFairCrowd } from './fair-crowd.js';
+import { feastVisitorSpot } from './feast-view.js';
+import { createFeastVisitors } from './feast-visitors.js';
 import { syncDecor, syncRack, syncBuilt, syncHook } from './decor.js';
 
 // 冒字的院里的事；aroma.served、yard.guest 的那句话在对话气泡里，只冒旁白
@@ -53,6 +55,7 @@ const DEBT_MARK = {
 /** 挂在 VillageScene 上的过客与小事实体管理，不占 scene.js 行数。 */
 export function createFieldExtras(scene) {
   const walkers = new Map();
+  const visitFeast = createFeastVisitors(scene);
   const ground = createGroundFinds(scene);
   const stir = createStir(scene);
   const traces = createPrizeTraces(scene);
@@ -119,10 +122,19 @@ export function createFieldExtras(scene) {
         walkers.delete(id);
       }
     }
+    const occupied = (v, x, y) =>
+      list.some(o => o.id !== v.id && o.x === x && o.y === y) ||
+      [...walkers.values()].some(o => o.id !== v.id && o.tile.x === x && o.tile.y === y) ||
+      (scene.player.tile.x === x && scene.player.tile.y === y);
     for (const v of list) {
       let w = walkers.get(v.id);
+      const open = !!scene.feast?.open();
+      const spot =
+        open && w?.feastAnchor
+          ? w.feastAnchor
+          : feastVisitorSpot(scene, v, (x, y) => occupied(v, x, y));
       if (!w) {
-        w = new Walker(scene, v.look, v.x, v.y, v.dir);
+        w = new Walker(scene, v.look, spot.x, spot.y, spot.dir);
         w.id = v.id;
         w.visitor = v;
         w.badge = scene.add
@@ -134,6 +146,17 @@ export function createFieldExtras(scene) {
       } else {
         w.visitor = v;
       }
+      const movedForFeast = spot !== v;
+      const reposition = open ? !w.feastAnchor && movedForFeast : !!w.feastAnchor;
+      if (reposition) w.stop();
+      if (reposition && (w.tile.x !== spot.x || w.tile.y !== spot.y)) {
+        w.px = spot.x * TILE + 8;
+        w.py = spot.y * TILE + 13;
+        w.face(spot.dir);
+        w.sync();
+      }
+      w.feastShifted = movedForFeast;
+      w.feastAnchor = open ? spot : null;
       w.badge.setVisible(!v.done);
       w.badge.setPosition(Math.round(w.px), Math.round(w.py) - 31);
     }
@@ -216,6 +239,9 @@ export function createFieldExtras(scene) {
   /** 走到过客跟前：转过身来，打开底部对话条。 */
   function interactVisitor(actor) {
     const { shell, platform } = scene.deps;
+    if (!actor.sprite.active) return;
+    actor.stop();
+    actor.feastWait = 2.8;
     actor.face(dirTo(actor.tile, scene.player.tile));
     scene.player.face(dirTo(scene.player.tile, actor.tile));
     platform.audio.play('talk');
@@ -329,6 +355,7 @@ export function createFieldExtras(scene) {
   function frame(delta) {
     stir.frame(delta);
     ground.frame(delta);
+    visitFeast(walkers.values(), delta);
     chatter.frame(delta);
     crowd.frame(delta);
     signs.frame();

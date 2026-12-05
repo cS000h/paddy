@@ -1,0 +1,215 @@
+.frame.center[data-kind='feastResult'] {
+  width: min(460px, 100%);
+}
+
+.frame[data-kind='feastResult'] > .sheet {
+  --feast-edge: #cfc4a9;
+  --feast-muted: #656355;
+  --feast-green: #3d6251;
+  padding: 17px 20px 12px;
+  border: 1px solid var(--feast-edge);
+  border-top: 2px solid #ad583e;
+  border-radius: 5px;
+  background: #f8f2e6;
+  box-shadow: 0 5px 18px #26251829;
+}
+
+.feast-card-head,
+.feast-card-dish,
+.feast-card-name,
+.feast-card-foot {
+  display: flex;
+  align-items: center;
+}
+
+.feast-card-head,
+.feast-card-foot {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.feast-card-head {
+  margin-bottom: 12px;
+}
+
+.feast-card-head h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.feast-card-head > span {
+  color: var(--feast-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.feast-card-dish {
+  min-height: 55px;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #e9ece0;
+  line-height: 1.45;
+}
+
+.feast-card-dish .served-dish {
+  flex: none;
+  width: 64px;
+  height: 50px;
+}
+
+.feast-card-name {
+  flex-wrap: wrap;
+  gap: 3px 7px;
+}
+
+.feast-card-name b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.feast-card-other {
+  margin: 2px 0 0;
+  color: var(--feast-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.feast-chip {
+  padding: 0 5px 1px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--feast-green);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.feast-chip.festive {
+  color: #935137;
+}
+
+.feast-card-replies {
+  margin-top: 12px;
+  padding: 8px 3px 9px;
+  border-top: 1px solid var(--feast-edge);
+}
+
+.feast-card-replies p,
+.feast-card-foot p {
+  margin: 0;
+  color: var(--feast-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.feast-card-replies ul {
+  display: grid;
+  gap: 1px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feast-card-replies li {
+  display: grid;
+  grid-template-columns: 32px max-content 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.feast-card-foot {
+  margin: 0 -20px -12px;
+  padding: 7px 20px 9px;
+  border-top: 1px solid var(--feast-edge);
+  background: #efeee2;
+}
+
+.feast-card-foot .feast-card-close {
+  flex: none;
+  min-width: 68px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 1px solid #6c8a78;
+  border-radius: 4px;
+  background: #e4ebdf;
+  color: #284d48;
+}
+
+.feast-card-foot .feast-card-close:hover,
+.feast-card-foot .feast-card-close:focus-visible {
+  background: #d7e4d7;
+}
+
+.narrow .frame[data-kind='feastResult'] > .sheet,
+.compact .frame[data-kind='feastResult'] > .sheet,
+.tight .frame[data-kind='feastResult'] > .sheet {
+  padding: 11px 15px 8px;
+}
+
+.narrow .feast-card-head,
+.compact .feast-card-head,
+.tight .feast-card-head {
+  margin-bottom: 7px;
+}
+
+.narrow .feast-card-head h2,
+.compact .feast-card-head h2,
+.tight .feast-card-head h2 {
+  font-size: 22px;
+}
+
+.narrow .feast-card-replies,
+.compact .feast-card-replies,
+.tight .feast-card-replies {
+  margin-top: 8px;
+  padding: 5px 2px 6px;
+}
+
+.narrow .feast-card-foot,
+.compact .feast-card-foot,
+.tight .feast-card-foot {
+  margin: 0 -15px -8px;
+  padding: 4px 15px 6px;
+}
+
+.tight .feast-card-dish .served-dish {
+  width: 51px;
+  height: 40px;
+}
+
+.tight .feast-card-dish {
+  min-height: 44px;
+}
+
+.tight .frame[data-kind='feastResult'] > .sheet {
+  padding-block: 7px 5px;
+}
+
+.tight .feast-card-head {
+  margin-bottom: 5px;
+}
+
+.tight .feast-card-replies {
+  margin-top: 6px;
+  padding-block: 4px;
+}
+
+.tight .feast-card-replies img {
+  width: auto;
+  height: 24px;
+}
+
+.tight .feast-card-replies li {
+  font-size: 13px;
+}
+
+.tight .feast-card-foot {
+  margin-bottom: -5px;
+  padding-block: 3px 4px;
+}
+
+.tight .feast-card-foot .feast-card-close {
+  min-height: 34px;
+}

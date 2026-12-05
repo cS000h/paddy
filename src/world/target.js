@@ -4,6 +4,7 @@
 import { farmable, waterSource, actAt } from '../content/maps/index.js';
 import { paddyTarget } from './paddy.js';
 import { facing } from './logic.js';
+import { feastPropAt, hiddenTeaTable } from './feast-view.js';
 import { decorAt, decorOnWater } from './interactions.js';
 
 const SIDE_ORDER = {
@@ -54,7 +55,10 @@ function inspectTile(scene, x, y) {
   if (visitor) return { kind: 'visitor', visitor, x, y, rank: 6 };
   const pulse = scene.extras?.eventAt(x, y);
   if (pulse) return asPulse(pulse);
-  const thing = actAt(scene.map, x, y);
+  const thing =
+    feastPropAt(scene, x, y) ||
+    scene.feast?.target(x, y) ||
+    (!hiddenTeaTable(scene, x, y) && actAt(scene.map, x, y));
   if (thing) return { kind: 'thing', thing, x, y, rank: 4 };
   const harvest = paddyTarget(scene, x, y);
   if (harvest) return harvest;

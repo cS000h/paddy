@@ -1,30 +1,40 @@
 // 点了世界里的一个位置（鼠标、手指轻点）：避开旁人走过去；那儿有人、过客、小事、物件、地或水，就做该做的事。
-import { walkable, farmable, waterSource, actAt } from '../content/maps/index.js';
+import { farmable, waterSource, actAt } from '../content/maps/index.js';
 import { tileOf, findPath, standBeside, dirTo } from './logic.js';
 import { decorAt, decorOnWater, poke } from './interactions.js';
 import { approachPaddy, doPaddy, paddyTarget } from './paddy.js';
 import { tileOccupied } from './target.js';
+import { feastPropAtPixel, feastWalkable, hiddenTeaTable } from './feast-view.js';
 
 export function tapAt(scene, wx, wy) {
   const { shell, platform } = scene.deps;
+  if (scene.feast?.skip()) return;
   if (scene.performer?.active && !shell.paused()) scene.performer.stop();
   if (scene.busy || shell.paused()) return;
   platform.audio.unlock();
   scene.approaching = null;
   const from = scene.player.tile;
+  if (scene.feast?.tap(wx, wy)) return;
   const person = scene.villagers.find(
     v => v.present && Math.abs(v.px - wx) < 10 && wy < v.py + 4 && wy > v.py - 28,
   );
   const visitor = !person && scene.extras?.visitorNearPixel(wx, wy);
   const pulse = !person && !visitor && scene.extras?.eventNearPixel(wx, wy);
-  const tile = person
-    ? person.tile
-    : visitor
-      ? visitor.tile
-      : pulse
-        ? { x: pulse.x, y: pulse.y }
-        : tileOf(wx, wy);
-  const thing = !person && !visitor && !pulse && actAt(scene.map, tile.x, tile.y);
+  const prop = !person && !visitor && !pulse && feastPropAtPixel(scene, wx, wy);
+  const tile =
+    prop ||
+    (person
+      ? person.tile
+      : visitor
+        ? visitor.tile
+        : pulse
+          ? { x: pulse.x, y: pulse.y }
+          : tileOf(wx, wy));
+  const thing =
+    !person &&
+    !visitor &&
+    !pulse &&
+    (prop || (!hiddenTeaTable(scene, tile.x, tile.y) && actAt(scene.map, tile.x, tile.y)));
   const farm = !person && !visitor && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
   const lotus = !person && !visitor && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
   const water =
@@ -35,7 +45,7 @@ export function tapAt(scene, wx, wy) {
 
   const ignore = person || visitor || null;
   const walk = (x, y) =>
-    walkable(scene.map, x, y) &&
+    feastWalkable(scene, x, y) &&
     ((x === from.x && y === from.y) || !tileOccupied(scene, x, y, ignore));
 
   const harvest =
@@ -76,6 +86,10 @@ export function tapAt(scene, wx, wy) {
     }
     if (visitor) return scene.extras.interactVisitor(visitor);
     if (pulse) return scene.extras.interactEvent(pulse);
+    if (prop) {
+      if (scene.feast?.open()) return scene.touch(prop);
+      return;
+    }
     if (decor) return poke(scene, decor);
     scene.hintKey = '';
     scene.act();
@@ -87,6 +101,6 @@ export function tapAt(scene, wx, wy) {
 
   const stand = standBeside(walk, from, tile);
   if (!stand) return;
-  scene.approaching = person || null;
+  scene.approaching = person || visitor || null;
   scene.player.walk(stand.path, () => finish(stand.dir));
 }
