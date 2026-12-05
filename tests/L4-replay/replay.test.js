@@ -5,6 +5,7 @@
 //     如果是有意改的，把新指纹写回 GOLDEN；如果不是，就是改坏了。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PADDY } from '../../src/content/paddy.js';
 import { createGame } from '../../src/port/game.js';
 
 function rng(seed) {
@@ -104,4 +105,19 @@ test('基线：固定种子的最终世界指纹不变', () => {
     GOLDEN.fingerprint,
     `规则行为变了。若是有意修改，把 GOLDEN.fingerprint 改成 '${actual}'`,
   );
+});
+
+test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
+  const game = createGame({ seed: 42, debug: true });
+  const at = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
+  while (game.ask('clock').day < PADDY.waterLastDay) {
+    const day = game.ask('clock').day;
+    if (day >= 14 && day % 3 === 0) {
+      const result = game.dispatch('paddy.gate', { to: ['in', 'out', 'shut'][(day / 3) % 3], at });
+      assert.ok(result.ok, result.reason);
+    }
+    assert.ok(game.dispatch('sleep').ok);
+  }
+  const actual = fingerprint(JSON.stringify(game.save()));
+  assert.equal(actual, '606f12ad', '水田管水回放指纹应保持固定：' + actual);
 });

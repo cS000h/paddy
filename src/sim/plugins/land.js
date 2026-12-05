@@ -137,6 +137,7 @@ export const land = {
       const plot = plotAt(w, p.map, x, y);
       if (action === 'refill') {
         if (!waterSource(map, x, y)) return '这儿没有水';
+        if (!compute.run('water.source', { w, map, x, y }, true)) return '田里没水了';
         return store.water(w) >= CAN_CAPACITY ? '水壶已经满了' : null;
       }
       if (action === 'hoe') {

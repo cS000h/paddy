@@ -1,3 +1,4 @@
+import { attachPaddyCurrent } from './paddy-current.js';
 import { DEPTH } from './depth.js';
 // 世界里的风和小生灵：草木随风轻摆、灯笼晃，蝴蝶和蜻蜓飞，鸟群掠过，鱼跃出水，树叶飘落，
 // 夜里有萤火，下雨时水面一圈圈涟漪。都只是画面，规则不知道；出不出来看地方、季节、天气和钟点。
@@ -28,6 +29,7 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
  * @param {object} map 这张地图（content/maps）
  */
 export function createAmbient(scene, map) {
+  const current = attachPaddyCurrent(scene, map);
   const tiles = { water: [], green: [] };
   map.ground.forEach((row, y) =>
     [...row].forEach((ch, x) => {
@@ -273,6 +275,7 @@ export function createAmbient(scene, map) {
     },
     update(time, dtMs) {
       if (map.indoor) return;
+      current(time);
       const dt = dtMs / 1000;
       const outside = !now.wet && !now.snow;
       const warm = now.season === 0 || now.season === 1;

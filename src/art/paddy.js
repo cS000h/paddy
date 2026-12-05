@@ -179,6 +179,35 @@ export function riceMortar() {
   return { grid, ax: 9, ay: 17 };
 }
 
+export function paddyGate(mode = 'shut') {
+  const grid = new Grid(20, 22);
+  grid
+    .rect(6, 4, 8, 18, P.j3)
+    .rect(7, 5, 6, 17, mode === 'shut' ? P.j2 : P.x2)
+    .line(4, 7, 4, 20, P.s5)
+    .line(15, 7, 15, 20, P.s5)
+    .rect(3, 9, 3, 10, P.s2)
+    .rect(14, 9, 3, 10, P.s2)
+    .hline(3, 5, 9, P.s1)
+    .hline(14, 16, 9, P.s1);
+  if (mode === 'shut') {
+    grid
+      .rect(5, 9, 10, 6, P.t2)
+      .hline(5, 14, 9, P.h1)
+      .hline(6, 13, 12, P.t3)
+      .rect(9, 6, 2, 4, P.t1);
+  } else {
+    grid
+      .rect(5, 4, 10, 4, P.t2)
+      .hline(5, 14, 4, P.h1)
+      .vline(8, 9, 20, P.x1)
+      .vline(11, 10, 21, P.w2);
+    const dy = mode === 'in' ? -1 : 1;
+    grid.line(7, 15 - dy, 9, 15 + dy, P.w1).line(9, 15 + dy, 12, 15 - dy, P.w1);
+  }
+  return { grid, ax: 10, ay: 18 };
+}
+
 export function riceSheaf() {
   return new Grid(10, 9)
     .ellipse(5, 7, 4, 1, SHADOW)

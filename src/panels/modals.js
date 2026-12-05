@@ -22,6 +22,7 @@ import { bagView, storeView } from './bag.js';
 import { mapView } from './map.js';
 import { decorView } from './decor.js';
 import * as n from './notices.js';
+import { PADDY } from '../content/paddy.js';
 import { ITEMS } from '../content/items.js';
 import { actions, button, close, title, para } from './html.js';
 
@@ -36,6 +37,29 @@ const VIEWS = {
   weather: weatherView,
   seeds: seedsView,
   field: fieldView,
+  paddyGate: (_m, game, here) => {
+    const q = game.ask('paddy', here);
+    const range = q.tomorrowBand?.join('–') ?? '不限';
+    const condition = q.flooded ? '积水' : q.dryDays >= PADDY.dryWarning ? '缺水发黄' : '';
+    return (
+      title('南埂水口') +
+      para([q.label, '水位 ' + q.level + ' / 30', condition].filter(Boolean).join(' · ')) +
+      para(
+        '明早适宜水位：' +
+          range +
+          ' · ' +
+          (q.gate
+            ? '今夜：' + PADDY.gateLabels[q.gate]
+            : '石伯打算：' + PADDY.gateLabels[q.shiGate]),
+      ) +
+      actions(
+        ...Object.entries(PADDY.gateLabels).map(([to, label]) =>
+          button('paddyGate', label, { data: { to } }),
+        ),
+        close('回去', false),
+      )
+    );
+  },
   paddyMill: m =>
     title('舂哪样谷') +
     actions(

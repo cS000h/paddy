@@ -1,8 +1,8 @@
 // 点了世界里的一个位置（鼠标、手指轻点）：避开旁人走过去；那儿有人、过客、小事、物件、地或水，就做该做的事。
-import { farmable, waterSource, actAt } from '../content/maps/index.js';
+import { farmable, actAt } from '../content/maps/index.js';
 import { tileOf, findPath, standBeside, dirTo } from './logic.js';
 import { decorAt, decorOnWater, poke } from './interactions.js';
-import { approachPaddy, doPaddy, paddyTarget } from './paddy.js';
+import { approachPaddy, doPaddy, paddyTarget, sceneWaterSource } from './paddy.js';
 import { tileOccupied } from './target.js';
 import { feastPropAtPixel, feastWalkable, hiddenTeaTable } from './feast-view.js';
 
@@ -38,7 +38,7 @@ export function tapAt(scene, wx, wy) {
   const farm = !person && !visitor && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
   const lotus = !person && !visitor && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
   const water =
-    !person && !visitor && !pulse && !thing && !lotus && waterSource(scene.map, tile.x, tile.y);
+    !person && !visitor && !pulse && !thing && !lotus && sceneWaterSource(scene, tile.x, tile.y);
   const decor =
     lotus ||
     (!person && !visitor && !pulse && !thing && !farm && !water && decorAt(scene, tile.x, tile.y));

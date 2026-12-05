@@ -99,9 +99,13 @@ const WEAR_KEYS = ['coat', 'hair'];
  * @param {object} [options]
  * @param {number} [options.hostile] 每一步里乱填输入的比例（0–1）
  * @param {object} [options.saved]   从这份存档接着玩
+ * @param {boolean} [options.tryPaddyGate] 从夏季固定开局跑一回水口。
  * @param {boolean} [options.debug] 写入检查开不开（开着慢很多，长局可以关掉）
  */
-export function createChaos(seed, { hostile = 0, saved = null, debug = true } = {}) {
+export function createChaos(
+  seed,
+  { hostile = 0, saved = null, debug = true, tryPaddyGate = false } = {},
+) {
   const errors = [];
   const game = createGame({
     seed,
@@ -917,6 +921,11 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   function step() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
+    if (tryPaddyGate && clock.season === 1 && !tally['paddy.gate']?.ok && hero().map === 'yard') {
+      const at = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
+      const q = game.ask('paddy', at);
+      if (!q.gateWhy && hero().energy > 5) return send('paddy.gate', { to: q.shiGate, at });
+    }
     if (game.ask('almanac').today?.id === 'qiushe') {
       if (clock.minute === 360 && game.revision() === clock.day && game.ask('growth').origin)
         return send('origin.harvest');

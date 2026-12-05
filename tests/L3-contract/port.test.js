@@ -33,6 +33,7 @@ const COMMANDS = [
   'farm.water',
   'paddy.reap',
   'paddy.thresh',
+  'paddy.gate',
   'paddy.pound',
   'feast.put',
   'feast.sit',

@@ -1,9 +1,19 @@
 // 石伯的一整块水田。垄只记割没割；长势、水位和年景都共用一份。
 import { is } from '../../kernel/schema.js';
 import { dateOf, CALENDAR, termOf } from '../../content/calendar.js';
-import { PADDY, RICE_VARIETIES } from '../../content/paddy.js';
+import { PADDY, PADDY_WATER_LINES, RICE_VARIETIES } from '../../content/paddy.js';
 import { ITEMS, SOIL } from '../../content/items.js';
 import { fineId } from '../../content/quality.js';
+import { groundAt, waterSource } from '../../content/maps/index.js';
+import { WEATHER_TYPES } from '../../content/weather.js';
+import {
+  paddyBand,
+  inPaddyBand,
+  paddyLevel,
+  riceQuality,
+  savedGate,
+  shiGate,
+} from '../paddy-water.js';
 import { near } from './people.js';
 
 const { days, stages, strips, map, bucket, mortar, progress } = PADDY;
@@ -56,11 +66,24 @@ export const paddy = {
     'witness',
     'quality',
     'opinion',
+    'core',
+    'compute',
   ],
   writes: ['paddy'],
   install(ctx) {
-    const { schema, commands, reactions, queries, people, pack, witness, quality, opinion } =
-      ctx.services;
+    const {
+      schema,
+      commands,
+      reactions,
+      queries,
+      people,
+      pack,
+      witness,
+      quality,
+      opinion,
+      core,
+      compute,
+    } = ctx.services;
     schema.slice('paddy', {
       initial: (_env, w) => fresh(dateOf(w.clock.day).year),
       validate: (p, w) =>
@@ -107,6 +130,7 @@ export const paddy = {
       const p = people.me(w);
       if (p.map !== map) return '得去石伯的水田旁';
       const id = people.who(w);
+      if (act === 'paddyGate') return near(at, PADDY.gate) ? null : '走到南埂的水口旁';
       if (act === 'reap') {
         const i = stripAt(input);
         if (i === -1 || !near(at, input)) return '站到这一垄旁的田埂上';
@@ -139,6 +163,26 @@ export const paddy = {
         run(w, people.who(w), input, fact);
       };
     }
+
+    commands.register('paddy.gate', args => {
+      const { to } = args.input;
+      if (typeof to !== 'string' || !Object.hasOwn(PADDY.gateSaved, to))
+        return { ok: false, reason: '选一种水口拨法' };
+      return perform('paddyGate', (w, id, _input, fact) => {
+        w.paddy.gate = PADDY.gateSaved[to];
+        fact('paddy.gated', { who: id, to, line: PADDY.gateLabels[to] + '，清早看水位。' });
+      })(args);
+    });
+
+    compute.tap(
+      'water.source',
+      (ok, { w, map, x, y }) =>
+        ok && (groundAt(map, x, y).id !== 'paddy' || waterSource(map, x, y, w.paddy.level)),
+    );
+    compute.tap('quality.chance', (r, { w, milling }) => {
+      if (milling) compute.part(r, 'paddy', '水田年景', riceQuality(w.paddy.off));
+      return r;
+    });
 
     commands.register(
       'paddy.reap',
@@ -185,7 +229,7 @@ export const paddy = {
       perform('pound', (w, id, input, fact) => {
         const variety = grainOf(input.item);
         pack.take(w, id, variety.grain, PADDY.grainN, '舂米');
-        const got = quality.roll(w, id, 'farm', {}, variety.rice);
+        const got = quality.roll(w, id, 'farm', { milling: true }, variety.rice);
         pack.put(w, id, got.item, PADDY.riceN, '石伯分的米');
         pack.put(w, id, 'bran', 1, '舂米');
         const firstPound = !w.paddy.pounded;
@@ -208,11 +252,40 @@ export const paddy = {
         if (w.paddy.year !== date.year)
           w.paddy = {
             ...fresh(date.year),
+            level: w.paddy.level,
+            gate: w.paddy.gate,
             cooked: w.paddy.cooked,
             ...(w.paddy.pounded ? { pounded: true } : {}),
           };
         const p = w.paddy;
         const day = yearDay(date);
+        const band = paddyBand(seasonStage(date, p.cut), day);
+        const picked = savedGate(p.gate);
+        const shi = shiGate(p.level, band);
+        const rain = WEATHER_TYPES[w.weather.today].water;
+        const normal = paddyLevel(p.level, rain, shi);
+        p.level = paddyLevel(p.level, rain, picked ?? shi);
+        p.gate = null;
+        const good = inPaddyBand(p.level, band);
+        if (band && !good) p.off = Math.min(CALENDAR.seasonDays * 4, p.off + 1);
+        p.dryDays =
+          band && p.level < band[0] ? Math.min(CALENDAR.seasonDays * 4, p.dryDays + 1) : 0;
+        p.flooded = !!band && p.level > band[1] && p.level >= 25;
+        if (picked && band && good !== inPaddyBand(normal, band)) {
+          const who = people.who(w);
+          core.post(w, {
+            title: '南埂的水口',
+            text: PADDY_WATER_LINES[good ? 'better' : 'worse'][day % 2],
+          });
+          if (good && who !== 'shi') {
+            opinion.note(w, 'shi', who, 'helped');
+            witness.record(w, { who, to: 'shi', act: 'tendPaddy', map, place: 'field' });
+          }
+        }
+        if (day === days.ripe) {
+          const grade = p.off <= 4 ? 0 : p.off >= 13 ? 2 : 1;
+          core.post(w, { title: '石伯的水田', text: PADDY_WATER_LINES.harvest[grade] });
+        }
         if (date.season === 2 && day >= days.shi) {
           const left = p.cut.indexOf(null);
           if (left !== -1) {
@@ -231,6 +304,8 @@ export const paddy = {
       const term = termOf(date);
       const stage = cutDate(w);
       const p = w.paddy;
+      const tomorrow = dateOf(w.clock.day + 1);
+      const tomorrowBand = paddyBand(seasonStage(tomorrow, p.cut), yearDay(tomorrow));
       const preferred = varietals.find(v => pack.count(w, id, v.grain) >= PADDY.grainN);
       return {
         stage,
@@ -240,6 +315,13 @@ export const paddy = {
         plantingWindow: PADDY.windows.planting.includes(term),
         level: p.level,
         water: p.level,
+        gate: savedGate(p.gate),
+        gateWhy: why(w, 'paddyGate', {}, here),
+        band: paddyBand(stage, yearDay(date)),
+        tomorrowBand,
+        shiGate: shiGate(p.level, tomorrowBand),
+        dryDays: p.dryDays,
+        flooded: p.flooded,
         off: p.off,
         year: p.year,
         strips: strips.map((strip, i) => ({

@@ -60,6 +60,7 @@ export const OTHER_DOINGS = Object.freeze({
   match: { line: '{a}在渡口跟外乡钓客比了一场鱼', fade: 10, secret: false },
   aroma: { line: '{a}院里飘出饭菜香，院门口围了人', fade: 8, secret: false },
   fix:   { line: '{a}动手拾掇了院子', fade: 12, secret: false },
+  tendPaddy: { line: '{a}帮石伯把水口拨得正好', fade: 12, secret: false },
   reap: { line: '{a}帮石伯割了稻', fade: 12, secret: false },
   feastDish:   { line: '{b}夸{a}端上长桌的{dish}，{favorite}吃得最香', fade: 14, secret: false },
   feastTasted: { line: '{b}尝了{a}端上长桌的{dish}，{favorite}吃得最香', fade: 14, secret: false },

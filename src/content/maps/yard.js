@@ -31,6 +31,8 @@ const paint = [
   ['w', 39, 20, 42, 26],
   ['w', 38, 27, 41, H - 1],
   ['w', 4, 27, 38, 27], // 田南边的水沟
+  ['w', 36, 28, 39, 28], // 沟口朝下游渐宽，和小溪同一片水
+  ['w', 38, 26, 39, 27],
   ['b', 38, 15, 41, 16], // 石桥
 ];
 
@@ -60,6 +62,7 @@ const objects = [
   ['stove', 10, 8],
   ['vat', 12, 8],
   ['threshingTub', PADDY.bucket.x, PADDY.bucket.y],
+  ['paddyGate', PADDY.gate.x, PADDY.gate.y],
   ['riceMortar', PADDY.mortar.x, PADDY.mortar.y],
   ['pickleJar', 13, 8, { station: 'pickle', label: '腌菜坛', build: 'pickle' }],
   ['tree.peach', 4, 8],
