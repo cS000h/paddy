@@ -165,6 +165,15 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
     done[type] = (done[type] || 0) + mealRun.tally[type].ok;
   }
 
+  // 从夏天直接演练南埂水口，不打断长年演练原本的随机动作。
+  const summer = createGame({ seed: 42 });
+  settle(summer);
+  while (summer.ask('clock').season < 1) must(summer, 'sleep');
+  const ditch = createChaos(42, { debug: true, saved: summer.save(), tryPaddyGate: true }).run(4);
+  assert.deepEqual(ditch.errors, [], show(ditch.errors));
+  assert.ok(ditch.tally['paddy.gate']?.ok);
+  done['paddy.gate'] = (done['paddy.gate'] || 0) + ditch.tally['paddy.gate'].ok;
+
   const fastForward = createGame({ seed: 42 });
   settle(fastForward);
   while (fastForward.ask('clock').day < 38) must(fastForward, 'sleep');
@@ -172,6 +181,17 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   assert.deepEqual(start.errors, [], show(start.errors));
   assert.ok(start.tally['origin.harvest']?.ok);
   done['origin.harvest'] = start.tally['origin.harvest'].ok;
+
+  // 一年乱走没在午前走到床边时，固定走一次歇晌，仍检查真实命令、时辰和日期。
+  const noon = createGame({ seed: 42 });
+  settle(noon);
+  travel(noon, 'cottage');
+  while (noon.ask('clock').minute < 720) must(noon, 'clock.advance', { minutes: 60 });
+  const beforeNap = noon.ask('clock');
+  assert.ok(must(noon, 'nap', { mode: 'hour', at: near('cottage', 'bed') }).includes('nap.taken'));
+  assert.equal(noon.ask('clock').day, beforeNap.day);
+  assert.ok(noon.ask('clock').minute > beforeNap.minute);
+  done.nap = (done.nap || 0) + 1;
 
   const never = createGame()
     .commands()
