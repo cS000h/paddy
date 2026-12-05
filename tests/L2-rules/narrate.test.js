@@ -18,9 +18,9 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   assert.equal(book.length, 36);
   assert.equal(book[0].facts[0].act, 'reap');
   assert.ok(book[0].mine);
-  for (const { key, fallback } of g.ask('narrate.requests')) {
-    assert.deepEqual(g.ask('narrate.check', key, fallback), { ok: true });
-    assert.equal(g.ask('narrate.check', key, '12').ok, false);
+  for (const item of g.ask('narrate.requests')) {
+    assert.deepEqual(g.ask('narrate.check', item, item.fallback), { ok: true });
+    assert.equal(g.ask('narrate.check', item, '12').ok, false);
   }
   const saved = g.save();
   assert.equal(saved.version, 56);
@@ -87,4 +87,28 @@ test('v55 存档升级时村志留空，下一次过夜接着记录', () => {
   assert.deepEqual(game.ask('narrate.book'), []);
   must(game, 'sleep');
   assert.equal(game.ask('narrate.book').length, 1);
+});
+
+test('同一种子分岔后拒收原分支的候选，许可篡改也会判为过期', () => {
+  const a = newGame(42);
+  sleepTo(a, 36);
+  const b = createGame({ saved: a.save() });
+  must(a, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
+  must(a, 'sleep');
+  must(b, 'sleep');
+
+  const item = a.ask('narrate.requests').find(x => x.facts[0].act === 'reap');
+  assert.ok(item);
+  const check = (game, candidate) => game.ask('narrate.check', candidate, item.fallback);
+  assert.deepEqual(check(a, item), { ok: true });
+  assert.deepEqual(check(b, item), { ok: false, reason: 'stale' });
+  assert.deepEqual(check(a, { ...item, allowed: [...item.allowed, '小乔'] }), {
+    ok: false,
+    reason: 'stale',
+  });
+  assert.deepEqual(check(a, item.key), { ok: false, reason: 'invalid_item' });
+
+  const savedLine = a.ask('narrate.book')[0];
+  must(a, 'sleep');
+  assert.deepEqual(a.ask('narrate.check', savedLine, savedLine.fallback), { ok: true });
 });
