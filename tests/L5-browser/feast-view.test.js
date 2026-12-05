@@ -133,6 +133,18 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       ),
       2,
     );
+    assert.equal(
+      await p.evaluate(
+        () =>
+          window.__dao.world
+            .scene()
+            .children.list.filter(
+              s =>
+                s.texture?.key === 'feast:teaCup' || s.texture?.key === 'feast:festivalTeaCounter',
+            ).length,
+      ),
+      0,
+    );
     await capture('1-tea');
     loaded = emptyHanded;
     await ready();
@@ -170,9 +182,11 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
         sprites('feast:pot:').length,
         sprites('feast:dish:').length,
         sprites('feast:dinerBowl').length,
+        sprites('feast:teaCup').length,
+        sprites('feast:festivalTeaCounter').length,
       ];
     });
-    assert.deepEqual(count, [1, 8, 7], '六家三道玩家菜都有器皿，七只座前碗都在桌上');
+    assert.deepEqual(count, [1, 8, 7, 7, 1], '满桌菜、各席饭碗与茶盏都在，壶留在茶摊');
     await capture('full-table');
     loaded = g.save();
     await ready();

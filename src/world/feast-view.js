@@ -13,6 +13,8 @@ import {
   feastTableSetting,
 } from '../art/feast-table.js';
 import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
+import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
+import { objectSprite } from '../art/index.js';
 import { BANQUET } from '../content/banquet.js';
 import { RECIPES } from '../content/recipes.js';
 import { walkable } from '../content/maps/index.js';
@@ -82,14 +84,14 @@ export function feastPropAtPixel(scene, px, py) {
 const chair = (dx, dy, dir) => ({ px: cx + dx, py: cy + dy, dir });
 // 凳子围成一圈，下边只放两只斜角凳；靠正南留出上菜的走道。
 export const guestChairs = [
-  chair(-20, -37, 'down'),
-  chair(13, -38, 'down'),
-  chair(-65, 5, 'right'),
-  chair(50, -26, 'left'),
-  chair(62, 19, 'left'),
-  chair(30, 48, 'up'),
+  chair(-21, -31, 'down'),
+  chair(12, -32, 'down'),
+  chair(-60, 2, 'right'),
+  chair(46, -24, 'left'),
+  chair(59, 17, 'left'),
+  chair(29, 42, 'up'),
 ];
-const playerSeat = chair(-31, 46, 'up');
+const playerSeat = chair(-29, 40, 'up');
 export const playerChair = {
   ...playerSeat,
   ...tileOf(playerSeat.px, playerSeat.py - 2),
@@ -170,6 +172,7 @@ export function createFeastView(scene) {
   const stones = scene.scenery.filter(
     s => stoneOrStool(s) || (s.kind === 'lantern' && s.x === 7 && (s.y === 8 || s.y === 13)),
   );
+  const counter = scene.scenery.find(s => s.kind === 'teaCounter')?.sprite;
   for (const s of old) s.sprite.setVisible(false);
 
   const base = [];
@@ -199,6 +202,7 @@ export function createFeastView(scene) {
     steam = null;
     clearBite();
     for (const s of stones) s.sprite.setVisible(!open);
+    counter?.setVisible(!open);
     if (!open) {
       add(base, 140, 145, 156, 'dailyStand', () => feastSideStand(false));
       add(base, 147, 195, 201, 'basket', feastHarvestBundle);
@@ -209,6 +213,17 @@ export function createFeastView(scene) {
         );
       return;
     }
+    if (counter)
+      add(
+        base,
+        counter.x,
+        counter.y,
+        counter.depth,
+        'festivalTeaCounter',
+        () => objectSprite('teaCounter', 0, 'feast').grid,
+        counter.originX,
+        counter.originY,
+      );
     add(base, 133, 151, 151, 'sideLanterns', feastLanterns, 0.5, 1);
     add(base, 273, 138, 138, 'sideLanterns', feastLanterns, 0.5, 1);
     for (const prop of feastProps) add(base, prop.px, prop.py, prop.depth, prop.key, prop.make);
@@ -235,6 +250,8 @@ export function createFeastView(scene) {
     );
     for (const [dx, dy] of feastCups)
       add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl);
+    for (const [dx, dy] of feastTeaCups)
+      add(base, cx + dx, cy + dy, top + 0.5, 'teaCup', feastTeaCup);
     steam = add(base, cx, cy - 22, top + 1, 'steam:0', () => feastSteam(0));
     steam.setVisible(false);
   }
@@ -332,6 +349,7 @@ export function createFeastView(scene) {
       steam.setTexture(texture('feast:steam:' + phase, () => feastSteam(phase)));
     },
     destroy() {
+      counter?.setVisible(true);
       clearBite();
       clear(base);
       clear(settings);

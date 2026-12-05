@@ -12,6 +12,8 @@ import {
   feastTableSize,
 } from '../../src/art/feast-table.js';
 import { feastBites, feastPortions } from '../../src/world/feast-film.js';
+import { feastTeaCup, feastTeaCups } from '../../src/art/feast-tea.js';
+import { objectSprite } from '../../src/art/index.js';
 
 test('茶摊宴席八个座位与旧站位都能走到，旧档在桌内时挪到桌边', () => {
   const m = MAPS.tea;
@@ -110,4 +112,39 @@ test('七个碗连同碗底阴影均落在上层木面，满桌九盘避开碗�
         });
       }
   }
+});
+
+test('摆到席上的茶盏有木面托住，九盘满桌不压茶盏，茶摊仍沿用原锚点', () => {
+  const cup = feastTeaCup();
+  const bowl = feastDinerBowl();
+  const plate = feastDishArt({ base: '南瓜粥' }, 4, 4);
+  const pot = feastDishArt({ base: '社饭' }, 4, 4, true);
+  const { rx, ry } = feastTableSize;
+  const at = (g, x, y, scale = 1) =>
+    g.opaque(
+      Math.round(x / scale) + Math.floor(g.w / 2),
+      Math.round(y / scale) + Math.floor(g.h / 2),
+    );
+  assert.equal(feastTeaCups.length, feastCups.length);
+  for (const [cx, cy] of feastTeaCups) {
+    for (let y = 0; y < cup.h; y++)
+      for (let x = 0; x < cup.w; x++) {
+        if (!cup.opaque(x, y)) continue;
+        const dx = cx + x - 3;
+        const dy = cy + y - 3;
+        assert.ok((dx / (rx - 1)) ** 2 + ((dy + 1) / (ry - 1)) ** 2 < 1);
+        assert.ok(feastCups.every(([bx, by]) => !at(bowl, dx - bx, dy - by)));
+        assert.ok(
+          feastPlates.every(([px, py], i) => !at(plate, dx - px, dy - py, i >= 7 ? 0.7 : 1)),
+        );
+        assert.ok(!at(pot, dx, dy + 5));
+      }
+  }
+  const daily = objectSprite('teaCounter');
+  const feast = objectSprite('teaCounter', 0, 'feast');
+  assert.deepEqual(
+    [feast.ax, feast.ay, feast.grid.w, feast.grid.h],
+    [daily.ax, daily.ay, daily.grid.w, daily.grid.h],
+  );
+  assert.notDeepEqual(daily.grid.data, feast.grid.data);
 });
