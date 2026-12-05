@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BANQUET } from '../../src/content/banquet.js';
+import { TEA_FEAST_LEGACY, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
+import { seatAtPixel, seatAtTile } from '../../src/world/feast-pick.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
+import { feastWalkable } from '../../src/world/feast-view.js';
 import { findPath } from '../../src/world/logic.js';
 import { safeStanding } from '../../src/world/safe-standing.js';
 import { feastDishArt, feastFoodKind } from '../../src/art/feast-food.js';
@@ -25,10 +27,16 @@ test('茶摊宴席八个座位与旧站位都能走到，旧档在桌内时挪�
     assert.ok(walk(x, y));
     assert.ok(findPath(walk, { x: 2, y: 15 }, { x, y }));
   }
-  for (let x = BANQUET.firstX; x <= BANQUET.lastX; x++) {
-    assert.equal(walk(x, BANQUET.row), false);
-    const moved = safeStanding(m, { x, y: BANQUET.row, dir: 'down' });
-    assert.equal(Math.abs(x - moved.x) + Math.abs(BANQUET.row - moved.y), 1);
+  TEA_FEAST_SEATS.forEach(({ x, y, px, py }, i) => {
+    assert.equal(seatAtPixel(px, py), i);
+    assert.equal(seatAtTile(x, y), i);
+    const open = { map: m, feast: { open: () => true } };
+    assert.ok(findPath((x, y) => feastWalkable(open, x, y), { x: 2, y: 15 }, { x, y }));
+  });
+  for (const x of TEA_FEAST_LEGACY.columns) {
+    assert.equal(walk(x, TEA_FEAST_LEGACY.row), false);
+    const moved = safeStanding(m, { x, y: TEA_FEAST_LEGACY.row, dir: 'down' });
+    assert.equal(Math.abs(x - moved.x) + Math.abs(TEA_FEAST_LEGACY.row - moved.y), 1);
     assert.ok(walk(moved.x, moved.y));
   }
 });

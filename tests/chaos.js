@@ -19,7 +19,7 @@ import { handheld } from '../src/content/table.js';
 import { FAIR_GAMES } from '../src/content/fair-games.js';
 import { isFairDay } from '../src/content/calendar.js';
 import { PADDY } from '../src/content/paddy.js';
-import { BANQUET } from '../src/content/banquet.js';
+import { TEA_FEAST_SEATS } from '../src/content/maps/village.js';
 import { bestLog } from '../src/sim/cook-fire.js';
 import { COATS, HAIR } from '../src/content/wardrobe.js';
 import { PRIZE_TRACES, RELEASE_MAPS } from '../src/content/prizes.js';
@@ -929,7 +929,7 @@ export function createChaos(
     if (game.ask('almanac').today?.id === 'qiushe') {
       if (clock.minute === 360 && game.revision() === clock.day && game.ask('growth').origin)
         return send('origin.harvest');
-      const at = { x: BANQUET.firstX, y: BANQUET.row - 1, dir: 'down' };
+      const at = TEA_FEAST_SEATS[0];
       const feast = game.ask('banquet', at);
       const dish = game.ask('table').hands[0];
       if (feast.open && !feast.result && (dish || !tally['feast.sit']?.ok)) {

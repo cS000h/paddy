@@ -101,7 +101,7 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
   const carried = meal(g, ['newRice', 'pork', 'ginger']);
   assert.equal(g.ask('table').hands.length, 3);
   time(g, 720);
-  assert.match(refused(g, 'feast.put', { id: carried.id, at }), /桌边/);
+  assert.match(refused(g, 'feast.put', { id: carried.id }), /桌边/);
   go(g, 'tea');
   const offTable = { x: at.x, y: at.y - 1 };
   assert.match(refused(g, 'feast.put', { id: carried.id, at: offTable }), /桌边/);
@@ -136,7 +136,7 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
   assert.equal(q.sat, true);
   assert.deepEqual(
     q.seats.find(s => s.id === 'hero'),
-    { id: 'hero', ...at },
+    { id: 'hero', seat: 0, ...at },
   );
   assert.ok(result.eaten.every(d => d.by !== 'hero'));
   assert.ok(result.reactions.length > 0);
@@ -261,4 +261,21 @@ test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，
   const gone = createGame({ saved: inline, debug: true });
   assert.equal(gone.ask('banquet', at).open, false);
   assert.deepEqual(heard(gone), []);
+});
+
+test('每个地图席号都能上菜、落座，保存并重读时保留原席号', () => {
+  const base = day38(42);
+  const dish = meal(base, ['newRice', 'pork', 'ginger']);
+  go(base, 'tea');
+  time(base, 720);
+  for (const [seat, at] of SEATS.entries()) {
+    const g = reopen(base);
+    assert.ok(must(g, 'feast.put', { at, id: dish.id }).includes('feast.put'));
+    assert.ok(must(g, 'feast.sit', { at }).includes('feast.sat'));
+    assert.equal(g.ask('banquet').result.playerSeat, seat);
+    assert.equal(reopen(g).ask('banquet').result.playerSeat, seat);
+    const { x, y, dir } = g.ask('hero');
+    assert.deepEqual({ x, y, dir }, at);
+    assert.equal(new Set(g.ask('banquet').seats.map(s => s.seat)).size, 7);
+  }
 });

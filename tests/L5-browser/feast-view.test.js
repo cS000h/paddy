@@ -1,3 +1,4 @@
+import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -53,7 +54,7 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
   const g = afternoon();
   const emptyHanded = afternoon(false, true).save();
   const fullTable = afternoon();
-  const at = { x: 11, y: 8 };
+  const at = TEA_FEAST_SEATS[0];
   const serveHeld = () =>
     must(fullTable, 'feast.put', { id: fullTable.ask('table').hands[0].id, at });
   serveHeld();
@@ -117,11 +118,12 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
         animations: 'disabled',
       });
     };
-    const tap = async () => {
-      const pt = await onScreen(p, 13, 9);
+    const tapAt = async (x, y) => {
+      const pt = await onScreen(p, x, y);
       if (touch) await p.touchscreen.tap(pt.x, pt.y);
       else await p.mouse.click(pt.x, pt.y);
     };
+    const tap = () => tapAt(13, 9);
     await ready();
     assert.equal(await p.evaluate(() => window.__dao.world.scene().player.tile.y), 8);
     assert.equal(
@@ -271,6 +273,28 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       assert.equal(await result.locator('.feast-chip').count(), 0);
       assert.match(await result.locator('.feast-card-foot p').textContent(), /同席尝了/);
       await capture('7-empty-result');
+    }
+    for (const [id, seat] of TEA_FEAST_SEATS.entries()) {
+      loaded = structuredClone(g.save());
+      const { x, y, dir, px, py } = seat;
+      Object.assign(loaded.state.world.people.hero, { x, y, dir });
+      await ready();
+      const tapSeat = () => tapAt((px - 8) / 16, (py - 8) / 16);
+      await tapSeat();
+      await until(p, () => window.__dao.game.ask('banquet').dishes.some(d => d.by === 'hero'));
+      assert.equal(await p.evaluate(() => window.__dao.game.ask('banquet').sat), false);
+      await tapSeat();
+      await until(p, () => window.__dao.game.ask('banquet').sat);
+      const picked = await p.evaluate(() => {
+        const { game, world } = window.__dao;
+        const { x, y, dir } = game.ask('hero');
+        return {
+          seat: game.ask('banquet').result.playerSeat,
+          at: { x, y, dir },
+          tile: world.scene().player.tile,
+        };
+      });
+      assert.deepEqual(picked, { seat: id, at: { x, y, dir }, tile: { x, y } });
     }
     assert.deepEqual(errors, []);
     await ctx.close();

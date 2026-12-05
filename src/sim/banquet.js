@@ -1,14 +1,11 @@
 import { BANQUET, BANQUET_COMMON, BANQUET_MENU, BANQUET_SAY } from '../content/banquet.js';
+import { TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { PEOPLE, ON_MAP } from '../content/people.js';
 import { ITEMS } from '../content/pantry.js';
 import { RECIPES, QUALITY } from '../content/recipes.js';
 import { STREAM, roll } from './streams.js';
 
-const point = (x, y, dir) => ({ x, y, dir });
-export const SEATS = Array.from({ length: BANQUET.lastX - BANQUET.firstX + 1 }, (_, i) => {
-  const x = BANQUET.firstX + i;
-  return [point(x, BANQUET.row - 1, 'down'), point(x, BANQUET.row + 1, 'up')];
-}).flat();
+export const SEATS = TEA_FEAST_SEATS.map(({ x, y, dir }) => ({ x, y, dir }));
 
 export const seatAt = at => SEATS.findIndex(({ x, y }) => x === at?.x && y === at?.y);
 
@@ -141,7 +138,7 @@ export function eatBanquet(w, table, player, playerSeat, opinion) {
         .sort((a, b) => b.score - a.score || a.dish.id - b.dish.id),
     ]),
   );
-  const playerDishes = dishes
+  const othersDishes = dishes
     .filter(d => d.by !== player)
     .sort((a, b) => Number(b.fits) - Number(a.fits));
   const meals = Object.fromEntries(seats.map(({ id }) => [id, []]));
@@ -170,7 +167,7 @@ export function eatBanquet(w, table, player, playerSeat, opinion) {
       if (!favorite || score > favorite.score) favorite = { ...reaction, score };
     }
     const pick =
-      playerSeat < 0 ? null : playerDishes.find(d => d.left > 0 && !eaten.some(x => x.id === d.id));
+      playerSeat < 0 ? null : othersDishes.find(d => d.left > 0 && !eaten.some(x => x.id === d.id));
     if (pick) eaten.push(take(pick));
   }
   const brought = dishes.filter(d => d.by === player).length;

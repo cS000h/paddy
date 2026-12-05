@@ -15,15 +15,19 @@ import {
 import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
 import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
 import { objectSprite } from '../art/index.js';
-import { BANQUET } from '../content/banquet.js';
+import {
+  TEA_FEAST_CENTER,
+  TEA_FEAST_DEFAULT,
+  TEA_FEAST_LEGACY,
+  TEA_FEAST_SEATS,
+} from '../content/maps/village.js';
+import { feastEllipse, pickFeastProp } from './feast-pick.js';
 import { RECIPES } from '../content/recipes.js';
 import { walkable } from '../content/maps/index.js';
 import { TILE, tileOf } from './logic.js';
 import { gridToCanvas } from './textures.js';
 
-const cx = ((BANQUET.firstX + BANQUET.lastX + 1) / 2) * TILE - 12;
-const cy = (BANQUET.row + 0.5) * TILE + 13;
-const ellipse = (x, y, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+const { x: cx, y: cy } = TEA_FEAST_CENTER;
 const stoneTables = [
   [9, 11],
   [13, 12],
@@ -74,39 +78,13 @@ const feastProps = [
 
 const propAt = (x, y) => feastProps.find(p => p.target.x === x && p.target.y === y);
 export const feastPropAt = (scene, x, y) => (scene.feast?.open() ? propAt(x, y)?.target : null);
-export function feastPropAtPixel(scene, px, py) {
-  if (!scene.feast?.open()) return null;
-  return feastProps
-    .filter(p => Math.abs(px - p.px) <= p.rx && Math.abs(py - p.py) <= p.ry)
-    .sort((a, b) => b.depth - a.depth)[0]?.target;
-}
+export const feastPropAtPixel = (scene, px, py) =>
+  scene.feast?.open() ? pickFeastProp(feastProps, px, py) : null;
 
-const chair = (dx, dy, dir) => ({ px: cx + dx, py: cy + dy, dir });
-// 凳子围成一圈，下边只放两只斜角凳；靠正南留出上菜的走道。
-export const guestChairs = [
-  chair(-21, -31, 'down'),
-  chair(12, -32, 'down'),
-  chair(-60, 2, 'right'),
-  chair(46, -24, 'left'),
-  chair(59, 17, 'left'),
-  chair(29, 42, 'up'),
-];
-const playerSeat = chair(-29, 40, 'up');
-export const playerChair = {
-  ...playerSeat,
-  ...tileOf(playerSeat.px, playerSeat.py - 2),
-};
-// 画面可挪桌，宴席规则仍用原来的席号；到新座后才翻译到旧坐标。
-export const ruleChair = { x: BANQUET.firstX, y: BANQUET.row + 1, dir: 'up' };
-
-export const feastSurface = (x, y) => ellipse(x, y, feastTableSize.rx, feastTableSize.ry) <= 1;
-export const hitPlayerChair = (x, y) =>
-  Math.abs(x - playerChair.px) <= 7 && Math.abs(y - playerChair.py) <= 6;
-
-const floorFoot = (x, y) => ellipse(x, y - 5, 50, 27);
+const floorFoot = (x, y) => feastEllipse(x, y - 5, 50, 27);
 const oldTableCell = (x, y) =>
   stoneTables.some(([tx, ty]) => (x === tx || x === tx + 1) && y === ty);
-const timber = x => x >= BANQUET.firstX && x <= BANQUET.lastX;
+const timber = x => TEA_FEAST_LEGACY.columns.includes(x);
 const stoneOrStool = s =>
   (s.kind === 'table' && matches(stoneTables, s.x, s.y)) ||
   (s.kind === 'stool' && matches(stoneStools, s.x, s.y));
@@ -167,7 +145,7 @@ export function createFeastView(scene) {
   const old = scene.scenery.filter(
     s =>
       s.kind.startsWith('feast') ||
-      (s.kind === 'stool' && timber(s.x) && Math.abs(s.y - BANQUET.row) === 1),
+      (s.kind === 'stool' && timber(s.x) && Math.abs(s.y - TEA_FEAST_LEGACY.row) === 1),
   );
   const stones = scene.scenery.filter(
     s => stoneOrStool(s) || (s.kind === 'lantern' && s.x === 7 && (s.y === 8 || s.y === 13)),
@@ -227,14 +205,14 @@ export function createFeastView(scene) {
     add(base, 133, 151, 151, 'sideLanterns', feastLanterns, 0.5, 1);
     add(base, 273, 138, 138, 'sideLanterns', feastLanterns, 0.5, 1);
     for (const prop of feastProps) add(base, prop.px, prop.py, prop.depth, prop.key, prop.make);
-    for (const c of [...guestChairs, playerChair])
+    for (const [i, c] of TEA_FEAST_SEATS.entries())
       add(
         base,
         c.px,
         c.py + 2,
         c.py + 3,
-        c === playerChair ? 'stool:player' : 'stool',
-        () => feastStool(c === playerChair),
+        i === TEA_FEAST_DEFAULT ? 'stool:player' : 'stool',
+        () => feastStool(i === TEA_FEAST_DEFAULT),
         0.5,
         0.23,
       );

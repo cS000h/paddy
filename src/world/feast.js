@@ -1,4 +1,4 @@
-import { FEASTS } from '../content/almanac.js';
+import { tea, TEA_FEAST_DEFAULT, TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { BANQUET_LINES } from '../content/banquet.js';
 import { PEOPLE } from '../content/people.js';
 import { findPath, TILE } from './logic.js';
@@ -7,15 +7,8 @@ import { tileOccupied } from './target.js';
 import { showEmote } from './emotes.js';
 import { feastBites, feastPortions } from './feast-film.js';
 
-import {
-  createFeastView,
-  feastSurface,
-  feastWalkable,
-  guestChairs,
-  hitPlayerChair,
-  playerChair,
-  ruleChair,
-} from './feast-view.js';
+import { createFeastView, feastWalkable } from './feast-view.js';
+import { feastSurface, seatAtPixel, seatAtTile } from './feast-pick.js';
 const same = (a, b) => a?.x === b?.x && a?.y === b?.y;
 const quiet = {
   open: () => false,
@@ -38,12 +31,11 @@ const quiet = {
 };
 
 export function createFeast(scene) {
-  if (scene.map.id !== FEASTS.qiushe.place) return quiet;
+  if (scene.map.id !== tea.id) return quiet;
   const { game, shell } = scene.deps;
   const scenery = createFeastView(scene);
   const hero = game.ask('hero').id;
-  const table = () =>
-    game.ask('banquet', same(scene.player.tile, playerChair) ? ruleChair : scene.at());
+  const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
   let session,
     film,
@@ -74,8 +66,8 @@ export function createFeast(scene) {
   function updateActors(view) {
     const guests = view.seats.filter(s => s.id !== hero);
     for (const actor of scene.villagers) {
-      const index = guests.findIndex(s => s.id === actor.id);
-      const spot = guestChairs[index];
+      const seat = guests.find(s => s.id === actor.id)?.seat;
+      const spot = TEA_FEAST_SEATS[seat];
       if (!spot) {
         if (laid.delete(actor.id)) {
           stand(actor);
@@ -102,7 +94,8 @@ export function createFeast(scene) {
       laid.set(actor.id, spot);
     }
 
-    heroChair = view.sat && same(playerChair, scene.player.tile) ? playerChair : null;
+    const seat = TEA_FEAST_SEATS[view.result?.playerSeat];
+    heroChair = view.sat && same(seat, scene.player.tile) ? seat : null;
     if (heroChair) costume(scene.player, heroChair, seatPose(film?.active === hero));
     else if (wasOpen) stand(scene.player);
   }
@@ -148,11 +141,8 @@ export function createFeast(scene) {
         const { who, id, reaction } = film.bites[count - 1];
         film.active = who;
         draw();
-        const diner =
-          who === hero
-            ? guestChairs.length
-            : session.seats.filter(s => s.id !== hero).findIndex(s => s.id === who);
-        scenery.showBite(id, diner, film.step);
+        const seat = session.seats.find(s => s.id === who)?.seat;
+        scenery.showBite(id, TEA_FEAST_SEATS[seat]?.cup, film.step);
         if (reaction) {
           const actor = scene.villagers.find(v => v.id === who);
           showEmote(
@@ -214,46 +204,45 @@ export function createFeast(scene) {
     };
   }
 
-  function use() {
+  function use(index = -1) {
     const here = scene.player.tile;
+    const seat = TEA_FEAST_SEATS[index] ?? TEA_FEAST_SEATS[TEA_FEAST_DEFAULT];
     const start = choose();
     if (!start.open || (session.result && start.reason)) return scene.refuse(start.reason);
     const done = () => {
-      scene.player.face(playerChair.dir);
+      scene.player.face(seat.dir);
       const h = choose();
       if (h.reason) return scene.refuse(h.reason);
-      const at = ruleChair;
+      const at = scene.at();
       const out = game.dispatch(
         h.serving ? 'feast.put' : 'feast.sit',
         h.serving ? { at, id: h.dish.id } : { at },
       );
       if (!out.ok) scene.refuse(out.reason);
-      else {
-        // 端菜与落座只传逻辑席号；留给存档的仍是实际站得住的那一格。
-        game.dispatch('person.place', scene.at());
-        if (h.serving) shell.toast(h.dish.name + '摆上了圆桌。');
-      }
+      else if (h.serving) shell.toast(h.dish.name + '摆上了圆桌。');
     };
     const walk = (x, y) =>
-      feastWalkable(scene, x, y) && (same(here, { x, y }) || !tileOccupied(scene, x, y));
-    const path = findPath(walk, here, playerChair);
+      feastWalkable(scene, x, y) &&
+      (same(here, { x, y }) || same(seat, { x, y }) || !tileOccupied(scene, x, y));
+    const path = findPath(walk, here, seat);
     if (!path) return scene.refuse('暂时走不到空位。');
     scene.player.walk(path, done);
   }
 
   function tap(wx, wy) {
-    if (!session?.open || !(feastSurface(wx, wy) || hitPlayerChair(wx, wy))) return false;
-    use();
+    const seat = seatAtPixel(wx, wy);
+    if (!session?.open || (seat < 0 && !feastSurface(wx, wy))) return false;
+    use(seat);
     return true;
   }
   return {
     open: () => session?.open === true,
-    target: (x, y) =>
-      session?.open &&
-      (feastSurface((x + 0.5) * TILE, (y + 0.5) * TILE) ||
-        (x === playerChair.x && y === playerChair.y))
-        ? { x, y, act: 'feast' }
-        : null,
+    target(x, y) {
+      const seat = seatAtTile(x, y);
+      return session?.open && (seat >= 0 || feastSurface((x + 0.5) * TILE, (y + 0.5) * TILE))
+        ? { x, y, act: 'feast', seat }
+        : null;
+    },
     sync,
     frame,
     onFacts,

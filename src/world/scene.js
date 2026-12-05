@@ -293,7 +293,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   touch(thing) {
-    return thing.act === 'feast' ? this.feast.use() : touchThing(this, thing);
+    return thing.act === 'feast' ? this.feast.use(thing.seat) : touchThing(this, thing);
   }
 
   /** 点了世界里的一个位置：走过去；那儿有事可做就做（见 tap.js）。 */
