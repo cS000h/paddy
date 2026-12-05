@@ -24,7 +24,7 @@ import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
 import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
-import { narrationEvalRow, narrationRequests } from '../src/sim/narration.js';
+import { narrationEvalRow } from '../src/sim/narration.js';
 
 const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
 
@@ -321,25 +321,21 @@ export function exportNarrationRequests({ seeds = 1, days = 42, from = 1 } = {})
   const rows = [];
   for (let seed = from; seed < from + seeds; seed++) {
     const game = settle(seed);
-    const told = Object.create(null);
     for (let i = 0; i < days; i++) {
       toEvening(game);
       const {
         state: { world },
       } = game.save();
       const player = world.player.controls;
-      const events = world.witness.list;
-      const context = {
-        player,
-        day: world.clock.day + 1,
-        seed,
-        familiar: Object.fromEntries(game.ask('bonds').map(({ id, tier }) => [id, tier])),
-        told,
-      };
-      const requests = narrationRequests(events, context);
-      for (const item of requests.items) rows.push(narrationEvalRow(item, events, player, seed));
-      for (const key of requests.told) told[key] = context.day;
-      game.dispatch('sleep', {});
+      const out = game.dispatch('sleep', {});
+      if (!out.ok) throw new Error(out.reason);
+      const latest = game.save().state.world.witness.list;
+      const events = [
+        ...new Map([...world.witness.list, ...latest].map(x => [x.id, x])).values(),
+        ...world.narrate.mine,
+      ];
+      for (const item of game.ask('narrate.requests'))
+        rows.push(narrationEvalRow(item, events, player, seed));
     }
   }
   return rows;

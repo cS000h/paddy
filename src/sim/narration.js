@@ -7,7 +7,8 @@ import { NARRATE_LIMITS, NARRATE_LINES } from '../content/voice/rules.js';
 import { checkNarration, knownVoiceEntities } from './voice-check.js';
 
 /** @typedef {{id:number, day:number, act:string, who:string, to?:string, map?:string,
- * place?:string, thing?:string, secret?:boolean, knows:string[]}} Event */
+ * place?:string, thing?:string, secret?:boolean, knows:string[],
+ * feast?:{dish?:string,favorite?:string}}} Event */
 /** @typedef {{player:string, day:number, seed:number, familiar:Record<string,number>,
  * told:Record<string,number>, festival?:boolean}} Context */
 const interest = {
@@ -25,9 +26,11 @@ const interest = {
   reap: 15,
   feast: 15,
   welsh: 20,
-  'feast.put': 20,
-  'feast.sat': 20,
-  'feast.missed': 20,
+  feastDish: 20,
+  feastTasted: 20,
+  feastLeft: 20,
+  feastEmpty: 20,
+  feastMissed: 20,
 };
 export const narrationKey = (/** @type {Event} */ event) => event.act + ':' + event.who;
 
@@ -106,7 +109,8 @@ export function selectChronicle(/** @type {Event[]} */ events, /** @type {Contex
 function factOf(/** @type {Event} */ event, player) {
   const person = id => (id === player ? '你' : PEOPLE[id]?.name);
   const place = PLACE_WORDS[event.place] ?? MAPS[event.map]?.name;
-  const thing = event.thing && (ITEMS[event.thing]?.name ?? event.thing);
+  const thing = event.feast?.dish ?? (event.thing && (ITEMS[event.thing]?.name ?? event.thing));
+  const favorite = person(event.feast?.favorite);
   return {
     act: event.act,
     day: event.day,
@@ -114,11 +118,12 @@ function factOf(/** @type {Event} */ event, player) {
     ...(person(event.to) ? { recipient: person(event.to) } : {}),
     ...(place ? { place } : {}),
     ...(thing ? { thing } : {}),
+    ...(favorite ? { favorite } : {}),
   };
 }
 
 const factNames = fact =>
-  [fact.actor, fact.recipient, fact.place, fact.thing].filter(
+  [fact.actor, fact.recipient, fact.place, fact.thing, fact.favorite].filter(
     word => word && word !== '你' && word !== '村里人',
   );
 

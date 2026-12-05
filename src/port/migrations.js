@@ -2,6 +2,7 @@
 // 升级里的数值一律写死，不引用 content 里“现在”的数：旧档升到某一版的结果不能跟着以后的调整变。
 import { EARLY } from './migrations-early.js';
 import { migratePaddy } from './migrations-paddy.js';
+import { RECENT } from './migrations-recent.js';
 
 const words = text => text.trim().split(/\s+/);
 // v43 那时能随手吃、不占碗盘的熟食（写死）
@@ -20,13 +21,7 @@ const v40Moved = (map, x, y) =>
   (map === 'yard' && (inV40Yard(x, y) || V40_YARD_TAKEN.includes(`${x},${y}`)));
 
 export const MIGRATIONS = {
-  54(state) {
-    // v54 的旧档还没摆过长桌；当天若正逢秋社，规则照今天的时间接着开席。
-    const w = state.world;
-    w.meta.version = 55;
-    w.banquet = { day: 0, dishes: [], seats: [], sat: false, done: false, said: {}, result: null };
-    return state;
-  },
+  ...RECENT,
   53: migratePaddy,
   52(state) {
     // 村里的随机钉在开局种子上（sim/streams.js）：旧档记不得开局种子，拿眼下存档里的随机数顶上，

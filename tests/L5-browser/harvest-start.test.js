@@ -81,7 +81,7 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       assert.match(await morning.textContent(), /第\s*38\s*日/);
       assert.equal(await p.evaluate(() => location.hash), '#qiushe');
       const version = await p.evaluate(() => window.__dao.game.save().version);
-      assert.equal(version, 55);
+      assert.equal(version, 56);
       const metrics = await p.evaluate(key => JSON.parse(localStorage.getItem(key)), PLAYLOG_KEY);
       assert.ok(
         metrics.events.some(e => e.what === 'start' && e.startMode === 'qiushe' && e.day === 38),

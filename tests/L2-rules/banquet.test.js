@@ -242,8 +242,8 @@ test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，
     readFileSync(new URL('../fixtures/save-v54.json', import.meta.url), 'utf8'),
   );
   const g = createGame({ saved, debug: true });
-  assert.equal(g.save().version, 55);
-  assert.equal(g.save().state.world.meta.version, 55);
+  assert.equal(g.save().version, 56);
+  assert.equal(g.save().state.world.meta.version, 56);
   assert.deepEqual(g.save().state.world.notes, saved.state.world.notes);
   assert.deepEqual(g.save().state.world.hands, saved.state.world.hands);
   assert.equal(g.save().state.world.banquet.day, 0);
