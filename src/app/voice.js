@@ -7,11 +7,13 @@ const cachedAs = item =>
 
 export function createNarrationVoice({ game, url = '', transport = createVoice({ url }) }) {
   const inFlight = new Map();
+  const session = new Map();
   let rejected = 0;
 
   function read(item) {
     if (!url || !item) return undefined;
-    const text = transport.get(cachedAs(item));
+    const key = cachedAs(item);
+    const text = session.get(key) ?? transport.get(key);
     return text && game.ask('narrate.check', item.key, text)?.ok ? text : undefined;
   }
 
@@ -33,12 +35,17 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     }
     if (fresh.length) {
       const request = (async () => {
-        const received = await transport.request(fresh);
+        const { items: received, cache } = await transport.request(fresh);
         for (const { key, text } of received) {
           const item = fresh.find(row => row.key === key);
           if (!item) continue;
-          if (game.ask('narrate.check', key, text)?.ok) transport.remember(cachedAs(item), text);
-          else rejected++;
+          if (!game.ask('narrate.check', key, text)?.ok) {
+            rejected++;
+            continue;
+          }
+          const entry = cachedAs(item);
+          if (cache === true) transport.remember(entry, text);
+          else session.set(entry, text);
         }
       })();
       const keys = fresh.map(cachedAs);

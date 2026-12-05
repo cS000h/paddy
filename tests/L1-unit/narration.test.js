@@ -123,7 +123,7 @@ test('请求许可名单来自选中的事实，对照导出保留秘密但不�
     'allowed',
     'fallback',
   ]);
-  assert.deepEqual(item.allowed, ['桂嫂', '阿满', '樟树茶摊', '青菜蛋炒饭']);
+  assert.deepEqual(item.allowed, ['桂嫂', '阿满', '樟树茶摊', '青菜蛋炒饭', '惊蛰']);
   assert.deepEqual(told, ['treat:gui']);
   assert.deepEqual(narrate.check(item, item.fallback), { ok: true });
   const row = narrationEvalRow(item, [fact, secret], 'hero', 23);
@@ -162,4 +162,41 @@ test('村志工具离线导出的批量文件可按种子复现', () => {
   assert.deepEqual(exportNarrationRequests(args), rows);
   assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
   assert.ok(rows.every(row => row.knownFacts.length === 1 && row.allFacts.length >= 1));
+});
+
+test('二次校验检查物品、节令和节气，单字通名不误判', () => {
+  const item = makeNarrationItem(event(1), 'shi', 'rumorHeadline', 'hero');
+  for (const [entity, line] of [
+    ['鲫鱼', '吃了鲫鱼'],
+    ['秋社', '秋社来吃席'],
+    ['小满', '小满前后下雨'],
+  ]) {
+    assert.deepEqual(narrate.check(item, line), { ok: false, reason: 'entity', entity });
+    assert.deepEqual(narrate.check({ ...item, allowed: [...item.allowed, entity] }, line), {
+      ok: true,
+    });
+  }
+  assert.deepEqual(narrate.check(item, '碗里有米'), { ok: true });
+});
+
+test('秋社菜话允许见闻里的节令、节气和配料，规则兜底沿用原句', () => {
+  const feast = event(8, {
+    day: 38,
+    act: 'feastDish',
+    who: 'hero',
+    to: 'gui',
+    feast: { dish: '社饭' },
+    knows: ['hero', 'gui', 'aman'],
+  });
+  const plain = makeNarrationItem(feast, 'aman', 'rumorHeadline', 'hero');
+  assert.deepEqual(plain.facts[0].parts, ['猪肉']);
+  assert.equal(narrate.check(plain, '新米蒸的社饭香').entity, '新米');
+
+  const item = makeNarrationItem({ ...feast, thing: 'newRice' }, 'aman', 'rumorHeadline', 'hero');
+  assert.deepEqual(item.facts[0].parts, ['新米', '猪肉']);
+  assert.equal(item.facts[0].festival, '秋社');
+  assert.equal(item.facts[0].term, '秋分');
+  for (const line of ['秋社长桌上社饭见了底', '新米蒸的社饭香', '秋分前后正好吃席'])
+    assert.deepEqual(narrate.check(item, line), { ok: true });
+  assert.equal(item.fallback, '桂嫂尝了你的社饭，说好');
 });

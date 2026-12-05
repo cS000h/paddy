@@ -25,8 +25,14 @@ async function run(t, config = {}) {
 }
 
 test('网关校验批量协议、来源、尺寸和次数', async t => {
-  const { url, post } = await run(t, { env: { VOICE_ORIGINS: 'https://example.test' } });
-  assert.deepEqual(await (await fetch(url)).json(), { mode: 'mock', model: 'deepseek-flash' });
+  const off = await run(t, { env: { DEEPSEEK_API_KEY: 'test-key' }, fetch: assert.fail });
+  assert.deepEqual(await (await fetch(off.url)).json(), { mode: 'off', model: 'deepseek-flash' });
+  assert.deepEqual(await (await off.post([item])).json(), { items: [] });
+
+  const { url, post } = await run(t, {
+    env: { VOICE_MODE: 'mock', VOICE_ORIGINS: 'https://example.test' },
+    now: () => 0,
+  });
   const preflight = await fetch(url, {
     method: 'OPTIONS',
     headers: { Origin: 'https://example.test' },
@@ -36,16 +42,19 @@ test('网关校验批量协议、来源、尺寸和次数', async t => {
   assert.equal((await fetch(url, { headers: { Origin: 'https://other.test' } })).status, 403);
   assert.deepEqual(await (await post([item])).json(), {
     items: [{ key: item.key, text: item.fallback }],
+    mock: true,
   });
   assert.equal((await post([{ ...item, requestKey: 'old' }])).status, 400);
   assert.equal((await post([{ ...item, genre: { toString: null } }])).status, 400);
   assert.equal((await post([item, item])).status, 400);
+  assert.equal((await post([{ ...item, allowed: Array(17).fill('新米') }])).status, 400);
+  assert.equal((await post([{ ...item, genre: 'agroTip' }])).status, 400);
   assert.equal(
     (await post(Array.from({ length: 13 }, (_, i) => ({ ...item, key: 'x' + i })))).status,
     400,
   );
   assert.equal((await post([{ ...item, facts: { long: '字'.repeat(12_000) } }])).status, 413);
-  for (let i = 0; i < 24; i++) assert.equal((await post([item])).status, 200);
+  for (let i = 0; i < 22; i++) assert.equal((await post([item])).status, 200);
   assert.equal((await post([item])).status, 429);
 });
 
@@ -54,7 +63,7 @@ test('真网关模式保留合格文字，超时、超限和关闭有兜底', as
   const output = ['村里解锁了。', '新米下来了。', '谷子熟了。'];
   let calls = 0;
   const { post } = await run(t, {
-    env: { DEEPSEEK_API_KEY: 'test-key', VOICE_DAILY: '4' },
+    env: { DEEPSEEK_API_KEY: 'test-key', VOICE_DAILY: '4', VOICE_MODE: 'deepseek' },
     timeoutMs: 100,
     log: log => logs.push(log),
     fetch: async () => {
@@ -74,8 +83,25 @@ test('真网关模式保留合格文字，超时、超限和关闭有兜底', as
   assert.equal(calls, 4);
   assert.deepEqual(Object.keys(logs[0]), ['at', 'count', 'ms', 'ok']);
   assert.doesNotMatch(JSON.stringify(logs), /test-key|新米/);
-  const off = await run(t, { env: { VOICE_MODE: 'off' }, fetch: assert.fail });
-  assert.deepEqual(await (await off.post([item])).json(), { items: [] });
+});
+
+test('网关与浏览器共用实体边界，模拟标记阻止落盘', async t => {
+  const text = '河边有条鲫鱼。';
+  const { post } = await run(t, {
+    env: { VOICE_MODE: 'deepseek', DEEPSEEK_API_KEY: 'test-key' },
+    fetch: async () =>
+      Response.json({ choices: [{ message: { content: JSON.stringify({ text }) } }] }),
+  });
+  const allowed = { ...item, key: 'news.38.58', allowed: ['鲫鱼'] };
+  assert.deepEqual(await (await post([item, allowed])).json(), {
+    items: [{ key: allowed.key, text }],
+  });
+  const mock = await run(t, { env: { VOICE_MODE: 'mock' } });
+  const voice = createVoice({ url: mock.url });
+  assert.deepEqual(await voice.request([item]), {
+    items: [{ key: item.key, text: item.fallback }],
+    cache: false,
+  });
 });
 
 test('浏览器默认离线，只存采纳的话，缓存满了丢最旧的', async () => {
@@ -89,7 +115,10 @@ test('浏览器默认离线，只存采纳的话，缓存满了丢最旧的', as
       saved = undefined;
     },
   };
-  assert.deepEqual(await createVoice({ fetch: assert.fail }).request([item]), []);
+  assert.deepEqual(await createVoice({ fetch: assert.fail }).request([item]), {
+    items: [],
+    cache: false,
+  });
   const voice = createVoice({
     storage,
     url: '/api/voice',
@@ -103,7 +132,10 @@ test('浏览器默认离线，只存采纳的话，缓存满了丢最旧的', as
       });
     },
   });
-  assert.deepEqual(await voice.request([item]), [{ key: item.key, text: item.fallback }]);
+  assert.deepEqual(await voice.request([item]), {
+    items: [{ key: item.key, text: item.fallback }],
+    cache: true,
+  });
   assert.equal(voice.get(item.key), undefined);
   voice.remember(item.key, item.fallback);
   assert.equal(createVoice({ storage }).get(item.key), item.fallback);
@@ -121,10 +153,11 @@ test('请求超时、断网、无效回包和浏览器禁存储都能继续', as
       throw new Error('offline');
     },
     async () => new Response('不是 JSON'),
+    async () => new Response('', { status: 503 }),
   ]) {
     const voice = createVoice({ url: '/api/voice', timeoutMs: 12, fetch });
     const keepAlive = setTimeout(() => {}, 30);
-    assert.deepEqual(await voice.request([item]), []);
+    assert.deepEqual(await voice.request([item]), { items: [], cache: false });
     clearTimeout(keepAlive);
   }
   const unavailable = () => {

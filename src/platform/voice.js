@@ -66,7 +66,8 @@ export function createVoice({
   }
 
   async function request(items) {
-    if (!url || !items.length) return [];
+    const empty = { items: [], cache: false };
+    if (!url || !items.length) return empty;
     const wanted = new Set(items.map(item => item.key));
     const signal = AbortSignal.timeout(timeoutMs);
     const pending = (async () => {
@@ -77,18 +78,21 @@ export function createVoice({
           body: JSON.stringify({ items }),
           signal,
         });
-        if (!response.ok) return [];
+        if (!response.ok) return empty;
         const result = await response.json();
-        if (!Array.isArray(result?.items)) return [];
-        return result.items.filter(
-          item => typeof item?.text === 'string' && wanted.delete(item.key),
-        );
+        if (!Array.isArray(result?.items)) return empty;
+        return {
+          items: result.items.filter(
+            item => typeof item?.text === 'string' && wanted.delete(item.key),
+          ),
+          cache: result.mock !== true,
+        };
       } catch {
-        return [];
+        return empty;
       }
     })();
     return new Promise(resolve => {
-      const stop = () => resolve([]);
+      const stop = () => resolve(empty);
       signal.addEventListener('abort', stop, { once: true });
       pending.then(result => {
         signal.removeEventListener('abort', stop);

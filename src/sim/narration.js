@@ -3,6 +3,9 @@ import { PEOPLE } from '../content/people.js';
 import { MAPS } from '../content/maps/index.js';
 import { PLACE_WORDS } from '../content/deeds.js';
 import { ITEMS } from '../content/pantry.js';
+import { RECIPES } from '../content/recipes.js';
+import { FEASTS } from '../content/almanac.js';
+import { dateOf, termOf } from '../content/calendar.js';
 import {
   FEAST_NOTE_ACTS,
   FEAST_VOICE_LINES,
@@ -113,14 +116,26 @@ export function selectChronicle(/** @type {Event[]} */ events, /** @type {Contex
   return known.sort((a, b) => compareChoices(a, b, context))[0]?.event ?? null;
 }
 
+// 现有宴席动作都属于秋社长桌。支持多节令宴席后，从事件快照读节令编号。
+const banquetName = Object.values(FEASTS).find(f => 'banquet' in f && f.banquet)?.name;
+
 function factOf(/** @type {Event} */ event, player) {
   const person = id => (id === player ? '你' : PEOPLE[id]?.name);
   const place = PLACE_WORDS[event.place] ?? MAPS[event.map]?.name;
   const thing = event.feast?.dish ?? (event.thing && (ITEMS[event.thing]?.name ?? event.thing));
   const favorite = person(event.feast?.favorite);
+  const partIds = RECIPES.find(([name]) => name === event.feast?.dish)?.[2] ?? [];
+  const recorded = event.thing && ITEMS[event.thing];
+  // 配方写的是类别。只有见闻点明实际用了同类食材，才允许说它的原名。
+  const parts = partIds
+    .map(id => (recorded?.kin === id ? recorded.name : ITEMS[id]?.name))
+    .filter(name => name && [...name].length >= 2);
   return {
     act: event.act,
     day: event.day,
+    term: termOf(dateOf(event.day)),
+    ...(event.act.startsWith('feast') && banquetName ? { festival: banquetName } : {}),
+    ...(parts.length ? { parts } : {}),
     actor: person(event.who) ?? '村里人',
     ...(person(event.to) ? { recipient: person(event.to) } : {}),
     ...(place ? { place } : {}),
@@ -130,9 +145,16 @@ function factOf(/** @type {Event} */ event, player) {
 }
 
 const factNames = fact =>
-  [fact.actor, fact.recipient, fact.place, fact.thing, fact.favorite].filter(
-    word => word && word !== '你' && word !== '村里人',
-  );
+  [
+    fact.actor,
+    fact.recipient,
+    fact.place,
+    fact.thing,
+    fact.favorite,
+    fact.term,
+    fact.festival,
+    ...(fact.parts ?? []),
+  ].filter(word => word && word !== '你' && word !== '村里人');
 
 export function makeNarrationItem(/** @type {Event} */ event, speaker, genre, player) {
   if (
@@ -162,6 +184,7 @@ export function makeNarrationItem(/** @type {Event} */ event, speaker, genre, pl
   };
   const templates = FEAST_VOICE_LINES[event.act]?.[genre === 'chronicleLine' ? 'book' : 'rumor'];
   const names = [...(templates ?? []), NARRATE_LINES[event.act] ?? '昨儿有件事'];
+  // 兜底须和既有回放一致，沿用旧实体表；候选模型句才查扩展表。
   const catalog = [...knownVoiceEntities, ...allowed];
   for (const template of names) {
     const line = template.replace(/\{(a|b|dish)\}/g, (slot, key) => values[key] ?? slot);

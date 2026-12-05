@@ -1,4 +1,5 @@
-// 先和网关的字数及禁用词约定对齐，接线时两处共用这一份规则。
+// 网关与游戏共用这一份，改这里两边同时生效。
+export const NARRATE_CLAUSE = 12;
 export const NARRATE_LIMITS = Object.freeze({
   rumorHeadline: 24,
   rumorEcho: 12,

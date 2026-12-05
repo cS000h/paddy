@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VOICE_LIMITS } from '../src/content/voice/index.js';
-import { checkVoiceText, voiceMessages } from './prompts.mjs';
+import { NARRATE_LIMITS } from '../src/content/voice/rules.js';
+import { checkNarration } from '../src/sim/voice-check.js';
+import { voiceMessages } from './prompts.mjs';
 import { serveStatic } from './voice-static.mjs';
 
 const route = '/api/voice';
@@ -17,15 +18,15 @@ const validItem = item =>
   typeof item.key === 'string' &&
   /^[\w.-]{1,128}$/.test(item.key) &&
   typeof item.genre === 'string' &&
-  item.genre !== 'maxClauseLen' &&
-  Object.hasOwn(VOICE_LIMITS, item.genre) &&
+  Object.hasOwn(NARRATE_LIMITS, item.genre) &&
   typeof item.speaker === 'string' &&
   item.speaker.length <= 64 &&
   (record(item.facts) || Array.isArray(item.facts)) &&
   Number.isInteger(item.limit) &&
   item.limit > 0 &&
-  item.limit <= VOICE_LIMITS[item.genre] &&
+  item.limit <= NARRATE_LIMITS[item.genre] &&
   Array.isArray(item.allowed) &&
+  item.allowed.length <= 16 &&
   item.allowed.every(name => typeof name === 'string' && name.length > 0) &&
   typeof item.fallback === 'string';
 
@@ -118,7 +119,7 @@ export function createGateway({
   const key = env.DEEPSEEK_API_KEY;
   const config = {
     key,
-    mode: env.VOICE_MODE ?? (key ? 'deepseek' : 'mock'),
+    mode: env.VOICE_MODE ?? 'off',
     model: env.VOICE_MODEL ?? 'deepseek-flash',
     base: env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
   };
@@ -200,11 +201,11 @@ export function createGateway({
         try {
           const text =
             config.mode === 'mock'
-              ? checkVoiceText(item.fallback, item.genre, item.limit)
-                ? '记下了。'
-                : item.fallback
+              ? checkNarration(item, item.fallback).ok
+                ? item.fallback
+                : '记下了。'
               : await writeModel(item, config, fetchImpl, signal);
-          if (!signal.aborted && !checkVoiceText(text, item.genre, item.limit)) {
+          if (!signal.aborted && checkNarration(item, text).ok) {
             finished.set(item.key, { key: item.key, text });
           }
         } catch {
@@ -222,7 +223,7 @@ export function createGateway({
     });
     const items = batch.items.flatMap(({ key }) => (finished.has(key) ? [finished.get(key)] : []));
     log({ at: started, count: batch.items.length, ms: now() - started, ok: items.length });
-    return send(res, 200, { items });
+    return send(res, 200, { items, ...(config.mode === 'mock' ? { mock: true } : {}) });
   });
 }
 
