@@ -206,22 +206,22 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
 }
 
 {
-  const sample = new Grid(199, 91);
+  const sample = new Grid(231, 108);
   sample.data.fill(P.paper1);
   const stool = feastStool();
-  const x0 = 62;
-  const y0 = 39;
+  const x0 = 76;
+  const y0 = 45;
   for (const [x, y] of [
-    [-16, -22],
-    [16, -22],
-    [-48, 5],
-    [43, -18],
-    [48, 10],
-    [27, 29],
+    [-20, -37],
+    [13, -38],
+    [-65, 5],
+    [50, -26],
+    [62, 19],
+    [30, 48],
   ])
     over(sample, stool, x0 + x - 10, y0 + y - 2);
-  over(sample, feastStool(true), x0 - 38, y0 + 30);
-  over(sample, feastRoundTable(), x0 - 46, y0 - feastTableSize.originY);
+  over(sample, feastStool(true), x0 - 41, y0 + 44);
+  over(sample, feastRoundTable(), x0 - 58, y0 - feastTableSize.originY);
   for (const [x, y] of feastCups) over(sample, feastDinerBowl(), x0 + x - 6, y0 + y - 5);
   const menu = [
     { base: '红烧鱼', items: ['fish'] },
@@ -239,7 +239,7 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
   over(sample, feastDishArt(undefined, 4, 4, true), x0 - 12, y0 - 15);
   over(sample, feastSteam(0), x0 - 9, y0 - 32);
   for (let frame = 0; frame < 2; frame++) {
-    const x = 118 + frame * 38;
+    const x = 151 + frame * 38;
     sample.rect(x, 18, 35, 38, P.t1);
     over(sample, feastDishArt(undefined, 4, 2 - frame, true), x + 5, 32);
     over(sample, feastSteam(frame), x + 8, 17);

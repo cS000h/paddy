@@ -52,6 +52,23 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
   await mkdir(dir, { recursive: true });
   const g = afternoon();
   const emptyHanded = afternoon(false, true).save();
+  const fullTable = afternoon();
+  const at = { x: 11, y: 8 };
+  const serveHeld = () =>
+    must(fullTable, 'feast.put', { id: fullTable.ask('table').hands[0].id, at });
+  serveHeld();
+  for (const items of [
+    ['newRice', 'egg'],
+    ['newRice', 'ginger'],
+  ]) {
+    must(fullTable, 'travel.to', { to: 'yard' });
+    const recipe = { items, method: 'fry', servings: 1, at: STOVE };
+    must(fullTable, 'cook', { ...recipe, log: bestFire(fullTable, recipe) });
+    const dish = fullTable.ask('kitchen', STOVE).dishes.at(-1);
+    must(fullTable, 'dish.carry', { id: dish.id, at: STOVE });
+    must(fullTable, 'travel.to', { to: 'tea' });
+    serveHeld();
+  }
   const ordinary = newGame(42);
   settle(ordinary);
   must(ordinary, 'travel.to', { to: 'tea' });
@@ -142,6 +159,21 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     assert.ok(fullPot, '空手赴席也有真实公锅');
     assert.equal(await p.evaluate(() => window.__dao.game.ask('table').hands.length), 0);
     await capture('1-open-without-player-dish');
+    loaded = fullTable.save();
+    await ready();
+    await tap();
+    await until(p, () => window.__dao.game.ask('banquet').sat);
+    const count = await p.evaluate(() => {
+      const scene = window.__dao.world.scene();
+      const sprites = prefix => scene.children.list.filter(s => s.texture?.key?.startsWith(prefix));
+      return [
+        sprites('feast:pot:').length,
+        sprites('feast:dish:').length,
+        sprites('feast:dinerBowl').length,
+      ];
+    });
+    assert.deepEqual(count, [1, 8, 7], '六家三道玩家菜都有器皿，七只座前碗都在桌上');
+    await capture('full-table');
     loaded = g.save();
     await ready();
     await tap();

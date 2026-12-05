@@ -12,7 +12,7 @@ import {
   feastStool,
   feastTableSetting,
 } from '../art/feast-table.js';
-import { feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
+import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
 import { BANQUET } from '../content/banquet.js';
 import { RECIPES } from '../content/recipes.js';
 import { walkable } from '../content/maps/index.js';
@@ -82,14 +82,18 @@ export function feastPropAtPixel(scene, px, py) {
 const chair = (dx, dy, dir) => ({ px: cx + dx, py: cy + dy, dir });
 // 凳子围成一圈，下边只放两只斜角凳；靠正南留出上菜的走道。
 export const guestChairs = [
-  chair(-16, -22, 'down'),
-  chair(16, -22, 'down'),
-  chair(-55, 4, 'right'),
-  chair(43, -18, 'left'),
-  chair(52, 17, 'left'),
-  chair(29, 36, 'up'),
+  chair(-20, -37, 'down'),
+  chair(13, -38, 'down'),
+  chair(-65, 5, 'right'),
+  chair(50, -26, 'left'),
+  chair(62, 19, 'left'),
+  chair(30, 48, 'up'),
 ];
-export const playerChair = { ...chair(-28, 32, 'up'), x: 10, y: 12 };
+const playerSeat = chair(-31, 46, 'up');
+export const playerChair = {
+  ...playerSeat,
+  ...tileOf(playerSeat.px, playerSeat.py - 2),
+};
 // 画面可挪桌，宴席规则仍用原来的席号；到新座后才翻译到旧坐标。
 export const ruleChair = { x: BANQUET.firstX, y: BANQUET.row + 1, dir: 'up' };
 
@@ -97,7 +101,7 @@ export const feastSurface = (x, y) => ellipse(x, y, feastTableSize.rx, feastTabl
 export const hitPlayerChair = (x, y) =>
   Math.abs(x - playerChair.px) <= 7 && Math.abs(y - playerChair.py) <= 6;
 
-const floorFoot = (x, y) => ellipse(x, y - 5, 40, 22);
+const floorFoot = (x, y) => ellipse(x, y - 5, 50, 27);
 const oldTableCell = (x, y) =>
   stoneTables.some(([tx, ty]) => (x === tx || x === tx + 1) && y === ty);
 const timber = x => x >= BANQUET.firstX && x <= BANQUET.lastX;
@@ -252,17 +256,28 @@ export function createFeastView(scene) {
     const plates = dishes.filter(d => !d.common);
     plates.slice(0, feastPlates.length).forEach((d, i) => {
       const [dx, dy] = feastPlates[i];
-      const plate = course(d, dx, dy, top + 0.2 + i / 100);
-      if (i >= 7) plate.setScale(0.7);
+      const scale = i >= 7 ? 0.7 : 1;
+      course(d, dx, dy, top + 0.2 + i / 100, false, scale).setScale(scale);
     });
   }
 
-  function course(dish, dx, dy, depth, pot = false) {
+  function course(dish, dx, dy, depth, pot = false, scale = 1) {
     const items = RECIPES.find(([name]) => name === dish.base)?.[2];
     const food = { base: dish.base, quality: dish.quality, items };
     const kind = pot ? 'rice' : feastFoodKind(food);
     const key = [pot ? 'pot' : 'dish', dish.base, dish.quality, dish.portions, dish.left].join(':');
-    courses.set(dish.id, { dx, dy, kind, burnt: dish.quality === 'burnt' });
+    const [ox, oy] = feastBiteOffset(
+      kind,
+      dish.portions,
+      Math.min(dish.left, dish.portions - 1),
+      pot,
+    );
+    courses.set(dish.id, {
+      dx: dx + ox * scale,
+      dy: dy + oy * scale,
+      kind,
+      burnt: dish.quality === 'burnt',
+    });
     return add(settings, cx + dx, cy + dy, depth, key, () =>
       feastDishArt(food, dish.portions, dish.left, pot),
     );
