@@ -77,10 +77,37 @@ export const NARRATE_LINES = Object.freeze({
   feastTasted: '有人尝了{a}带的菜',
   feastLeft: '{a}带的菜还剩些',
   feastEmpty: '{a}空手来吃了席',
-  feastMissed: '{a}没来赴秋社',
+  feastMissed: '{a}那天没去秋社',
   quiet: '村里没什么事',
   cheat: '{a}昧下了东西',
   cope: '{a}自有解闷的法子',
   sneak: '{a}顺手拿了东西',
   welsh: '{a}还没还钱',
 });
+
+// 每列只递减细节；尝过与夸过分开，菜名放不下就整项省去。
+export const FEAST_VOICE_LINES = Object.freeze({
+  feastDish: {
+    rumor: ['{b}尝了{a}的{dish}，说好', '{b}尝了{a}带的菜，说好', '{b}尝了，说好'],
+    book: ['{a}带的{dish}，{b}尝了说好', '{a}带的菜，{b}尝了说好'],
+  },
+  feastTasted: {
+    rumor: ['{b}尝了{a}的{dish}', '{b}尝了{a}带的菜', '{b}尝过这道菜'],
+    book: ['{a}带的{dish}，{b}尝了', '{a}带的菜，{b}尝了'],
+  },
+  feastLeft: {
+    rumor: ['{a}带的{dish}，还剩一些'],
+    book: ['{a}带的{dish}，还剩一些'],
+  },
+  feastEmpty: {
+    rumor: ['{a}空手去坐了席'],
+    book: ['{a}空手去秋社坐了席'],
+  },
+  feastMissed: {
+    rumor: ['{a}那天没去秋社'],
+    book: ['{a}没去秋社'],
+  },
+});
+
+// 这三件事已有同一天的秋社便条；只有尝菜的人或夸菜才给风闻带来新消息。
+export const FEAST_NOTE_ACTS = Object.freeze(['feastLeft', 'feastEmpty', 'feastMissed']);

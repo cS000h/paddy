@@ -30,6 +30,40 @@ const event = (id, changes = {}) => ({
   ...changes,
 });
 
+test('秋社只按见闻说菜，长菜名整个省去，保留人物和真实反应', () => {
+  const ready = event(8, {
+    act: 'feastDish',
+    who: 'hero',
+    to: 'gui',
+    knows: ['hero', 'gui', 'aman'],
+    feast: { dish: '拿手新米社饭', favorite: 'shi' },
+  });
+  const line = (changes, genre = 'rumorHeadline', speaker = 'aman') => {
+    const item = makeNarrationItem({ ...ready, ...changes }, speaker, genre, 'hero');
+    assert.deepEqual(narrate.check(item, item.fallback), { ok: true });
+    return item.fallback;
+  };
+  assert.equal(line({}), '桂嫂尝了你的拿手新米社饭，说好');
+  assert.equal(line({}, 'chronicleLine', 'hero'), '我带的拿手新米社饭，桂嫂尝了说好');
+  assert.equal(line({ act: 'feastTasted' }), '桂嫂尝了你的拿手新米社饭');
+  assert.doesNotMatch(line({ act: 'feastTasted' }, 'chronicleLine', 'hero'), /好|夸/);
+  assert.equal(line({ feast: { dish: '桂花栗子红枣南瓜糯米煮成的饭' } }), '桂嫂尝了你带的菜，说好');
+  assert.equal(line({}, 'rumorEcho'), '桂嫂尝了你带的菜，说好');
+  assert.match(line({ act: 'feastLeft' }), /还剩/);
+  assert.match(line({ act: 'feastEmpty' }, 'chronicleLine', 'hero'), /^我空手/);
+  assert.equal(line({ act: 'feastMissed' }, 'chronicleLine', 'hero'), '我没去秋社');
+  assert.deepEqual(
+    selectRumors(
+      [negative('feastLeft'), negative('feastEmpty'), negative('feastMissed')],
+      context({ festival: true }),
+    ),
+    [],
+  );
+  function negative(act) {
+    return { ...ready, act };
+  }
+});
+
 test('只挑昨天的事，略过闲聊，四天内同人同事不重说', () => {
   assert.equal(scoreNarration(event(1, { act: 'chat' }), context()), null);
   assert.equal(scoreNarration(event(1, { day: 6 }), context()), null);

@@ -33,10 +33,18 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
 test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   const absent = newGame(42);
   sleepTo(absent, 39);
-  const missed = absent.ask('narrate.morning').headline;
+  const morning = absent.ask('narrate.morning');
+  assert.ok([morning.headline, morning.echo].every(item => item?.facts[0].act !== 'feastMissed'));
+  assert.equal(absent.ask('notes', 39).filter(note => note.title === '秋社').length, 1);
+  assert.ok(
+    absent
+      .ask('notes', 39)
+      .filter(note => note.title === '村口风闻')
+      .every(note => !/没去秋社|少了你一席/.test(note.text)),
+  );
+  const missed = absent.ask('narrate.book')[0];
   assert.equal(missed.facts[0].act, 'feastMissed');
-  assert.match(missed.fallback, /没来赴/);
-  assert.equal(absent.ask('narrate.book')[0].facts[0].act, 'feastMissed');
+  assert.equal(missed.fallback, '我没去秋社');
 
   let guest = newGame(42);
   sleepTo(guest, 38);
@@ -56,7 +64,18 @@ test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   assert.match(served.facts[0].act, /feastDish|feastTasted/);
   assert.match(served.facts[0].thing, /社饭/);
   assert.ok(served.allowed.includes(served.facts[0].thing));
-  assert.match(guest.ask('narrate.book')[0].facts[0].act, /feastDish|feastTasted/);
+  assert.match(
+    served.fallback,
+    new RegExp(served.facts[0].recipient === '我' ? '我' : served.facts[0].recipient),
+  );
+  const book = guest.ask('narrate.book')[0];
+  assert.match(book.facts[0].act, /feastDish|feastTasted/);
+  assert.match(book.fallback, /^我带的/);
+  assert.ok(
+    guest
+      .ask('notes', 39)
+      .some(note => note.title === '村口风闻' && note.text.includes(served.fallback)),
+  );
 });
 
 test('v55 存档升级时村志留空，下一次过夜接着记录', () => {

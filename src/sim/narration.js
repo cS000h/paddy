@@ -3,7 +3,12 @@ import { PEOPLE } from '../content/people.js';
 import { MAPS } from '../content/maps/index.js';
 import { PLACE_WORDS } from '../content/deeds.js';
 import { ITEMS } from '../content/pantry.js';
-import { NARRATE_LIMITS, NARRATE_LINES } from '../content/voice/rules.js';
+import {
+  FEAST_NOTE_ACTS,
+  FEAST_VOICE_LINES,
+  NARRATE_LIMITS,
+  NARRATE_LINES,
+} from '../content/voice/rules.js';
 import { checkNarration, knownVoiceEntities } from './voice-check.js';
 
 /** @typedef {{id:number, day:number, act:string, who:string, to?:string, map?:string,
@@ -80,8 +85,10 @@ function compareChoices(a, b, /** @type {Context} */ context) {
 export function selectRumors(/** @type {Event[]} */ events, /** @type {Context} */ context) {
   const choices = events.flatMap(event => {
     if (event.secret) return [];
+    if (context.festival && FEAST_NOTE_ACTS.includes(event.act)) return [];
     const rank = scoreNarration(event, context);
     const speaker = rank && speakerFor(event, context);
+    if (context.festival && event.act === 'feastTasted' && !PEOPLE[event.to]?.name) return [];
     return rank && rank.score >= 15 && speaker ? [{ event, speaker, ...rank }] : [];
   });
   choices.sort((a, b) => compareChoices(a, b, context));
@@ -147,9 +154,23 @@ export function makeNarrationItem(/** @type {Event} */ event, speaker, genre, pl
     fallback: '',
   };
   const name = speaker === event.who ? '我' : fact.actor;
-  const line = NARRATE_LINES[event.act]?.replace('{a}', name) ?? '昨儿有件事';
+  const hers = event.to === speaker ? '我' : fact.recipient;
+  const values = {
+    a: name,
+    b: hers === '我' || allowed.includes(hers) ? hers : null,
+    dish: allowed.includes(fact.thing) ? fact.thing : null,
+  };
+  const templates = FEAST_VOICE_LINES[event.act]?.[genre === 'chronicleLine' ? 'book' : 'rumor'];
+  const names = [...(templates ?? []), NARRATE_LINES[event.act] ?? '昨儿有件事'];
   const catalog = [...knownVoiceEntities, ...allowed];
-  item.fallback = checkNarration(item, line, catalog).ok ? line : '昨儿有件事';
+  for (const template of names) {
+    const line = template.replace(/\{(a|b|dish)\}/g, (slot, key) => values[key] ?? slot);
+    if (!line.includes('{') && checkNarration(item, line, catalog).ok) {
+      item.fallback = line;
+      break;
+    }
+  }
+  if (!item.fallback) item.fallback = '昨儿有件事';
   return item;
 }
 
