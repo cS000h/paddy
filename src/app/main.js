@@ -25,6 +25,7 @@ import { showFallback } from './fallback.js';
 import { saveActions } from './saves.js';
 import { encounterActions } from './encounter.js';
 import { homeActions } from './home.js';
+import { createNarrationVoice } from './voice.js';
 import { marketActions } from './market.js';
 import { decorActions } from './decor.js';
 import { fieldActions } from './field.js';
@@ -136,7 +137,9 @@ function start() {
   }
 
   // 面板上的按钮能做的事。按钮写 data-do="名字"，带的 data-* 会传进来。
-  const deps = { game, shell, platform, run, here, world };
+  const url = document.querySelector('meta[name="voice-gateway"]')?.getAttribute('content')?.trim();
+  const voice = createNarrationVoice({ game, url });
+  const deps = { game, shell, platform, run, here, world, voice, report };
   const actions = {
     ...saveActions({
       ...deps,
@@ -179,6 +182,7 @@ function start() {
   };
 
   createPanels({
+    decorateModal: voice.decorateModal,
     root: document.getElementById('ui'),
     game,
     intents,
@@ -281,5 +285,14 @@ function start() {
   requestAnimationFrame(tick);
 
   // 调试入口：网址带 ?debug 时，测试和控制台可以通过它直接操作。
-  if (debug) window.__dao = { game, shell, intents, world, platform, problems };
+  if (debug)
+    window.__dao = {
+      game,
+      shell,
+      intents,
+      world,
+      platform,
+      problems,
+      voiceRejected: voice.rejected,
+    };
 }
