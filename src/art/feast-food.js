@@ -140,7 +140,7 @@ function drawBite(g, x, y, kind, burnt, accent, layer = 0) {
 export const feastMorsel = (kind, burnt = false) =>
   drawBite(new Grid(9, 9), 4, 4, kind, burnt, true);
 
-// 刚扣掉的一口原来画在哪儿。坐标是器皿中心的相对偏移。
+// 刚扣掉的一口原来画在哪儿。坐标是盘或锅的中心的相对偏移。
 export function feastBiteOffset(kind, portions, left, pot) {
   if (kind === 'fish')
     return [
