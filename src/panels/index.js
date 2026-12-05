@@ -44,6 +44,7 @@ export function createPanels({
   actions,
   onPlaylogPanels = () => {},
   here,
+  decorateModal = modal => modal,
   spot = () => null,
   report = error => {
     throw error;
@@ -137,7 +138,7 @@ export function createPanels({
     const keep = force && scroller ? scroller.scrollTop : 0;
     try {
       el.modal.className = 'modal ' + placementOf(modal);
-      el.modal.innerHTML = modalView(modal, game, here());
+      el.modal.innerHTML = modalView(decorateModal(modal), game, here());
       // 同一张纸上换衣、翻页或买东西时，保留纸的位置，只在打开时演入场。
       if (sameKind) el.modal.firstElementChild.style.animation = 'none';
     } catch (error) {

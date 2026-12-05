@@ -170,7 +170,7 @@ export function teaView(m, game) {
     });
   });
   return `${title('樟树下坐坐', taste)}
-    <p>${esc(m.line || '树荫落在桌上。坐一会儿，听听村里的事。')}</p>
+    <p>${esc(m.line || '树荫落在桌上。坐一会儿，听听村里的事。')}${m.ai ? ' <small>AI 写</small>' : ''}</p>
     ${itemList(rows, '')}
     ${actions(close('起身', false))}`;
 }

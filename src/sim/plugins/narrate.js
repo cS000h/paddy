@@ -4,7 +4,13 @@ import { dateOf, termOf } from '../../content/calendar.js';
 import { tierOf } from '../../content/talk.js';
 import { FEASTS } from '../../content/almanac.js';
 import { NARRATE_LINES } from '../../content/voice/rules.js';
-import { selectRumors, selectChronicle, narrationKey, makeNarrationItem } from '../narration.js';
+import {
+  selectRumors,
+  selectChronicle,
+  narrationKey,
+  narrationStamp,
+  makeNarrationItem,
+} from '../narration.js';
 import { checkNarration } from '../voice-check.js';
 
 const maxBook = 168;
@@ -201,9 +207,15 @@ export const narrate = {
     queries.define('narrate.morning', morning);
     queries.define('narrate.book', book);
     queries.define('narrate.requests', requests);
-    queries.define('narrate.check', (w, key, text) => {
-      const item = typeof key === 'string' && [...requests(w), ...book(w)].find(x => x.key === key);
-      return item ? checkNarration(item, text) : { ok: false, reason: 'invalid_item' };
+    queries.define('narrate.check', (w, item, text) => {
+      if (!is.obj(item) || typeof item.key !== 'string')
+        return { ok: false, reason: 'invalid_item' };
+      // 当天请求优先，只有缓存里的旧村志才重建整本来查。
+      const current =
+        requests(w).find(x => x.key === item.key) ?? book(w).find(x => x.key === item.key);
+      if (!current || narrationStamp(current) !== narrationStamp(item))
+        return { ok: false, reason: 'stale' };
+      return checkNarration(current, text);
     });
     compute.tap(
       'tea.gossip',

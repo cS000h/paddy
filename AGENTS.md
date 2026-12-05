@@ -31,6 +31,9 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | `panels`   | 界面面板（DOM）：日期、体力、工具栏、手记、小窗、触屏摇杆                        | port、content、art、platform、shell         |
 | `app`      | 启动与组装，以及跨着几块的流程（过夜、存档、时间流逝）                           | 以上除 kernel、sim 之外的全部               |
 
+`server/` 是仓库外缘的小网关，不打进游戏包。它只许引用 `node:*`、`server/` 内部、`src/content/`
+和 `src/sim/voice-check.js`，后者只引用 `content`。密钥只放在网关环境，由架构测试检查引用范围。
+
 三条不能破的约定：
 
 1. **规则和画面之间只有端口。** `world`、`panels`、`app` 只用 `dispatch`（发命令）、`ask`（查询）、
@@ -51,6 +54,9 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 
 | 想做的事                               | 改哪里                                                                                                                                                   |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 改提示词或人物口吻                     | `src/content/voice/prompts.js`，并把 `VOICE_REV` 加一                                                                                                    |
+| 改文案字数或禁用词                     | `src/content/voice/rules.js`，网关和游戏同时生效                                                                                                         |
+| 改叙事网关                             | `server/`                                                                                                                                                |
 | 加一种作物、物品、台词，调数值         | `src/content/`                                                                                                                                           |
 | 改浇水、干湿、天气给地加减的水         | `src/content/items.js` 的 `SOIL`、`src/content/weather.js`；跑 `node tools/farm-sim.mjs 100 all` 看四季                                                  |
 | 改乡邻去哪儿、几点回家                 | `src/content/people.js` 的 `ROUTINES`、`ROUTINE_DAY`                                                                                                     |
@@ -116,6 +122,8 @@ export const example = {
 一个数被好几处加减，用计算管道（`compute.tap`）；给画面看的，定义查询。
 
 几条守住韧性的规矩（内核和测试会查）：
+
+- 模型文字只进浏览器缓存；回包须经 `narrate.check(item, text)` 校验，返回 `stale` 就丢弃。
 
 - **只有命令本身能拒绝。** 反应（`reactions.on`）里调到会 `refuse` 的服务，内核当成程序出错。
   过夜、走时这类玩家推不掉的事尤其如此：清早的回礼放不进行囊，用 `pack.deliver`（放不下就收进家里），

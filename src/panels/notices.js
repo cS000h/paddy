@@ -46,8 +46,15 @@ export function notesView(modal) {
       ? `<strong>${esc(ITEMS[gift.item].name)} ×${gift.n}</strong>
       <small>已收进${gift.where === 'store' ? '橱柜' : '行囊'}</small>`
       : '';
+    const voice = n.voiceLines
+      ?.map(
+        line => `<p>${esc(line.text)}
+      ${line.ai ? '<small>AI 写</small>' : ''}
+      ${line.speaker ? `<small>${esc(line.speaker)}说的</small>` : ''}</p>`,
+      )
+      .join('');
     return `<article class="morning-note ${n.title === '今天可以做的' ? 'harvest-note ' : ''}${gift ? 'gift' : ''}">
-      ${gift ? itemImg(gift.item) : ''}<div><h3>${esc(n.title)}</h3>${receipt}<p>${esc(n.text)}</p></div></article>`;
+      ${gift ? itemImg(gift.item) : ''}<div><h3>${esc(n.title)}</h3>${receipt}${voice || `<p>${esc(n.text)}</p>`}</div></article>`;
   });
   return `${title('清早', `第 ${modal.day} 日`)}<div class="morning-list">${notes.join('')}</div>
     ${actions(close('起身'))}`;

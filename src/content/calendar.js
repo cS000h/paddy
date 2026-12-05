@@ -62,5 +62,6 @@ const TERMS = [
   ['立秋', '处暑', '白露', '秋分', '寒露', '霜降'],
   ['立冬', '小雪', '大雪', '冬至', '小寒', '大寒'],
 ];
+export const TERM_NAMES = TERMS.flat();
 export const termOf = clock =>
   TERMS[clock.season][Math.floor(((clock.dayOfSeason - 1) * 6) / CALENDAR.seasonDays)];
