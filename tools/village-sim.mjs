@@ -24,6 +24,7 @@ import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
 import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
+import { narrationEvalRow } from '../src/sim/narration.js';
 
 const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
 
@@ -315,9 +316,34 @@ export function measure({ seeds = 200, days = 42, from = 1, onSeed = () => {} } 
   return data;
 }
 
+/** 与批量统计分开跑；提前收集见闻，避免睡醒时过期的事从样本里消失。 */
+export function exportNarrationRequests({ seeds = 1, days = 42, from = 1 } = {}) {
+  const rows = [];
+  for (let seed = from; seed < from + seeds; seed++) {
+    const game = settle(seed);
+    for (let i = 0; i < days; i++) {
+      toEvening(game);
+      const {
+        state: { world },
+      } = game.save();
+      const player = world.player.controls;
+      const out = game.dispatch('sleep', {});
+      if (!out.ok) throw new Error(out.reason);
+      const latest = game.save().state.world.witness.list;
+      const events = [
+        ...new Map([...world.witness.list, ...latest].map(x => [x.id, x])).values(),
+        ...world.narrate.mine,
+      ];
+      for (const item of game.ask('narrate.requests'))
+        rows.push(narrationEvalRow(item, events, player, seed));
+    }
+  }
+  return rows;
+}
+
 const USAGE =
   '用法：node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]' +
-  ' [--json 出.json] [--against 底.json --focus borrow,dark]';
+  ' [--json 出.json] [--against 底.json --focus borrow,dark] [--requests 请求.json]';
 
 /** 多种子的命令行。返回退出码：红线没守住、复现不了是 1，参数不对是 2。 */
 function main(argv) {
@@ -325,10 +351,25 @@ function main(argv) {
     const i = argv.indexOf('--' + key);
     return i >= 0 ? argv[i + 1] : fallback;
   };
-  const [seeds, days, from] = [opt('seeds'), opt('days', 42), opt('from', 1)].map(Number);
+  const exporting = argv.includes('--requests');
+  const [seeds, days, from] = [
+    opt('seeds', exporting ? 1 : undefined),
+    opt('days', 42),
+    opt('from', 1),
+  ].map(Number);
   if (![seeds, days, from].every(n => Number.isInteger(n) && n >= 1)) {
     console.error(USAGE);
     return 2;
+  }
+  if (exporting) {
+    const file = opt('requests');
+    if (!file || file.startsWith('--')) {
+      console.error(USAGE);
+      return 2;
+    }
+    mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+    writeFileSync(file, JSON.stringify(exportNarrationRequests({ seeds, days, from }), null, 2));
+    return 0;
   }
   const against = opt('against');
   let focus = [];
@@ -372,7 +413,8 @@ function main(argv) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  if (argv.includes('--seeds') || argv.includes('--focus')) process.exitCode = main(argv);
+  if (argv.some(arg => ['--seeds', '--focus', '--requests'].includes(arg)))
+    process.exitCode = main(argv);
   else {
     const args = argv.filter(a => !a.startsWith('--'));
     const quiet = argv.includes('--quiet');

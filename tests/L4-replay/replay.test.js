@@ -65,7 +65,8 @@ export function randomPlay(seed, steps) {
 // 借、接济、拿、传改走打分（#88）：这一局第 16 天云姑缺 4 文，石伯肯借了，不再来你院门口开口。
 // #101 加入水田状态、割稻后的见闻与粳糯收获，存档改为 v54。
 // #106 新增长桌宴席及次日见闻，存档改为 v55。
-const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '4a4cc82b' };
+// #108 过夜留下结构化的说书记录，公开风闻会给主角增加见闻。
+const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '7d0063ff' };
 
 test('乱玩 12 局、每局 400 步：每种命令都真的成功过，世界始终合法', () => {
   const seen = {};

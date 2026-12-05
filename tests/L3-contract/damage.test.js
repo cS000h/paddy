@@ -38,6 +38,7 @@ test('每人、每户、每张地图各一份的数据，少了一份或换成�
     w => (w.kitchens = []),
     w => (w.sensations = true),
     w => (w.teaDays = 2.5),
+    w => (w.narrate.told = { 'feastDish:hero': 700 }),
     w => delete w.land.hill,
     w => (w.achievements.stranger = { counts: {}, earned: {} }),
     w => delete w.people.yun,

@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  narrationRequests,
+  makeNarrationItem,
+  scoreNarration,
+  selectRumors,
+  selectChronicle,
+  narrationEvalRow,
+} from '../../src/sim/narration.js';
+import { narrate } from '../../src/sim/voice-check.js';
+import { exportNarrationRequests } from '../../tools/village-sim.mjs';
+
+const context = (changes = {}) => ({
+  player: 'hero',
+  day: 8,
+  seed: 23,
+  familiar: { shi: 3, gui: 1 },
+  told: {},
+  ...changes,
+});
+const event = (id, changes = {}) => ({
+  id,
+  day: 7,
+  act: 'treat',
+  who: 'gui',
+  map: 'tea',
+  place: 'tea',
+  knows: ['shi', 'gui', 'aman'],
+  ...changes,
+});
+
+test('只挑昨天的事，略过闲聊，四天内同人同事不重说', () => {
+  assert.equal(scoreNarration(event(1, { act: 'chat' }), context()), null);
+  assert.equal(scoreNarration(event(1, { day: 6 }), context()), null);
+  assert.equal(scoreNarration(event(1), context({ told: { 'treat:gui': 4 } })), null);
+  assert.equal(scoreNarration(event(1), context({ told: { 'treat:gui': 3 } })).first, false);
+  assert.equal(
+    scoreNarration(event(1), context({ festival: true })).score -
+      scoreNarration(event(1), context()).score,
+    25,
+  );
+});
+
+test('主角优先，其次是熟人和头一回，同日同人同事只占一条', () => {
+  const facts = [
+    event(1, { who: 'zhou', act: 'repay', knows: ['zhou', 'aman'] }),
+    event(2, { who: 'hero', act: 'withdraw', knows: ['hero', 'aman'] }),
+    event(3, { who: 'shi', act: 'repay' }),
+    event(4, { who: 'shi', act: 'repay' }),
+    event(5, { who: 'hero', act: 'reap', knows: ['hero', 'aman'] }),
+    event(6, { who: 'shi', act: 'aroma' }),
+  ];
+  const ctx = context({ told: { 'repay:shi': 1 } });
+  const pairs = selectRumors(facts, ctx);
+  assert.equal(pairs[0].mine, true);
+  assert.equal(pairs[1].event.id, 6);
+  assert.deepEqual(selectRumors(facts.toReversed(), ctx), pairs);
+  assert.equal(selectRumors(facts.slice(2, 4), ctx).length, 1);
+});
+
+test('只让知情的人说，选在场旁人，找不到再给当事的听者', () => {
+  const fact = event(1, { to: 'aman' });
+  const secret = event(2, { secret: true, knows: ['gui'] });
+  assert.equal(selectRumors([fact, secret], context())[0].speaker, 'shi');
+  assert.equal(selectRumors([{ ...fact, knows: ['gui', 'aman'] }], context())[0].speaker, 'aman');
+  assert.deepEqual(selectRumors([{ ...fact, knows: ['gui'] }], context()), []);
+  assert.equal(makeNarrationItem(fact, 'zhou', 'rumorHeadline', 'hero'), null);
+  assert.equal(makeNarrationItem(secret, 'gui', 'rumorHeadline', 'hero'), null);
+  assert.equal(selectChronicle([fact, secret], context()), null);
+  const seen = { ...secret, knows: ['hero', 'gui'] };
+  assert.equal(selectChronicle([fact, seen], context()), seen);
+  assert.equal(narrationRequests([fact, seen], context()).items[1].speaker, 'hero');
+});
+
+test('请求许可名单来自选中的事实，对照导出保留秘密但不改正常请求', () => {
+  const fact = event(1, { to: 'aman', thing: '青菜蛋炒饭' });
+  const secret = event(2, { who: 'yun', secret: true, knows: ['yun'], thing: '蛋花汤' });
+  const {
+    items: [item],
+    told,
+  } = narrationRequests([fact, secret], context());
+  assert.deepEqual(Object.keys(item), [
+    'key',
+    'genre',
+    'speaker',
+    'facts',
+    'limit',
+    'allowed',
+    'fallback',
+  ]);
+  assert.deepEqual(item.allowed, ['桂嫂', '阿满', '樟树茶摊', '青菜蛋炒饭']);
+  assert.deepEqual(told, ['treat:gui']);
+  assert.deepEqual(narrate.check(item, item.fallback), { ok: true });
+  const row = narrationEvalRow(item, [fact, secret], 'hero', 23);
+  assert.deepEqual(row.knownFacts, item.facts);
+  assert.equal(row.allFacts.length, 2);
+  assert.deepEqual(row.forbiddenEntities, ['云姑', '蛋花汤']);
+});
+
+test('二次校验拦下长句、格式违规和不在许可里的实体', () => {
+  const item = makeNarrationItem(event(1, { thing: '青菜蛋炒饭' }), 'shi', 'rumorHeadline', 'hero');
+  assert.deepEqual(narrate.check(item, '桂嫂做了青菜蛋炒饭。'), { ok: true });
+  assert.deepEqual(narrate.check(item, '桂嫂碰见小乔家人。'), {
+    ok: false,
+    reason: 'entity',
+    entity: '小乔',
+  });
+  assert.equal(narrate.check(item, '桂嫂炒了蛋炒饭。').reason, 'entity');
+  assert.equal(narrate.check(item, '禾'.repeat(13)).reason, 'clause_too_long');
+  assert.equal(narrate.check(item, '禾'.repeat(25)).reason, 'too_long');
+  assert.equal(narrate.check(item, '村里解锁了。').reason, 'banned_word');
+  for (const line of [
+    '桂嫂吃了3碗',
+    '桂嫂说abc',
+    '桂嫂说🍚',
+    '桂嫂说🇨🇳',
+    '桂嫂说（好）',
+    '桂嫂\n来了',
+  ])
+    assert.equal(narrate.check(item, line).reason, 'characters');
+});
+
+test('村志工具离线导出的批量文件可按种子复现', () => {
+  const args = { seeds: 1, days: 8, from: 1 };
+  const rows = exportNarrationRequests(args);
+  assert.ok(rows.length);
+  assert.deepEqual(exportNarrationRequests(args), rows);
+  assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
+  assert.ok(rows.every(row => row.knownFacts.length === 1 && row.allFacts.length >= 1));
+});

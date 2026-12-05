@@ -188,7 +188,17 @@ export const witness = {
 
     ctx.provide(
       'witness',
-      Object.freeze({ record: ctx.own(record), knows, untold, tell: ctx.own(tell) }),
+      Object.freeze({
+        record: ctx.own(record),
+        knows,
+        untold,
+        tell: ctx.own(tell),
+        eventsOn: (w, day) => w.witness.list.filter(item => item.day === day),
+        share: ctx.own((w, id, to) => {
+          const item = w.witness.list.find(x => x.id === id && !x.secret);
+          if (item && IDS.includes(to) && !item.knows.includes(to)) item.knows.push(to);
+        }),
+      }),
     );
   },
 };
