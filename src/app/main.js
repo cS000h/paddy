@@ -294,5 +294,6 @@ function start() {
       platform,
       problems,
       voiceRejected: voice.rejected,
+      voiceStale: voice.stale,
     };
 }

@@ -40,6 +40,10 @@ const interest = {
   feastEmpty: 20,
   feastMissed: 20,
 };
+// 网关请求、浏览器缓存和二次校验按同样的字段认一条；改字段时一起核对。
+export const narrationStamp = item =>
+  JSON.stringify([item.key, item.genre, item.speaker, item.facts, item.allowed, item.limit]);
+
 export const narrationKey = (/** @type {Event} */ event) => event.act + ':' + event.who;
 
 export function scoreNarration(/** @type {Event} */ event, /** @type {Context} */ context) {

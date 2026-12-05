@@ -1,20 +1,31 @@
 import { createVoice } from '../platform/voice.js';
 import { PEOPLE } from '../content/people.js';
+import { VOICE_REV } from '../content/voice/prompts.js';
 
 // 同一天同一个见闻键可能出现在两局里，缓存要连同交给模型的事实来认。
 const cachedAs = item =>
-  JSON.stringify([item.key, item.genre, item.speaker, item.facts, item.allowed, item.limit]);
+  JSON.stringify([
+    VOICE_REV,
+    item.key,
+    item.genre,
+    item.speaker,
+    item.facts,
+    item.allowed,
+    item.limit,
+  ]);
 
 export function createNarrationVoice({ game, url = '', transport = createVoice({ url }) }) {
   const inFlight = new Map();
   const session = new Map();
   let rejected = 0;
+  let stale = 0;
+  let epoch = 0;
 
   function read(item) {
     if (!url || !item) return undefined;
     const key = cachedAs(item);
     const text = session.get(key) ?? transport.get(key);
-    return text && game.ask('narrate.check', item.key, text)?.ok ? text : undefined;
+    return text && game.ask('narrate.check', item, text)?.ok ? text : undefined;
   }
 
   function voiceText(item) {
@@ -34,12 +45,19 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       else fresh.push(item);
     }
     if (fresh.length) {
+      const requestEpoch = epoch;
       const request = (async () => {
         const { items: received, cache } = await transport.request(fresh);
+        if (requestEpoch !== epoch) return;
         for (const { key, text } of received) {
           const item = fresh.find(row => row.key === key);
           if (!item) continue;
-          if (!game.ask('narrate.check', key, text)?.ok) {
+          const verdict = game.ask('narrate.check', item, text);
+          if (verdict?.reason === 'stale') {
+            stale++;
+            continue;
+          }
+          if (!verdict?.ok) {
             rejected++;
             continue;
           }
@@ -50,7 +68,9 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       })();
       const keys = fresh.map(cachedAs);
       for (const key of keys) inFlight.set(key, request);
-      const drop = () => keys.forEach(key => inFlight.delete(key));
+      const drop = () => {
+        for (const key of keys) if (inFlight.get(key) === request) inFlight.delete(key);
+      };
       request.then(drop, drop);
       pending.add(request);
     }
@@ -89,5 +109,19 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       : modal;
   }
 
-  return { overnight, voiceText, morningNotes, decorateModal, rejected: () => rejected };
+  return {
+    enabled: !!url,
+    overnight,
+    voiceText,
+    morningNotes,
+    decorateModal,
+    rejected: () => rejected,
+    stale: () => stale,
+    clear() {
+      epoch++;
+      inFlight.clear();
+      session.clear();
+      transport.clear();
+    },
+  };
 }

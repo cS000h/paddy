@@ -28,6 +28,7 @@ export function savesView(m, game) {
   const playlog = actions(
     button('exportPlaylog', '导出试玩记录'),
     button('clearPlaylog', '清空试玩记录'),
+    m.voiceOn ? button('clearVoice', '清掉 AI 写的话') : '',
   );
   // 这一局里程序出过错：把记录导出来，交给做游戏的人查
   const faults = m.faults
@@ -40,7 +41,9 @@ export function savesView(m, game) {
         ? button('openSpring', '切回普通档')
         : button('openHarvest', '打开秋社档'),
     )}
-    <h3>试玩记录</h3>${para(`记录只留在这个浏览器里，不会上传。现在有 ${m.playlogCount} 条。`)}${playlog}${dawnsBlock(m.dawns)}${faults}
+    <h3>试玩记录</h3>${para(`记录只留在这个浏览器里，不会上传。现在有 ${m.playlogCount} 条。`)}
+    ${m.voiceOn ? para('AI 写的话只存在这个浏览器里') : ''}
+    ${playlog}${dawnsBlock(m.dawns)}${faults}
     <h3>今天去哪里</h3>${HOW_TO.map(text => para(text)).join('')}
     ${para('手机请横过来玩。下载的 HTML 要交给能运行网页脚本的浏览器打开；聊天软件和文件预览可能只显示静态页面。', 'aside')}
     ${actions(close('回去', false))}`;

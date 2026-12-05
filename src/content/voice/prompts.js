@@ -1,5 +1,8 @@
 // 模型提示词与人物口吻，只给 server/ 用，不给玩家看。
-export const PERSONA_VOICES = Object.freeze({
+// 改提示词、人物口吻或换模型时加一，旧缓存随之失效。
+export const VOICE_REV = 1;
+
+export const PERSONA_VOICES = /* @__PURE__ */ Object.freeze({
   shi: {
     name: '石伯',
     role: '老农',
@@ -74,7 +77,7 @@ export const PERSONA_VOICES = Object.freeze({
   },
 });
 
-export const PROMPT_TEMPLATES = Object.freeze({
+export const PROMPT_TEMPLATES = /* @__PURE__ */ Object.freeze({
   system: [
     '你是江南青绿水墨乡村游戏《稻》的旁白与村民口吻润色助手。',
     '只用白描短句，总字数严格不超过要求上限。',

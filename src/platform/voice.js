@@ -34,10 +34,11 @@ export function createVoice({
   url = '',
   storage = browserStorage(),
   fetch: fetchImpl = globalThis.fetch,
-  timeoutMs = 10_000,
+  timeoutMs = 12_000,
 } = {}) {
   const memory = new Map();
   let cleared = false;
+  let broken = false;
   function entries() {
     return new Map([...(cleared ? [] : read(storage)), ...memory]);
   }
@@ -51,8 +52,9 @@ export function createVoice({
     try {
       storage?.setItem(storageKey, JSON.stringify(latest));
       cleared = false;
+      broken = false;
     } catch {
-      cleared = true;
+      broken = true;
     }
   }
   function clear() {
@@ -101,5 +103,5 @@ export function createVoice({
     });
   }
 
-  return { request, get: key => entries().get(key), remember, clear };
+  return { request, get: key => entries().get(key), remember, clear, storageBroken: () => broken };
 }

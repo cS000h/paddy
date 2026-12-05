@@ -81,9 +81,13 @@ function requestBudget(now, daily) {
         day = period;
         used = 0;
       }
-      if (used + items > daily) return false;
+      if (used + items > daily) return null;
       used += items;
-      return true;
+      return period;
+    },
+    release(items, reservedDay) {
+      if (day === reservedDay && day === Math.floor(now() / 86_400_000))
+        used = Math.max(0, used - items);
     },
   };
 }
@@ -106,7 +110,8 @@ async function writeModel(item, config, fetchImpl, signal) {
   });
   if (!response.ok) return null;
   const data = await response.json();
-  return JSON.parse(data.choices?.[0]?.message?.content ?? 'null')?.text;
+  const content = data.choices?.[0]?.message?.content;
+  return typeof content === 'string' ? { text: JSON.parse(content)?.text } : null;
 }
 
 export function createGateway({
@@ -114,7 +119,7 @@ export function createGateway({
   fetch: fetchImpl = globalThis.fetch,
   now = Date.now,
   log = entry => console.log(JSON.stringify(entry)),
-  timeoutMs = 10_000,
+  timeoutMs = 8_000,
 } = {}) {
   const key = env.DEEPSEEK_API_KEY;
   const config = {
@@ -189,22 +194,26 @@ export function createGateway({
       return send(res, 400, { reason: 'invalid_items' });
     if (config.mode === 'off') return send(res, 200, { items: [] });
     if (config.mode === 'deepseek' && !config.key) return send(res, 503, { reason: 'unavailable' });
-    if (config.mode === 'deepseek' && !budget.reserveModel(batch.items.length)) {
-      return send(res, 429, { reason: 'rate_limit' });
-    }
+    const deepseek = config.mode === 'deepseek';
+    const reservedDay = deepseek ? budget.reserveModel(batch.items.length) : null;
+    if (deepseek && reservedDay === null) return send(res, 429, { reason: 'rate_limit' });
 
     const started = now();
     const signal = AbortSignal.timeout(timeoutMs);
     const finished = new Map();
+    let answered = 0;
     const work = Promise.all(
       batch.items.map(async item => {
         try {
-          const text =
-            config.mode === 'mock'
-              ? checkNarration(item, item.fallback).ok
-                ? item.fallback
-                : '记下了。'
-              : await writeModel(item, config, fetchImpl, signal);
+          let text = item.fallback;
+          if (deepseek) {
+            const answer = await writeModel(item, config, fetchImpl, signal);
+            if (!answer || signal.aborted) return;
+            answered++;
+            text = answer.text;
+          } else if (!checkNarration(item, text).ok) {
+            text = '记下了。';
+          }
           if (!signal.aborted && checkNarration(item, text).ok) {
             finished.set(item.key, { key: item.key, text });
           }
@@ -221,6 +230,7 @@ export function createGateway({
         ended();
       });
     });
+    if (deepseek) budget.release(batch.items.length - answered, reservedDay);
     const items = batch.items.flatMap(({ key }) => (finished.has(key) ? [finished.get(key)] : []));
     log({ at: started, count: batch.items.length, ms: now() - started, ok: items.length });
     return send(res, 200, { items, ...(config.mode === 'mock' ? { mock: true } : {}) });

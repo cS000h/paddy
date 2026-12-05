@@ -60,7 +60,7 @@ test('网关校验批量协议、来源、尺寸和次数', async t => {
 
 test('真网关模式保留合格文字，超时、超限和关闭有兜底', async t => {
   const logs = [];
-  const output = ['村里解锁了。', '新米下来了。', '谷子熟了。'];
+  const output = ['村里解锁了。', '新米下来了。', '谷子熟了。', '', '', '稻熟了。'];
   let calls = 0;
   const { post } = await run(t, {
     env: { DEEPSEEK_API_KEY: 'test-key', VOICE_DAILY: '4', VOICE_MODE: 'deepseek' },
@@ -68,7 +68,8 @@ test('真网关模式保留合格文字，超时、超限和关闭有兜底', as
     log: log => logs.push(log),
     fetch: async () => {
       const text = output[calls++];
-      if (!text) return new Promise(() => {});
+      if (calls === 4) return new Promise(() => {});
+      if (calls === 5) return new Response('', { status: 500 });
       return Response.json({ choices: [{ message: { content: JSON.stringify({ text }) } }] });
     },
   });
@@ -79,8 +80,13 @@ test('真网关模式保留合格文字，超时、超限和关闭有兜底', as
   assert.deepEqual(await (await post([item, other])).json(), {
     items: [{ key: item.key, text: output[2] }],
   });
+  assert.deepEqual(await (await post([item])).json(), { items: [] });
+  assert.deepEqual(await (await post([item])).json(), {
+    items: [{ key: item.key, text: output[5] }],
+  });
+  // 已响应但违反规则的那条仍占额度，超时与 HTTP 错误才退回。
   assert.equal((await post([item])).status, 429);
-  assert.equal(calls, 4);
+  assert.equal(calls, 6);
   assert.deepEqual(Object.keys(logs[0]), ['at', 'count', 'ms', 'ok']);
   assert.doesNotMatch(JSON.stringify(logs), /test-key|新米/);
 });
@@ -168,4 +174,67 @@ test('请求超时、断网、无效回包和浏览器禁存储都能继续', as
   assert.equal(voice.get(item.key), item.fallback);
   voice.clear();
   assert.equal(voice.get(item.key), undefined);
+});
+
+test('网关默认八秒，浏览器默认十二秒', async t => {
+  const timeout = AbortSignal.timeout;
+  const used = [];
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    used.push(ms);
+    return timeout(ms);
+  });
+  const { url } = await run(t, { env: { VOICE_MODE: 'mock' } });
+  const voice = createVoice({ url });
+  assert.equal((await voice.request([item])).items.length, 1);
+  assert.ok(used.includes(8000));
+  assert.ok(used.includes(12000));
+});
+
+test('上一个 UTC 日的失败不退回今日额度', async t => {
+  let now = 0;
+  let finish;
+  const arrived = Promise.withResolvers();
+  let call = 0;
+  const { post } = await run(t, {
+    env: { VOICE_MODE: 'deepseek', DEEPSEEK_API_KEY: 'test-key', VOICE_DAILY: '1' },
+    now: () => now,
+    fetch: async () => {
+      if (call++ === 0) {
+        const first = Promise.withResolvers();
+        finish = first.resolve;
+        arrived.resolve();
+        return first.promise;
+      }
+      const text = '新米下来了。';
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ text }) } }] });
+    },
+  });
+  const yesterday = post([item]);
+  await arrived.promise;
+  now = 86_400_000;
+  assert.equal((await (await post([item])).json()).items.length, 1);
+  finish(new Response('', { status: 500 }));
+  assert.deepEqual(await (await yesterday).json(), { items: [] });
+  assert.equal((await post([item])).status, 429);
+});
+
+test('写入失败仍可读到已落盘的句子，恢复写入后清掉错误状态', () => {
+  let saved = JSON.stringify([['prior', '旧句']]);
+  let blocked = true;
+  const storage = {
+    getItem: () => saved,
+    setItem: (_, value) => {
+      if (blocked) throw new Error('quota');
+      saved = value;
+    },
+  };
+  const voice = createVoice({ storage });
+  voice.remember('recent', '这次的话');
+  assert.equal(voice.storageBroken(), true);
+  assert.equal(voice.get('prior'), '旧句');
+  assert.equal(voice.get('recent'), '这次的话');
+  blocked = false;
+  voice.remember('newer', '新写的话');
+  assert.equal(voice.storageBroken(), false);
+  assert.equal(createVoice({ storage }).get('prior'), '旧句');
 });

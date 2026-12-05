@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createNarrationVoice } from '../../src/app/voice.js';
+import { VOICE_REV } from '../../src/content/voice/prompts.js';
 
 const item = {
   key: 'news.38.1',
@@ -13,18 +14,20 @@ const item = {
 };
 const clean = '昨日稻熟了。';
 
-function testbed(request, url = '/api/voice', cache = new Map()) {
+function testbed(request, url = '/api/voice', cache = new Map(), current = () => item) {
   const game = {
-    ask(query, key, text) {
+    ask(query, candidate, text) {
       if (query === 'narrate.requests') return [item];
       if (query === 'narrate.morning') return { headline: item, tea: true };
-      return { ok: key === item.key && text === clean };
+      if (candidate !== current()) return { ok: false, reason: 'stale' };
+      return { ok: text === clean };
     },
   };
   const transport = {
     request,
     get: key => cache.get(key),
     remember: (key, text) => cache.set(key, text),
+    clear: () => cache.clear(),
   };
   return createNarrationVoice({ game, url, transport });
 }
@@ -77,4 +80,60 @@ test('模拟句在当前页面可用，标注 AI 写且新实例读不到', asyn
   assert.equal(storage.size, 0);
   const reload = testbed(assert.fail, '/api/voice', storage);
   assert.deepEqual(reload.voiceText(item), { text: item.fallback, ai: false });
+});
+
+const reply = { items: [{ key: item.key, text: clean }], cache: true };
+
+test('迟到回包来自已换掉的见闻时，只算过期', async () => {
+  let current = item;
+  let settle;
+  const storage = new Map();
+  const app = testbed(
+    () => new Promise(resolve => (settle = resolve)),
+    '/api/voice',
+    storage,
+    () => current,
+  );
+  const pending = app.overnight();
+  current = { ...item, allowed: ['鲫鱼'] };
+  settle(reply);
+  await pending;
+  assert.equal(app.stale(), 1);
+  assert.equal(app.rejected(), 0);
+  assert.equal(storage.size, 0);
+});
+
+test('清除后丢掉旧批次且允许新一批，不让旧批次清掉正在请求的键', async () => {
+  const storage = new Map();
+  const pending = [];
+  const app = testbed(() => new Promise(resolve => pending.push(resolve)), '/api/voice', storage);
+  const old = app.overnight();
+  app.clear();
+  const fresh = app.overnight();
+  pending[0](reply);
+  await old;
+  assert.equal(storage.size, 0);
+  assert.equal(app.voiceText(item).ai, false);
+
+  const duplicate = app.overnight();
+  assert.equal(pending.length, 2);
+  pending[1](reply);
+  await Promise.all([fresh, duplicate]);
+  assert.equal(app.voiceText(item).ai, true);
+  app.clear();
+  assert.equal(storage.size, 0);
+  assert.equal(app.voiceText(item).ai, false);
+});
+
+test('缓存版本变更使旧句自然失效，新句写入当前版本的键', async () => {
+  const fields = [item.key, item.genre, item.speaker, item.facts, item.allowed, item.limit];
+  const storage = new Map([
+    [JSON.stringify(fields), clean],
+    [JSON.stringify([VOICE_REV - 1, ...fields]), clean],
+  ]);
+  const app = testbed(async () => reply, '/api/voice', storage);
+  assert.equal(app.voiceText(item).ai, false);
+  await app.overnight();
+  assert.equal(storage.get(JSON.stringify([VOICE_REV, ...fields])), clean);
+  assert.equal(app.voiceText(item).ai, true);
 });

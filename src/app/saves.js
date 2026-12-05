@@ -29,6 +29,7 @@ export function saveActions({
   loadProblem,
   problems,
   playlog,
+  voice,
   openHarvest,
   switchSlot,
 }) {
@@ -48,6 +49,7 @@ export function saveActions({
           .filter(d => d.day),
         faults: problems.list().reduce((n, e) => n + e.count, 0),
         playlogCount: playlog.size(),
+        voiceOn: voice.enabled,
       },
     });
   /** 先把要换上的存档读一遍（读不了就抛错，由调用的地方说清楚），再请玩家确认。 */
@@ -98,6 +100,10 @@ export function saveActions({
       if (!data) return show('还没有试玩记录。');
       platform.files.download('稻-试玩记录.json', data);
       show('试玩记录已交给浏览器下载。');
+    },
+    clearVoice() {
+      voice.clear();
+      show('AI 写的话已清掉，之后显示原句。');
     },
     clearPlaylog() {
       shell.set({
