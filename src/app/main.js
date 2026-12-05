@@ -152,6 +152,11 @@ function start() {
     ...marketActions(deps),
     ...decorActions(deps),
     ...fieldActions(deps),
+    paddyGate({ to }) {
+      if (shell.get().modal?.kind !== 'paddyGate') return;
+      shell.set({ modal: null });
+      world.setPaddyGate(to);
+    },
     paddyPound({ item }) {
       if (shell.get().modal?.kind !== 'paddyMill') return;
       shell.set({ modal: null });

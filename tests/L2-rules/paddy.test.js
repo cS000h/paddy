@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame } from '../../src/port/game.js';
 import { ITEMS } from '../../src/content/items.js';
-import { MAPS, walkable } from '../../src/content/maps/index.js';
+import { PADDY } from '../../src/content/paddy.js';
+import { WEATHER_TYPES } from '../../src/content/weather.js';
+import { MAPS, actAt, walkable, waterSource } from '../../src/content/maps/index.js';
 import { RECIPES } from '../../src/content/recipes.js';
 import { newGame, must, refused, stocked, carried, STOVE } from '../helpers.js';
 
@@ -156,4 +158,89 @@ test('v53 旧档经 v54 水田迁移升到当前版：给水田补默认值，�
     g.ask('paddy').strips.map(s => s.cutBy),
     Array(4).fill('shi'),
   );
+});
+
+const gate = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
+
+function paddyWeather(base, level, weather, changes = {}) {
+  const snap = save(base);
+  Object.assign(snap.state.world.paddy, { level, ...changes });
+  Object.assign(snap.state.world.weather, {
+    today: 'overcast',
+    now: 'overcast',
+    tomorrow: weather,
+  });
+  return resume(snap);
+}
+
+test('南埂只有一个水口；三种拨法次早随天气结算，最后一拨生效，旧格式中途可读', () => {
+  const base = skip(newGame(), 21);
+  assert.equal(MAPS.yard.objects.filter(([kind]) => kind === 'paddyGate').length, 1);
+  assert.equal(actAt(MAPS.yard, 29, 26).act, 'paddyGate');
+  assert.ok(walkable(MAPS.yard, gate.x, gate.y));
+  for (const weather of Object.keys(WEATHER_TYPES).filter(w => w !== 'snow')) {
+    for (const [to, delta] of Object.entries(PADDY.gateWater)) {
+      const g = paddyWeather(base, 14, weather);
+      const bad = refused(g, 'paddy.gate', { to, at: { x: 18, y: 26, dir: 'right' } });
+      assert.match(bad, /南埂/);
+      must(g, 'paddy.gate', { to: to === 'in' ? 'out' : 'in', at: gate });
+      assert.ok(must(g, 'paddy.gate', { to, at: gate }).includes('paddy.gated'));
+      assert.equal(g.ask('paddy').level, 14);
+      const loaded = resume(save(g));
+      assert.equal(loaded.save().version, 56);
+      assert.equal(loaded.ask('paddy').gate, to);
+      must(loaded, 'sleep');
+      const expected = Math.max(0, Math.min(30, 14 + delta + WEATHER_TYPES[weather].water));
+      assert.equal(loaded.ask('paddy').level, expected, weather + '/' + to);
+      assert.equal(loaded.ask('paddy').gate, null);
+    }
+  }
+});
+
+test('暴雨能放水防涝，拨得更准留下一条见闻；连续干旱欠水会累计', () => {
+  const base = skip(newGame(), 28);
+  const covered = paddyWeather(base, 24, 'storm');
+  const drained = paddyWeather(base, 24, 'storm');
+  assert.equal(covered.ask('paddy').shiGate, 'shut');
+  must(drained, 'paddy.gate', { to: 'out', at: gate });
+  must(covered, 'sleep');
+  must(drained, 'sleep');
+  assert.equal(covered.ask('paddy').level, 30);
+  assert.equal(covered.ask('paddy').flooded, true);
+  assert.equal(drained.ask('paddy').level, 22);
+  assert.equal(drained.ask('paddy').flooded, false);
+  assert.equal(covered.ask('paddy').off, drained.ask('paddy').off + 1);
+  assert.ok(drained.ask('heard').some(x => x.act === 'tendPaddy'));
+
+  const dry = paddyWeather(base, 5, 'sunny', { dryDays: 1 });
+  must(dry, 'paddy.gate', { to: 'shut', at: gate });
+  must(dry, 'sleep');
+  assert.equal(dry.ask('paddy').dryDays, 2);
+});
+
+test('排干的田打不了水，南沟照常能打；水管得差也能割、掼、舂出秋社新米', () => {
+  const base = skip(newGame(), 37);
+  const g = paddyWeather(base, 10, 'sunny', { off: 19 });
+  must(g, 'paddy.gate', { to: 'out', at: gate });
+  must(g, 'sleep');
+  assert.equal(g.ask('paddy').level, 0);
+  assert.equal(waterSource(MAPS.yard, 28, 25, g.ask('paddy').level), false);
+  assert.equal(waterSource(MAPS.yard, 28, 27, g.ask('paddy').level), true);
+  assert.equal(g.ask('farm.why', 'refill', 28, 25, gate), '田里没水了');
+  assert.notEqual(g.ask('farm.why', 'refill', 28, 27, gate), '田里没水了');
+  must(g, 'paddy.reap', field(29));
+  must(g, 'paddy.thresh', { at: bucket });
+  must(g, 'paddy.pound', { at: mortar, item: 'grain' });
+  assert.equal(counts(g, 'newRice'), 2);
+});
+
+test('冬末拨水口跨年照算，休耕不记水不对的天数', () => {
+  const base = skip(newGame(), 56);
+  const g = paddyWeather(base, 15, 'sunny', { off: 19 });
+  must(g, 'paddy.gate', { to: 'in', at: gate });
+  must(g, 'sleep');
+  assert.equal(g.ask('paddy').year, 2);
+  assert.equal(g.ask('paddy').level, 23);
+  assert.equal(g.ask('paddy').gate, null);
+  assert.equal(g.ask('paddy').off, 0);
 });

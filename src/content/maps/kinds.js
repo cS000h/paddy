@@ -45,6 +45,7 @@ export const OBJECTS = Object.freeze({
   'gate.arch': {},
   vat: { foot: [0, 0, 0, 0], act: 'water', drink: 'vat' },
   threshingTub: { foot: [0, 0, 0, 0], act: 'paddyThresh' },
+  paddyGate: { foot: [0, 0, 0, 0], act: 'paddyGate' },
   riceMortar: { foot: [0, 0, 0, 0], act: 'paddyMill' },
   well: { foot: [0, 0, 0, 0], act: 'water', drink: 'well' },
   forage: { act: 'outing' },

@@ -11,6 +11,7 @@ export const PADDY = Object.freeze({
     { left: 32, right: 34, variety: 'japonica' },
   ],
   bucket: { x: 23, y: 13 },
+  gate: { x: 29, y: 26 },
   mortar: { x: 23, y: 14 },
   // 日历把一年压成 56 天。水的好坏只影响品相，不能断掉秋社的新米。
   days: { seedling: 15, tillering: 20, drying: 25, heading: 27, filling: 32, ripe: 36, shi: 39 },
@@ -26,10 +27,22 @@ export const PADDY = Object.freeze({
     stubble: { label: '稻茬', water: null },
   },
   windows: { nursery: ['立夏', '小满'], planting: ['芒种', '夏至'] },
+  gateWater: { in: 14, out: -14, shut: 0 },
+  gateSaved: { in: 'open', out: 'drain', shut: 'close' },
+  gateLabels: { in: '引水', out: '放水', shut: '堵上水口' },
+  waterLastDay: 38,
+  waterSourceMin: 4,
+  dryWarning: 2,
   grainN: 3,
   riceN: 2,
   progress: { dryDays: 3, drainTo: 0, baseWater: 12, missedWaterPenalty: 2, maxPenalty: 16 },
 });
+
+export const PADDY_WATER_LINES = {
+  better: ['石伯说，昨夜水口拨得正好。', '你看准了天色，水口拨得正好。'],
+  worse: ['昨夜水口拨岔了，石伯又拨了回来。', '田里的水不合时，石伯早上又去拨了水口。'],
+  harvest: ['水管得好，今年谷粒饱。', '今年谷粒长得平常。', '今年水不对的日子多，瘪谷也多些。'],
+};
 
 export const RICE_VARIETIES = Object.freeze({
   japonica: { name: '中秋稻', grain: 'grain', rice: 'newRice' },

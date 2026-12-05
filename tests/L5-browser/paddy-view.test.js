@@ -155,6 +155,46 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
     }
   }
 
+  // 两端都点场景中的同一个锚点，不直接调用水口命令。
+  for (const touch of [false, true]) {
+    const saved = structuredClone(snapshots.get(30));
+    Object.assign(saved.state.world.people.hero, { x: 28, y: 26, dir: 'right' });
+    const { p, ctx, errors } = await openAt(saved, touch);
+    const device = touch ? 'phone' : 'desktop';
+    const openGate = async () => {
+      const pt = await onScreen(p, 29, 26);
+      if (touch) await p.touchscreen.tap(pt.x, pt.y);
+      else await p.mouse.click(pt.x, pt.y);
+      await p.locator('[data-do="paddyGate"][data-to="in"]').waitFor();
+    };
+    try {
+      for (const to of ['in', 'out', 'shut']) {
+        await openGate();
+        const button = p.locator('[data-do="paddyGate"][data-to="' + to + '"]');
+        if (touch) await button.tap();
+        else await button.click();
+        await until(p, () => !window.__dao.shell.get().modal);
+        assert.equal(await p.evaluate(() => window.__dao.game.ask('paddy').gate), to);
+        assert.equal(
+          await p.evaluate(() => {
+            const gate = window.__dao.world.scene().scenery.find(s => s.kind === 'paddyGate');
+            return gate.sprite.texture.key.includes('paddyGate') ? gate.look : 'missing';
+          }),
+          to === 'shut' ? null : to,
+        );
+        await frames(p, 16);
+        await p.evaluate(() => document.fonts.ready.then(() => true));
+        await p.screenshot({
+          path: path.join(dir, 'gate-' + device + '-' + to + '.png'),
+          animations: 'disabled',
+        });
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await ctx.close();
+    }
+  }
+
   for (const y of [13, 14]) {
     const old = structuredClone(snapshots.get(38));
     Object.assign(old.state.world.people.hero, { x: 23, y });

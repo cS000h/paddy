@@ -1,5 +1,13 @@
 import { PADDY } from '../content/paddy.js';
-import { PADDY_WATERS, PADDY_CROPS, paddyGround, paddyCrop, riceSheaf } from '../art/index.js';
+import {
+  PADDY_WATERS,
+  PADDY_CROPS,
+  paddyGround,
+  paddyCrop,
+  riceSheaf,
+  wiltedCrop,
+} from '../art/index.js';
+import { waterSource } from '../content/maps/index.js';
 import { TILE, findPath } from './logic.js';
 import { DEPTH } from './depth.js';
 
@@ -23,11 +31,7 @@ export function paddyLook(view, x, y) {
   const crop = view.strips[i].cutBy ? 'stubble' : (STAGE[view.stage] ?? null);
   const level = view.level;
   const water =
-    crop === 'stubble' || view.stage === 'drying' || level <= 4
-      ? 'dry'
-      : level >= 25
-        ? 'deep'
-        : 'shallow';
+    level < PADDY.waterSourceMin ? 'dry' : view.flooded || level >= 25 ? 'deep' : 'shallow';
   return { water, crop, variant: variant(x, y) };
 }
 
@@ -46,14 +50,26 @@ export function approachPaddy(walk, from, hit) {
     [PADDY.south, 1, 'up'],
   ]) {
     const target = { ...hit, y: row };
-    if (!walk(hit.x, row + step)) continue;
-    const path = findPath(walk, from, { x: hit.x, y: row + step });
-    if (path && (!best || path.length < best.path.length)) best = { path, target, dir };
+    const y = row + step;
+    // 南埂水口占这一格，仍可从相邻的一格伸镰，不必绕到北埂。
+    const stands = walk(hit.x, y) ? [hit.x] : [hit.x - 1, hit.x + 1];
+    for (const x of stands) {
+      if (!walk(x, y)) continue;
+      const path = findPath(walk, from, { x, y });
+      if (path && (!best || path.length < best.path.length)) best = { path, target, dir };
+    }
   }
   return best;
 }
 
+export function sceneWaterSource(scene, x, y) {
+  const level =
+    scene.map.id === PADDY.map && paddyStrip(x, y) >= 0 ? scene.deps.game.ask('paddy').level : null;
+  return waterSource(scene.map, x, y, level);
+}
+
 export function paddyThing(thing) {
+  if (thing?.act === 'paddyGate') return { ...thing, mode: 'gate' };
   if (thing?.act === 'paddyThresh') return { ...thing, mode: 'thresh' };
   if (thing?.act === 'paddyMill') return { ...thing, mode: 'pound' };
   return null;
@@ -62,6 +78,12 @@ const VERB = { reap: '割稻', thresh: '掼稻', pound: '舂米' };
 
 export function paddyHint(scene, t) {
   const q = scene.deps.game.ask('paddy', scene.at(), t);
+  if (t.mode === 'gate')
+    return {
+      text: q.gateWhy || '看看水口和苗情',
+      verb: '水口',
+      ok: !q.gateWhy,
+    };
   const verb = VERB[t.mode];
   const reason =
     t.mode === 'reap'
@@ -77,6 +99,15 @@ export function paddyHint(scene, t) {
 export function doPaddy(scene, t, item = null) {
   const { game, shell, platform } = scene.deps;
   const q = game.ask('paddy', scene.at(), t);
+  if (t.mode === 'gate') {
+    if (q.gateWhy) return scene.refuse(q.gateWhy);
+    if (!item) return shell.set({ modal: { kind: 'paddyGate' } });
+    const out = scene.send('paddy.gate', t, { to: item });
+    if (!out.ok) return scene.refuse(out.reason);
+    const info = out.facts.find(f => f.type === 'paddy.gated');
+    if (info) shell.toast(info.data.line);
+    return out;
+  }
   if (t.mode === 'pound' && !item) {
     const ready = q.pound.filter(o => !o.reason);
     if (ready.length > 1) return shell.set({ modal: { kind: 'paddyMill', options: ready } });
@@ -109,7 +140,11 @@ const cropKey = (crop, v) => 'paddy:crop:' + crop + ':' + v;
 export function paddyTextures(add) {
   for (let v = 0; v < 16; v++) {
     for (const water of PADDY_WATERS) add(groundKey(water, v), paddyGround(water, v));
-    for (const crop of PADDY_CROPS) add(cropKey(crop, v), paddyCrop(crop, v));
+    for (const crop of PADDY_CROPS) {
+      const grid = paddyCrop(crop, v);
+      add(cropKey(crop, v), grid);
+      if (crop !== 'ripe' && crop !== 'stubble') add(cropKey(crop, v) + ':dry', wiltedCrop(grid));
+    }
   }
   add('paddy:sheaf', riceSheaf());
 }
@@ -154,14 +189,25 @@ export function setupPaddy(scene) {
   const refresh = () => {
     const q = scene.deps.game.ask('paddy');
     const count = q.sheaves.japonica + q.sheaves.glutinous;
-    const key = [q.stage, q.level, ...q.strips.map(s => s.cutBy), count].join(':');
+    const gate = scene.scenery.find(s => s.kind === 'paddyGate');
+    const look = q.gate && q.gate !== 'shut' ? q.gate : null;
+    if (gate && gate.look !== look) {
+      gate.look = look;
+      if (scene.season !== null) scene.dress(gate);
+    }
+    const key = [q.stage, q.level, q.dryDays, q.flooded, ...q.strips.map(s => s.cutBy), count].join(
+      ':',
+    );
     if (key === last) return;
     last = key;
     for (const c of cells) {
       const { water, crop, variant: v } = paddyLook(q, c.x, c.y);
       c.ground.setTexture(groundKey(water, v));
       c.plant.setVisible(!!crop);
-      if (crop) c.plant.setTexture(cropKey(crop, v));
+      if (crop) {
+        const dry = q.dryDays >= PADDY.dryWarning && crop !== 'ripe' && crop !== 'stubble';
+        c.plant.setTexture(cropKey(crop, v) + (dry ? ':dry' : ''));
+      }
     }
     bundles.forEach((sprite, i) => sprite.setVisible(i < count));
   };

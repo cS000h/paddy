@@ -19,7 +19,12 @@ test('水田随七段时令和割垄变换，水位映射三种田底', () => {
   };
   for (const [stage, crop] of Object.entries(timeline))
     assert.equal(paddyLook({ ...q, stage }, 28, 20).crop, crop);
-  assert.equal(paddyLook({ ...q, stage: 'drying' }, 28, 20).water, 'dry');
+  assert.equal(paddyLook({ ...q, stage: 'drying', level: 0 }, 28, 20).water, 'dry');
+  // 暴雨时晒田也会积水，画面不能用阶段掩盖真实水位。
+  assert.equal(
+    paddyLook({ ...q, stage: 'drying', level: 26, flooded: true }, 28, 20).water,
+    'deep',
+  );
   for (const [level, water] of [
     [0, 'dry'],
     [14, 'shallow'],
@@ -44,7 +49,8 @@ test('点击垄中央走北或南埂；键盘只在规则允许且未割时抢�
   const hit = paddyTarget(scene, 29, 22, true);
   const walk = (x, y) => walkable(map, x, y);
   assert.equal(approachPaddy(walk, { x: 29, y: 18 }, hit).target.y, 19);
-  assert.equal(approachPaddy(walk, { x: 29, y: 26 }, hit).target.y, 25);
+  assert.equal(walk(29, 26), false); // 新水口占南埂这一格
+  assert.equal(approachPaddy(walk, { x: 28, y: 26 }, hit).target.y, 25);
   assert.equal(paddyTarget(scene, 29, 19).kind, 'paddy');
   q.reapWhy = '站到这一垄旁的田埂上';
   assert.equal(paddyTarget(scene, 29, 19), null);

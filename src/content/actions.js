@@ -22,6 +22,7 @@ export const ACTIONS = Object.freeze({
   seed: { id: 'seed', kind: 'farm', energy: 1, outdoor: true, label: '播种' },
   can: { id: 'can', kind: 'farm', energy: 2, outdoor: true, label: '浇水' },
   hand: { id: 'hand', kind: 'farm', energy: 1, outdoor: true, label: '采收' },
+  paddyGate: { id: 'paddyGate', kind: 'farm', energy: 2, outdoor: true, label: '拨水口' },
   reap: { id: 'reap', kind: 'farm', energy: 6, outdoor: true, label: '割稻' },
   thresh: { id: 'thresh', kind: 'farm', energy: 5, outdoor: true, label: '掼稻' },
   pound: { id: 'pound', kind: 'farm', energy: 5, outdoor: true, label: '舂米' },

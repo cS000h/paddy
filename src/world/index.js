@@ -74,6 +74,10 @@ export function createWorld(deps) {
       const s = scene();
       return s?.player ? work(s, group, id, target) : null;
     },
+    setPaddyGate(to) {
+      const s = scene();
+      if (s?.player) return doPaddy(s, { ...PADDY.gate, mode: 'gate' }, to);
+    },
     millRice(item) {
       const s = scene();
       if (s?.player) return doPaddy(s, { ...PADDY.mortar, mode: 'pound' }, item);

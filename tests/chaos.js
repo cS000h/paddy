@@ -917,6 +917,11 @@ export function createChaos(seed, { hostile = 0, saved = null, debug = true } = 
   function step() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
+    if (clock.season === 1 && !tally['paddy.gate']?.ok && hero().map === 'yard') {
+      const at = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
+      const q = game.ask('paddy', at);
+      if (!q.gateWhy && hero().energy > 5) return send('paddy.gate', { to: q.shiGate, at });
+    }
     if (game.ask('almanac').today?.id === 'qiushe') {
       if (clock.minute === 360 && game.revision() === clock.day && game.ask('growth').origin)
         return send('origin.harvest');

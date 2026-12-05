@@ -60,6 +60,7 @@ const objects = [
   ['stove', 10, 8],
   ['vat', 12, 8],
   ['threshingTub', PADDY.bucket.x, PADDY.bucket.y],
+  ['paddyGate', PADDY.gate.x, PADDY.gate.y],
   ['riceMortar', PADDY.mortar.x, PADDY.mortar.y],
   ['pickleJar', 13, 8, { station: 'pickle', label: '腌菜坛', build: 'pickle' }],
   ['tree.peach', 4, 8],
