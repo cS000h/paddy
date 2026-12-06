@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createGame } from '../../src/port/game.js';
+import { createSim, PLUGINS } from '../../src/sim/index.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { bestFire, must, newGame, stocked, STOVE } from '../helpers.js';
 
@@ -16,6 +18,9 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   must(g, 'sleep');
   const book = g.ask('narrate.book');
   assert.equal(book.length, 36);
+  assert.deepEqual(g.ask('narrate.book', 28), book.slice(0, 28));
+  assert.deepEqual(g.ask('narrate.book', 0), []);
+  assert.deepEqual(g.ask('narrate.book', 100), book);
   assert.equal(book[0].facts[0].act, 'reap');
   assert.ok(book[0].mine);
   for (const item of g.ask('narrate.requests')) {
@@ -28,6 +33,36 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   const resumed = createGame({ saved });
   assert.deepEqual(resumed.ask('narrate.book'), book);
   assert.deepEqual(resumed.ask('narrate.requests'), g.ask('narrate.requests'));
+});
+
+test('四十天的批量请求与重构前一致，包含头条、余音与村志', () => {
+  const game = newGame(6);
+  const requests = [];
+  for (let day = 1; day <= 40; day++) {
+    const items = game.ask('narrate.requests');
+    requests.push(items);
+    for (const item of items)
+      assert.deepEqual(game.ask('narrate.check', item, item.fallback), { ok: true });
+    if (day === 36) must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
+    must(game, 'sleep');
+  }
+  // 来自重构前的同种子与命令序列，锁定每天的条目顺序和全部字段。
+  const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
+  assert.equal(digest, 'df7b84164156e73b758b9a090297a3b55e1e9c99dbe2d54990e9d635ad50ea28');
+});
+
+test('插件启动时拒绝重复登记叙事来源', () => {
+  const duplicate = {
+    id: 'test.duplicateVoiceSource',
+    requires: ['voices'],
+    install({ services: { voices } }) {
+      voices.provide('book', { requests: () => [], find: () => null });
+    },
+  };
+  assert.throws(
+    () => createSim({ plugins: [...PLUGINS, duplicate] }),
+    /Duplicate voice source: book/,
+  );
 });
 
 test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
@@ -109,6 +144,13 @@ test('同一种子分岔后拒收原分支的候选，许可篡改也会判为�
   assert.deepEqual(check(a, item.key), { ok: false, reason: 'invalid_item' });
 
   const savedLine = a.ask('narrate.book')[0];
-  must(a, 'sleep');
-  assert.deepEqual(a.ask('narrate.check', savedLine, savedLine.fallback), { ok: true });
+  sleepTo(a, savedLine.day + 31);
+  const checkLine = candidate => a.ask('narrate.check', candidate, savedLine.fallback);
+  assert.deepEqual(checkLine(savedLine), { ok: true });
+  const stale = { ok: false, reason: 'stale' };
+  assert.deepEqual(checkLine({ ...savedLine, facts: [] }), stale);
+  assert.deepEqual(checkLine({ ...savedLine, allowed: [...savedLine.allowed, '小乔'] }), stale);
+  assert.deepEqual(checkLine({ ...savedLine, key: 'dish.1.1' }), stale);
+  assert.deepEqual(checkLine({ ...savedLine, key: 'book.1.9007199254740991' }), stale);
+  assert.deepEqual(checkLine({ ...savedLine, key: savedLine.key + '.0' }), stale);
 });

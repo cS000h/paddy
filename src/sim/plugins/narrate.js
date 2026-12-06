@@ -3,7 +3,7 @@ import { PEOPLE } from '../../content/people.js';
 import { dateOf, termOf } from '../../content/calendar.js';
 import { tierOf } from '../../content/talk.js';
 import { FEASTS } from '../../content/almanac.js';
-import { NARRATE_LINES } from '../../content/voice/rules.js';
+import { NARRATE_LINES, RUMOR_NOTE_TITLE } from '../../content/voice/rules.js';
 import {
   selectRumors,
   selectChronicle,
@@ -72,11 +72,23 @@ function snapshot(x) {
 const voiceOf = (entry, genre, player) =>
   makeNarrationItem(entry.event, entry.speaker, genre, player);
 
+const newsVoice = (entry, index, player) =>
+  voiceOf(entry, index ? 'rumorEcho' : 'rumorHeadline', player);
+
+function voiceRowIndex(rows, key) {
+  const parts = key.split('.', 4);
+  if (parts.length !== 3) return -1;
+  const [, day, id] = parts;
+  return rows.findIndex(({ event }) => String(event.day) === day && String(event.id) === id);
+}
+
 export const narrate = {
   id: 'sim.narrate',
   writes: ['narrate'],
+  provides: ['voices'],
   requires: ['schema', 'queries', 'reactions', 'compute', 'core', 'people', 'social', 'witness'],
-  install({ services: { schema, queries, reactions, compute, core, people, social, witness } }) {
+  install(ctx) {
+    const { schema, queries, reactions, compute, core, people, social, witness } = ctx.services;
     schema.slice('narrate', {
       initial: () => ({ day: 0, mine: [], news: [], book: [], told: {}, tea: false }),
       validate: x =>
@@ -174,11 +186,11 @@ export const narrate = {
         if (n.news.length) {
           const text = n.news
             .map((row, i) => {
-              const item = voiceOf(row, i ? 'rumorEcho' : 'rumorHeadline', player);
+              const item = newsVoice(row, i, player);
               return `${item.fallback}（${PEOPLE[row.speaker].name}说的）`;
             })
             .join('。');
-          core.post(w, { title: '村口风闻', text });
+          core.post(w, { title: RUMOR_NOTE_TITLE, text });
         }
       },
       { priority: 92 },
@@ -187,32 +199,56 @@ export const narrate = {
     function morning(w) {
       const player = people.who(w);
       const [headline = null, echo = null] = w.narrate.news.map((row, i) =>
-        voiceOf(row, i ? 'rumorEcho' : 'rumorHeadline', player),
+        newsVoice(row, i, player),
       );
       return { headline, echo, tea: w.narrate.tea };
     }
-    const book = w =>
-      w.narrate.book.map(row => ({
+    const book = (w, limit = Infinity) =>
+      w.narrate.book.slice(0, Math.max(0, limit)).map(row => ({
         ...voiceOf(row, 'chronicleLine', people.who(w)),
         day: row.event.day,
         mine: row.mine,
       }));
-    const requests = w => {
-      const { headline, echo } = morning(w);
-      const newest = w.narrate.book[0];
-      const line =
-        newest && newest.event.id !== 0 ? voiceOf(newest, 'chronicleLine', people.who(w)) : null;
-      return [headline, echo, line].filter(Boolean);
-    };
+    const sources = new Map();
+    const voices = Object.freeze({
+      provide(prefix, source) {
+        if (sources.has(prefix)) throw new Error('Duplicate voice source: ' + prefix);
+        sources.set(prefix, source);
+      },
+    });
+    ctx.provide('voices', voices);
+    voices.provide('news', {
+      requests(w) {
+        const { headline, echo } = morning(w);
+        return [headline, echo].filter(Boolean);
+      },
+      find(w, key) {
+        const index = voiceRowIndex(w.narrate.news, key);
+        return index < 0 ? null : newsVoice(w.narrate.news[index], index, people.who(w));
+      },
+    });
+    voices.provide('book', {
+      requests(w) {
+        const newest = w.narrate.book[0];
+        if (!newest || newest.event.id === 0) return [];
+        const line = voiceOf(newest, 'chronicleLine', people.who(w));
+        return line ? [line] : [];
+      },
+      find(w, key) {
+        const index = voiceRowIndex(w.narrate.book, key);
+        return index < 0 ? null : voiceOf(w.narrate.book[index], 'chronicleLine', people.who(w));
+      },
+    });
     queries.define('narrate.morning', morning);
     queries.define('narrate.book', book);
-    queries.define('narrate.requests', requests);
+    queries.define('narrate.requests', w =>
+      [...sources.values()].flatMap(source => source.requests(w)),
+    );
     queries.define('narrate.check', (w, item, text) => {
       if (!is.obj(item) || typeof item.key !== 'string')
         return { ok: false, reason: 'invalid_item' };
-      // 当天请求优先，只有缓存里的旧村志才重建整本来查。
-      const current =
-        requests(w).find(x => x.key === item.key) ?? book(w).find(x => x.key === item.key);
+      const [prefix] = item.key.split('.', 1);
+      const current = sources.get(prefix)?.find(w, item.key);
       if (!current || narrationStamp(current) !== narrationStamp(item))
         return { ok: false, reason: 'stale' };
       return checkNarration(current, text);
