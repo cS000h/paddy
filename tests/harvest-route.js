@@ -1,3 +1,4 @@
+import { TEA_FEAST_SEATS } from '../src/content/maps/village.js';
 import assert from 'node:assert/strict';
 import { PADDY } from '../src/content/paddy.js';
 import { plainOf } from '../src/content/pantry.js';
@@ -46,7 +47,7 @@ export async function harvestRoute({ ask, dispatch }) {
     await run('clock.advance', { minutes: Math.min(120, 720 - minute) });
     minute = (await ask('clock')).minute;
   }
-  const at = { x: 11, y: 8, dir: 'down' };
+  const at = TEA_FEAST_SEATS[0];
   assert.ok((await ask('banquet', at)).canPut);
   await run('feast.put', { id: cooked.ids[0], at });
   assert.ok((await ask('banquet', at)).dishes.some(x => x.by === 'hero' && x.fresh));

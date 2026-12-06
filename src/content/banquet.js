@@ -1,7 +1,4 @@
 export const BANQUET = Object.freeze({
-  row: 9,
-  firstX: 11,
-  lastX: 14,
   close: 20 * 60,
   playerDishes: 3,
   housePortions: 4,

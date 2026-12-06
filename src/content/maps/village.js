@@ -2,7 +2,6 @@
 // 每张村路地图各有各的样子：溪边是竹林和弯溪，茶摊是老樟树下的广场和荷塘，村口是青石集场，
 // 渡口和后山在 village-far.js。地面用 paint.js 的几支笔画；路口、柜台和乡邻的站位
 // 是规则和作息认的地方，挪动之前先看 tests 和 people.js 的 ROUTINES。
-import { BANQUET } from '../banquet.js';
 import { ground, route, frame, edged, village } from './village-kit.js';
 
 export const cottage = {
@@ -137,15 +136,25 @@ export const creek = village(
 
 // 樟树茶摊：老樟树底下一片夯土广场，摆着茶桌、棋桌、茶摊和点心摊，四角挂灯笼；
 // 西边一道小河，过石桥回小院；南边一口荷塘、一块水田，小路往南通村口。
-const feastColumns = Array.from(
-  { length: BANQUET.lastX - BANQUET.firstX + 1 },
-  (_, i) => BANQUET.firstX + i,
-);
-const feastSeats = Object.fromEntries(
-  feastColumns.flatMap((x, i) => [
-    ['feast.' + i * 2, [x, BANQUET.row - 1, 'down']],
-    ['feast.' + (i * 2 + 1), [x, BANQUET.row + 1, 'up']],
-  ]),
+// v56 存档按数组下标存席号；旧默认席仍是 1。脚下格和像素凳心都在同一项。
+export const TEA_FEAST_SEATS = [
+  { x: 10, y: 8, dir: 'down', px: 175, py: 134, cup: 0 },
+  { x: 10, y: 12, dir: 'up', px: 167, py: 205, cup: 6 },
+  { x: 13, y: 8, dir: 'down', px: 208, py: 133, cup: 1 },
+  { x: 8, y: 10, dir: 'right', px: 136, py: 167, cup: 2 },
+  { x: 15, y: 8, dir: 'left', px: 242, py: 141, cup: 3 },
+  { x: 15, y: 11, dir: 'left', px: 255, py: 182, cup: 4 },
+  { x: 13, y: 13, dir: 'up', px: 225, py: 207, cup: 5 },
+  { x: 12, y: 7, dir: 'down', px: 192, py: 119, cup: 1 },
+];
+export const TEA_FEAST_DEFAULT = 1;
+export const TEA_FEAST_CENTER = { x: 196, y: 165 };
+
+// 旧长桌只保留原地图碰撞，兼顾已有存档；不再用它推算规则席位。
+export const TEA_FEAST_LEGACY = { row: 9, columns: [11, 12, 13, 14] };
+const { row: legacyRow, columns: feastColumns } = TEA_FEAST_LEGACY;
+const feastSpots = Object.fromEntries(
+  TEA_FEAST_SEATS.map(({ x, y, dir }, i) => ['feast.' + i, [x, y, dir]]),
 );
 
 export const tea = village(
@@ -185,9 +194,12 @@ export const tea = village(
     ...feastColumns.map((x, i) => [
       i === 0 ? 'feastLeft' : i === feastColumns.length - 1 ? 'feastRight' : 'feastMiddle',
       x,
-      BANQUET.row,
+      legacyRow,
     ]),
-    ...Object.values(feastSeats).map(([x, y]) => ['stool', x, y]),
+    ...feastColumns.flatMap(x => [
+      ['stool', x, legacyRow - 1],
+      ['stool', x, legacyRow + 1],
+    ]),
     ['tree.camphor', 9, 7],
     ['teaCounter', 17, 10, { station: 'tea', label: '樟树下的茶摊' }],
     ['table', 9, 11, { station: 'tea', label: '树下茶桌' }],
@@ -223,7 +235,7 @@ export const tea = village(
     ['rockPile', 25, 3],
   ],
   {
-    ...feastSeats,
+    ...feastSpots,
     south: [14, 19, 'up'],
     'aman.tea': [20, 11, 'down'],
     'gui.tea': [15, 12, 'left'],

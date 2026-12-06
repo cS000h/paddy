@@ -1,15 +1,18 @@
 import { refuse } from '../../kernel/dispatch.js';
 import { FEASTS } from '../../content/almanac.js';
 import { BANQUET, BANQUET_LINES } from '../../content/banquet.js';
+import { TEA_FEAST_DEFAULT } from '../../content/maps/village.js';
 import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { potOf } from '../../content/table.js';
 import { feastOn } from './almanac.js';
 import { SEATS, seatAt, banquetDish, banquetMenu, eatBanquet, isCommonDish } from '../banquet.js';
 import { emptyBanquet, validBanquet } from '../banquet-save.js';
 
-const forDay = day => FEASTS[feastOn(day)]?.banquet === true;
-const place = FEASTS.qiushe.place;
-const opens = ROUTINE_DAY.slots[FEASTS.qiushe.slots[0]];
+const banquetOn = day => {
+  const def = FEASTS[feastOn(day)];
+  return def?.banquet ? def : null;
+};
+const opens = def => ROUTINE_DAY.slots[def.slots[0]];
 const guestSeats = (player, at = -1) => {
   const slots = SEATS.map((_, i) => i).filter(i => i !== at);
   return ON_MAP.filter(id => id !== player).map((id, i) => ({ id, seat: slots[i] }));
@@ -67,10 +70,12 @@ export const feast = {
       return w.banquet;
     };
     const why = (w, at, b) => {
-      if (!forDay(w.clock.day) || w.clock.minute < opens) return BANQUET_LINES.when;
+      const def = banquetOn(w.clock.day);
+      if (!def || w.clock.minute < opens(def)) return BANQUET_LINES.when;
       if (w.clock.minute >= BANQUET.close) return BANQUET_LINES.closed;
       if (b.done) return BANQUET_LINES.done;
-      if (people.me(w).map !== place || seatAt(at || people.me(w)) < 0) return BANQUET_LINES.where;
+      if (people.me(w).map !== def.place || seatAt(at || people.me(w)) < 0)
+        return BANQUET_LINES.where;
       return '';
     };
     const hands = w => table.hands(w, people.who(w));
@@ -87,6 +92,7 @@ export const feast = {
       const praises = r.reactions.filter(t => t.kind === 'praise');
       const praise =
         praises.find(t => t.by === r.favorite?.by && t.name === r.favorite?.name) || praises[0];
+      const { place } = banquetOn(b.day);
       const base = { who: player, map: place, place, day: b.day, seenBy };
       if (r.favorite) {
         const t = praise ?? r.favorite;
@@ -188,7 +194,7 @@ export const feast = {
       'day.started',
       (s, _e) => {
         const w = s.world;
-        if (forDay(w.clock.day)) ensure(w);
+        if (banquetOn(w.clock.day)) ensure(w);
         else if (w.banquet.day < w.clock.day - 1 && w.banquet.day > 0) w.banquet = emptyBanquet();
         else if (w.banquet.day === w.clock.day - 1 && w.banquet.result) {
           const b = w.banquet;
@@ -213,12 +219,13 @@ export const feast = {
 
     reactions.on('time.passed', (s, { data }, emit) => {
       const w = s.world;
-      if (!forDay(data.day) || data.minute < opens || data.day !== w.clock.day) return;
+      const def = banquetOn(data.day);
+      if (!def || data.minute < opens(def) || data.day !== w.clock.day) return;
       const b = ensure(w);
       if (data.minute >= BANQUET.close) close(w, b, emit);
     });
     reactions.on('day.ended', (s, { data }, emit) => {
-      if (forDay(data.day)) close(s.world, ensure(s.world, data.day), emit);
+      if (banquetOn(data.day)) close(s.world, ensure(s.world, data.day), emit);
     });
 
     compute.tap(
@@ -246,18 +253,22 @@ export const feast = {
     );
 
     queries.define('banquet', (w, at = null) => {
-      const today = forDay(w.clock.day);
-      const open = today && w.clock.minute >= opens && w.clock.minute < BANQUET.close;
+      const def = banquetOn(w.clock.day);
+      const today = def !== null;
+      const open = today && w.clock.minute >= opens(def) && w.clock.minute < BANQUET.close;
       const b =
         w.banquet.day === w.clock.day ? w.banquet : open ? make(w, w.clock.day) : emptyBanquet();
       const sitWhy = why(w, at, b);
       const serveWhy = putWhy(w, b, sitWhy);
-      const seats = open ? b.seats.map(({ id, seat }) => ({ id, ...SEATS[seat] })) : [];
-      if (open && b.sat) seats.push({ id: people.who(w), ...SEATS[b.result.playerSeat] });
+      const who = people.who(w);
+      const guests = b.sat ? b.seats : guestSeats(who, TEA_FEAST_DEFAULT);
+      const coords = ({ id, seat }) => ({ id, seat, ...SEATS[seat] });
+      const seats = open ? guests.map(coords) : [];
+      if (open && b.sat) seats.push(coords({ id: who, seat: b.result.playerSeat }));
       return {
         today,
         open,
-        place,
+        place: def?.place ?? null,
         seats,
         sat: b.sat,
         result: b.result,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createGame } from '../../src/port/game.js';
-import { BANQUET } from '../../src/content/banquet.js';
+import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { bestFire, must, newGame, stocked, STOVE } from '../helpers.js';
 
 const sleepTo = (g, day) => {
@@ -49,7 +49,7 @@ test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   let guest = newGame(42);
   sleepTo(guest, 38);
   guest = stocked(guest, { newRice: 6, pork: 6, ginger: 6, wood: 12 });
-  const at = { x: BANQUET.firstX, y: BANQUET.row - 1 };
+  const at = TEA_FEAST_SEATS[0];
   const recipe = { items: ['newRice', 'pork', 'ginger'], method: 'stew', servings: 3 };
   must(guest, 'cook', { ...recipe, log: bestFire(guest, recipe), at: STOVE });
   const dish = guest.ask('kitchen', STOVE).dishes.at(-1);
