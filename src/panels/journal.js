@@ -1,13 +1,14 @@
 // 手记：头几天的小目标、行囊里有什么、和乡邻熟到什么程度、约了谁。
 // 手记合上的时候，左上角留一行“下一步”，新来的人不用翻手记也知道接着做什么。
 import { fill } from '../content/text.js';
+import { CHRONICLE_TEXT } from '../content/chronicle.js';
 import { doWord } from '../shell/words.js';
 import { esc } from './html.js';
 
 /** 目标底下那行小字：按这台设备的说法讲怎么做（按空格，或点“做”）。 */
 const hintOf = (goal, touch) => fill(goal.hint, { do: doWord(touch) });
 
-export function journalView(game, touch, tab) {
+export function journalView(game, touch, tab, chronicle = '') {
   const goals = game.ask('guide');
   const next = goals.find(g => !g.done);
   const pack = game.ask('pack');
@@ -24,18 +25,22 @@ export function journalView(game, touch, tab) {
   const tabs = [
     ['goals', '记事'],
     ['pack', '行囊'],
+    ['chronicle', CHRONICLE_TEXT.tab],
   ]
     .map(
       ([id, label]) =>
-        `<button data-do="journalTab" data-tab="${id}" aria-pressed="${tab === id}">${label}</button>`,
+        `<button data-do="journalTab" data-tab="${id}" aria-pressed="${tab === id}">` +
+        `${label}</button>`,
     )
     .join('');
   const dishes = pack.dishes.map(d => `<li>${esc(d.name)}</li>`).join('');
   const buff = game.ask('body').buff;
+  const packed = packRows.join('') + dishes || '<li>空的</li>';
   const pages = {
+    chronicle,
     goals: `${dateRow}<ul>${goalRows.join('')}</ul>
       <button data-do="saves">进度与玩法</button><button class="danger" data-do="reset">重新开始</button>`,
-    pack: `<h3>已用 ${pack.used}/${pack.cap} 格</h3><ul>${packRows.join('') + dishes || '<li>空的</li>'}</ul>
+    pack: `<h3>已用 ${pack.used}/${pack.cap} 格</h3><ul>${packed}</ul>
       ${buff ? `<p><b>${esc(buff.name)}</b> · ${esc(buff.text)}</p>` : ''}`,
   };
   return `<header><h2>手记</h2><button data-do="journal" aria-label="收起手记">×</button></header>

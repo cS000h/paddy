@@ -96,7 +96,7 @@ export function homeActions({ game, shell, run, here, world, voice, report }) {
       shell.set({ veil: 0 });
       if (!out.ok) return;
       const day = game.ask('clock').day;
-      const notes = voice.morningNotes(game.ask('notes', day));
+      const notes = game.ask('notes', day);
       const gifts = out.facts.filter(f => f.type === 'gift.returned').map(f => f.data);
       if (notes.length) shell.set({ modal: { kind: 'notes', day, notes, gifts } });
       else shell.toast(`第 ${day} 日的清早。`);

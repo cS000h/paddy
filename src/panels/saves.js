@@ -42,7 +42,7 @@ export function savesView(m, game) {
         : button('openHarvest', '打开秋社档'),
     )}
     <h3>试玩记录</h3>${para(`记录只留在这个浏览器里，不会上传。现在有 ${m.playlogCount} 条。`)}
-    ${m.voiceOn ? para('AI 写的话只存在这个浏览器里') : ''}
+    ${m.voiceOn ? para('AI 写的话只存在这个浏览器里。') : ''}
     ${playlog}${dawnsBlock(m.dawns)}${faults}
     <h3>今天去哪里</h3>${HOW_TO.map(text => para(text)).join('')}
     ${para('手机请横过来玩。下载的 HTML 要交给能运行网页脚本的浏览器打开；聊天软件和文件预览可能只显示静态页面。', 'aside')}

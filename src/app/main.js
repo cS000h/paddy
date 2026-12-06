@@ -183,6 +183,7 @@ function start() {
 
   createPanels({
     decorateModal: voice.decorateModal,
+    voiceLine: voice.line,
     root: document.getElementById('ui'),
     game,
     intents,
