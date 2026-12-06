@@ -1,5 +1,6 @@
 // 网关与游戏共用这一份，改这里两边同时生效。
 export const NARRATE_CLAUSE = 12;
+export const RUMOR_NOTE_TITLE = '村口风闻';
 export const NARRATE_LIMITS = Object.freeze({
   rumorHeadline: 24,
   rumorEcho: 12,
