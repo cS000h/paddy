@@ -12,8 +12,11 @@ export function feastPickMarks(scene) {
   const nodes = [];
   const lifted = new Map();
   const silent = new Set();
+  let arc;
   const add = node => (nodes.push(node), node);
   function clear() {
+    arc?.remove();
+    arc = null;
     for (const [image, y] of lifted) if (image.active) image.setY(y);
     lifted.clear();
     nodes.splice(0).forEach(node => {
@@ -52,15 +55,32 @@ export function feastPickMarks(scene) {
       scene.tweens.add({ targets: mark, alpha: 0.3, duration: 450, yoyo: true, repeat: -1 });
       return;
     }
-    add(seal(scene, 'give', x + 5, y - 4, depth + 4)).setName('feast-gift:' + id);
     const from = source && feastDishCenter(source);
     if (!from) return;
-    for (let i = 1; i <= 4; i++) {
-      const t = i / 5;
+    const dots = [];
+    for (let i = 0; i < 5; i++) {
+      const t = i / 4;
       const px = Math.round(from.x + (x - from.x) * t);
       const py = Math.round(from.y + (y - from.y) * t - 20 * t * (1 - t));
-      add(scene.add.image(px, py, 'feast-arc').setDepth(depth + 1.5));
+      const dot = scene.add
+        .image(px, py, 'feast-arc')
+        .setDepth(depth + 1.5)
+        .setAlpha(0.2);
+      dots.push(add(dot));
     }
+    arc = scene.tweens.addCounter({
+      from: 0,
+      to: 600,
+      duration: 600,
+      repeat: -1,
+      onUpdate(tween) {
+        const elapsed = tween.getValue();
+        dots.forEach((dot, i) => {
+          const phase = (elapsed + 600 - i * 100) % 600;
+          dot.setAlpha(0.2 + 0.8 * Math.max(0, 1 - Math.abs(phase - 50) / 110));
+        });
+      },
+    });
   }
   function hush() {
     for (const node of scene.children.list) {

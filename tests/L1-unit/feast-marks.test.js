@@ -15,11 +15,11 @@ function ratio(a, b) {
   return (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 }
 
-test('木桌与砂锅上，盘沿和印记的明暗双边至少有一边达到 3:1', () => {
+test('木桌与砂锅上，盘沿的明暗双边至少有一边达到 3:1', () => {
   const surfaces = [P.t0, P.t1, P.t2, P.t3, P.e6];
   const rim = feastPlateRim();
   assert.deepEqual([rim.w, rim.h], [24, 15]);
-  const sprites = [rim, feastPlateRim(true), ...FEAST_SEALS.map(kind => feastSeal(kind))];
+  const sprites = [rim, feastPlateRim(true)];
   for (const sprite of sprites) {
     const used = new Set(sprite.data);
     assert.ok(used.has(P.ink0) && used.has(P.paper0));
@@ -28,15 +28,17 @@ test('木桌与砂锅上，盘沿和印记的明暗双边至少有一边达到 3
   }
 });
 
-test('一、二、让三枚印的空位与盖实共用形状', () => {
+test('三枚印四角透明，文样和朱印色的对比度至少为 3:1', () => {
   for (const kind of FEAST_SEALS) {
-    const solid = feastSeal(kind, true);
-    const empty = feastSeal(kind, false);
-    assert.deepEqual([solid.w, solid.h, empty.w, empty.h], [7, 7, 7, 7]);
-    assert.deepEqual(solid.data.map(Boolean), empty.data.map(Boolean));
-    assert.notDeepEqual(solid.data, empty.data);
-    for (let i = 0; i < 49; i++)
-      if (i < 7 || i >= 42 || i % 7 === 0 || i % 7 === 6)
-        assert.equal(solid.data[i], empty.data[i]);
+    const stamp = feastSeal(kind);
+    const ink = kind === 'give' ? P.c2 : P.c3;
+    assert.deepEqual([stamp.w, stamp.h], [7, 7]);
+    assert.deepEqual(
+      [stamp.get(0, 0), stamp.get(6, 0), stamp.get(0, 6), stamp.get(6, 6)],
+      [0, 0, 0, 0],
+    );
+    assert.equal(stamp.data.filter(c => c === 0).length, 4);
+    assert.deepEqual(new Set(stamp.data), new Set([0, ink, P.paper0]));
+    assert.ok(ratio(ink, P.paper0) >= 3);
   }
 });

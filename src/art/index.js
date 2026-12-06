@@ -41,11 +41,11 @@ import { feastTablePart } from './feast-table.js';
 export { feastTableSetting, feastSteam } from './feast-table.js';
 export {
   FEAST_SEALS,
-  feastSeal,
   feastPlateRim,
   feastBowlRim,
   feastLiftShadow,
   feastArcDot,
+  feastSeal,
 } from './feast-marks.js';
 export { feastDishArt } from './feast-food.js';
 

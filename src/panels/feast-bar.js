@@ -6,25 +6,25 @@ import { toUrl } from './icons.js';
 
 export const feastStamp = { text: words.taste, verb: words.taste, ok: true };
 const seals = new Map();
-const glyphs = { one: '一', two: '二', give: '让' };
+const glyphs = { one: '一', two: '二' };
 
-function seal(kind, solid) {
-  const key = kind + ':' + solid;
-  if (!seals.has(key)) seals.set(key, toUrl(feastSeal(kind, solid)));
-  return `<img class="pixel" data-seal="${kind}" data-solid="${solid}"
-    src="${seals.get(key)}" alt="${glyphs[kind]}" width="14" height="14">`;
+function seal(kind) {
+  if (!seals.has(kind)) seals.set(kind, toUrl(feastSeal(kind)));
+  return `<img class="pixel" data-seal="${kind}" src="${seals.get(kind)}"
+    alt="${glyphs[kind] ?? ''}" width="14" height="14">`;
 }
 
 function slot(dish, kind) {
-  return `<span class="feast-slot">${seal(kind, !!dish)}
-    ${dish ? `<span class="feast-bar-name">${esc(dish.name)}</span>` : ''}</span>`;
+  const mark = dish ? seal(kind) : `<span class="feast-slot-empty">${glyphs[kind]}</span>`;
+  const name = dish ? `<span class="feast-bar-name">${esc(dish.name)}</span>` : '';
+  return `<span class="feast-slot">${mark}${name}</span>`;
 }
 
 export function feastBar({ picks, gift }, touch) {
+  const pass = gift ? `${seal('give')}夹给${esc(PEOPLE[gift.to].name)}` : '';
   return `<div class="feast-bar-choices">
       筷 ${slot(picks[0], 'one')}${slot(picks[1], 'two')}
-      <span class="feast-bar-gift">${seal('give', !!gift)}
-        ${gift ? '→' + esc(PEOPLE[gift.to].name) : ''}</span>
+      <span class="feast-bar-gift" ${gift ? '' : 'hidden'}>${pass}</span>
     </div>
     <div class="feast-bar-actions">
       <button data-do="feastCancel">${words.cancel}</button>
