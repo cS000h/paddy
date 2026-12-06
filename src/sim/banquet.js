@@ -4,6 +4,7 @@ import { PEOPLE, ON_MAP } from '../content/people.js';
 import { ITEMS } from '../content/pantry.js';
 import { RECIPES, QUALITY } from '../content/recipes.js';
 import { STREAM, roll } from './streams.js';
+import { reserveFeastPicks } from './banquet-picks.js';
 
 export const SEATS = TEA_FEAST_SEATS.map(({ x, y, dir }) => ({ x, y, dir }));
 
@@ -118,8 +119,9 @@ export function tasting(dish, guest) {
 }
 
 /** 先排好各人的口味再落筷；中途加好感不能改变同一桌的选菜。 */
-export function eatBanquet(w, table, player, playerSeat, opinion) {
+export function eatBanquet(w, table, player, playerSeat, opinion, choices) {
   const { day, dishes, seats } = table;
+  const reserved = reserveFeastPicks(dishes, choices);
   const byGuest = new Map(
     seats.map(({ id }) => [
       id,
@@ -155,9 +157,12 @@ export function eatBanquet(w, table, player, playerSeat, opinion) {
   }
   for (let i = 0; i < BANQUET.picks; i++) {
     for (const { id } of seats) {
-      const pick = byGuest
-        .get(id)
-        .find(({ dish }) => dish.left > 0 && !meals[id].some(d => d.id === dish.id));
+      const offered = i === 0 && id === reserved.give?.to;
+      const pick = offered
+        ? { dish: reserved.use(reserved.shared) }
+        : byGuest
+            .get(id)
+            .find(({ dish }) => reserved.free(dish) && !meals[id].some(d => d.id === dish.id));
       if (!pick) continue;
       const { dish, score } = pick;
       meals[id].push(take(dish));
@@ -166,8 +171,13 @@ export function eatBanquet(w, table, player, playerSeat, opinion) {
       reactions.push(reaction);
       if (!favorite || score > favorite.score) favorite = { ...reaction, score };
     }
-    const pick =
-      playerSeat < 0 ? null : othersDishes.find(d => d.left > 0 && !eaten.some(x => x.id === d.id));
+    const dish = reserved.own?.[i];
+    let pick = null;
+    if (playerSeat >= 0) {
+      if (dish) pick = reserved.use(dish);
+      else if (!reserved.own)
+        pick = othersDishes.find(d => reserved.free(d) && !eaten.some(x => x.id === d.id));
+    }
     if (pick) eaten.push(take(pick));
   }
   const brought = dishes.filter(d => d.by === player).length;

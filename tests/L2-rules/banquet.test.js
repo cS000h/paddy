@@ -35,6 +35,84 @@ const go = (g, to) => must(g, 'travel.to', { to });
 const heard = g => g.ask('heard').filter(x => x.act.startsWith('feast'));
 const reopen = g => createGame({ saved: g.save(), debug: true });
 
+test('自行挑两样菜、让一道给同桌：第一筷按来由吃，饱腹、心情、好感各有区别', () => {
+  const g = day38(42);
+  go(g, 'tea');
+  time(g, 720);
+  const { dishes } = g.ask('banquet', at);
+  const [festival] = dishes.filter(d => d.fits);
+  const plain = dishes.filter(d => !d.fits);
+  assert.ok(festival && plain.length >= 2);
+  const a = reopen(g);
+  const b = reopen(g);
+  const to = 'gui';
+  const picks = [festival.id, plain[0].id];
+  const input = { at, picks, give: { to, id: festival.id } };
+  const out = a.dispatch('feast.sit', input);
+  assert.ok(out.ok, out.reason);
+  const event = out.facts.find(f => f.type === 'feast.sat').data;
+  assert.equal(event.meals[to][0].id, festival.id);
+  assert.deepEqual(
+    event.eaten.map(d => d.id),
+    picks,
+  );
+  assert.ok(event.reactions.some(r => r.given && r.by === to && r.id === festival.id));
+  assert.ok(!JSON.stringify(a.save()).includes('"given"'));
+  const r = a.ask('banquet').result;
+  assert.ok(!r.reactions.some(x => x.given));
+  must(b, 'feast.sit', { at, picks: plain.slice(0, 2).map(d => d.id) });
+  assert.notDeepEqual(b.ask('banquet').result.eaten, r.eaten);
+  assert.notEqual(a.ask('body').hunger, b.ask('body').hunger);
+  assert.notEqual(a.ask('body').mood, b.ask('body').mood);
+  assert.ok(a.ask('opinion', to).value > b.ask('opinion', to).value);
+  assert.equal(a.save().version, 56);
+  assert.deepEqual(reopen(a).save(), a.save());
+});
+
+test('挑菜与让菜只在命令里拒绝，首筷免吃撑但第二筷照旧', () => {
+  const g = day38(42);
+  const mine = meal(g, ['newRice', 'pork', 'ginger']);
+  go(g, 'tea');
+  time(g, 720);
+  must(g, 'feast.put', { id: mine.id, at });
+  const saved = structuredClone(g.save());
+  const { dishes } = saved.state.world.banquet;
+  const [one, zero, big] = dishes.filter(d => d.by !== 'hero');
+  assert.ok(one && zero && big);
+  one.left = 1;
+  zero.left = 0;
+  one.fulls.fill(12);
+  big.fulls.fill(12);
+  saved.state.world.vitals.hero.hunger = 100;
+  saved.state.world.vitals.hero.thirst = 0;
+  const full = createGame({ saved, debug: true });
+  const before = full.save();
+  for (const args of [
+    { picks: null },
+    { picks: [one.id, one.id] },
+    { picks: [one.id, zero.id, big.id] },
+    { picks: [99999] },
+    { picks: [mine.id] },
+    { picks: [zero.id] },
+    { give: null },
+    { give: { to: 'hero', id: one.id } },
+    { give: { to: 'nobody', id: one.id } },
+    { give: { to: 'gui', id: mine.id } },
+    { give: { to: 'gui', id: zero.id } },
+    { picks: [one.id], give: { to: 'gui', id: one.id } },
+  ]) {
+    assert.ok(refused(full, 'feast.sit', { at, ...args }));
+    assert.deepEqual(full.save(), before);
+  }
+  const both = reopen(full);
+  must(full, 'feast.sit', { at, picks: [one.id] });
+  assert.equal(full.ask('banquet').result.eaten[0].id, one.id);
+  assert.equal(full.ask('body').stuffed, 0);
+  assert.equal(full.ask('body').thirst, 0);
+  must(both, 'feast.sit', { at, picks: [one.id, big.id] });
+  assert.ok(both.ask('body').stuffed > 0);
+});
+
 test('秋社茶摊午时开桌，两段皆可上桌；坐席对应空地，家底紧也来坐', () => {
   const g = day38(42);
   assert.ok(SEATS.every(s => walkable(MAPS.tea, s.x, s.y)));

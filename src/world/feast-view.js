@@ -267,15 +267,17 @@ export function createFeastView(scene) {
       Math.min(dish.left, dish.portions - 1),
       pot,
     );
+    const image = add(settings, cx + dx, cy + dy, depth, key, () =>
+      feastDishArt(food, dish.portions, dish.left, pot),
+    );
     courses.set(dish.id, {
+      image,
       dx: dx + ox * scale,
       dy: dy + oy * scale,
       kind,
       burnt: dish.quality === 'burnt',
     });
-    return add(settings, cx + dx, cy + dy, depth, key, () =>
-      feastDishArt(food, dish.portions, dish.left, pot),
-    );
+    return image;
   }
 
   function clearBite() {
@@ -320,6 +322,11 @@ export function createFeastView(scene) {
     },
     showBite,
     clearBite,
+    pickSpots: () =>
+      Array.from(courses, ([id, { image }]) => {
+        const bounds = image.getBounds();
+        return { id, x: image.x, y: image.y, width: bounds.width, height: bounds.height, bounds };
+      }),
     frame(breath, delta) {
       moveBite(delta);
       if (!steam) return;

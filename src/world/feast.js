@@ -8,7 +8,7 @@ import { showEmote } from './emotes.js';
 import { feastBites, feastPortions } from './feast-film.js';
 
 import { createFeastView, feastWalkable } from './feast-view.js';
-import { feastSurface, seatAtPixel, seatAtTile } from './feast-pick.js';
+import { createFeastPicker, feastSurface, seatAtPixel, seatAtTile } from './feast-pick.js';
 const same = (a, b) => a?.x === b?.x && a?.y === b?.y;
 const quiet = {
   open: () => false,
@@ -37,6 +37,7 @@ export function createFeast(scene) {
   const hero = game.ask('hero').id;
   const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
+  const picker = createFeastPicker(scene, scenery, hero, sync);
   let session,
     film,
     heroChair,
@@ -94,13 +95,15 @@ export function createFeast(scene) {
       laid.set(actor.id, spot);
     }
 
-    const seat = TEA_FEAST_SEATS[view.result?.playerSeat];
-    heroChair = view.sat && same(seat, scene.player.tile) ? seat : null;
+    const seat = picker.active()?.chair ?? TEA_FEAST_SEATS[view.result?.playerSeat];
+    heroChair = same(seat, scene.player.tile) ? seat : null;
     if (heroChair) costume(scene.player, heroChair, seatPose(film?.active === hero));
     else if (wasOpen) stand(scene.player);
   }
   function sync() {
-    const view = table();
+    const active = picker.active();
+    const view = active ? game.ask('banquet', { ...active.at, choosing: true }) : table();
+    if (active && !view.open) return picker.close();
     const changed = wasOpen !== view.open;
     if (wasOpen && !view.open && film) finish(false);
     session = view;
@@ -132,6 +135,7 @@ export function createFeast(scene) {
     if (!session?.open) return;
     breath += delta;
     scenery.frame(breath, delta);
+    picker.position();
     if (film) {
       film.elapsed += delta;
       const count = Math.max(0, Math.floor((film.elapsed - 500) / film.step) + 1);
@@ -162,6 +166,7 @@ export function createFeast(scene) {
     const fact = facts.find(f => f.type === 'feast.sat');
     if (!fact) return;
     sync();
+    picker.close();
     const r = fact.data;
     const guestIds = session.seats.map(s => s.id).filter(id => id !== r.who);
     const bites = feastBites(r, guestIds, r.who);
@@ -214,12 +219,10 @@ export function createFeast(scene) {
       const h = choose();
       if (h.reason) return scene.refuse(h.reason);
       const at = scene.at();
-      const out = game.dispatch(
-        h.serving ? 'feast.put' : 'feast.sit',
-        h.serving ? { at, id: h.dish.id } : { at },
-      );
+      if (!h.serving) return picker.open(at, seat);
+      const out = game.dispatch('feast.put', { at, id: h.dish.id });
       if (!out.ok) scene.refuse(out.reason);
-      else if (h.serving) shell.toast(h.dish.name + '摆上了圆桌。');
+      else shell.toast(h.dish.name + '摆上了圆桌。');
     };
     const walk = (x, y) =>
       feastWalkable(scene, x, y) &&
@@ -250,9 +253,12 @@ export function createFeast(scene) {
     hint,
     use,
     skip: () => finish(),
+    pick: picker.tap,
+    confirm: picker.confirm,
     seated: v => laid.has(v.id),
     destroy() {
       film = null;
+      picker.close();
       laid.clear();
       scenery.destroy();
       heroChair = null;

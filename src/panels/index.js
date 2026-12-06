@@ -170,7 +170,8 @@ export function createPanels({
     root.classList.toggle('drawer-open', drawer);
     el.toolbar.inert = !!state.modal || drawer;
     el.stick.hidden = el.do.hidden = !touch() || !!state.modal || drawer;
-    el.hint.hidden = !state.hint || !!state.modal || touch();
+    el.do.hidden ||= !!state.hint?.inScene;
+    el.hint.hidden = !state.hint || !!state.hint.inScene || !!state.modal || touch();
     if (state.hint) {
       el.hint.className = 'hint' + (state.hint.ok ? '' : ' no');
       const html = esc(state.hint.text) + (state.hint.ok ? '<kbd>空格</kbd>' : '');

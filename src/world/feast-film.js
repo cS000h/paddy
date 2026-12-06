@@ -6,8 +6,10 @@ export function feastBites(result, guests, hero) {
     [...guests.map(id => [id, result.meals[id]?.[round]]), [hero, result.eaten[round]]]
       .filter(([, meal]) => meal)
       .map(([who, meal]) => {
-        const i =
-          meal.by === hero ? reactions.findIndex(r => r.by === who && r.name === meal.name) : -1;
+        const i = reactions.findIndex(
+          r =>
+            r.by === who && (r.given ? r.id === meal.id : meal.by === hero && r.name === meal.name),
+        );
         return { who, id: meal.id, reaction: i < 0 ? null : reactions.splice(i, 1)[0] };
       }),
   ).flat();

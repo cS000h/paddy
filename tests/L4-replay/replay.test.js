@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PADDY } from '../../src/content/paddy.js';
 import { createGame } from '../../src/port/game.js';
+import { createChaos } from '../chaos.js';
+import { must, settle } from '../helpers.js';
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -120,4 +122,29 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
   }
   const actual = fingerprint(JSON.stringify(game.save()));
   assert.equal(actual, '606f12ad', '水田管水回放指纹应保持固定：' + actual);
+});
+
+test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，两次存档相同', () => {
+  const run = () => {
+    const g = createGame({ seed: 42, debug: true });
+    settle(g);
+    while (g.ask('clock').day < 38) must(g, 'sleep');
+    must(g, 'travel.to', { to: 'tea' });
+    while (g.ask('clock').minute < 720) {
+      const minute = g.ask('clock').minute;
+      must(g, 'clock.advance', { minutes: Math.min(120, 720 - minute) });
+    }
+    const session = createChaos(42, { saved: g.save(), tryFeastPicks: true });
+    let choice;
+    session.game.on('feast.sat', fact => {
+      if (fact.data.reactions.some(r => r.given)) choice = fact.data;
+    });
+    session.run(240);
+    while (session.game.ask('clock').day < 48) must(session.game, 'sleep');
+    assert.ok(session.game.ask('clock').day >= 48, '必须实际走过秋社');
+    assert.ok(choice && choice.eaten.length === 2, '真的选了两道，也让了一道');
+    assert.deepEqual(session.errors, []);
+    return JSON.stringify(session.game.save());
+  };
+  assert.equal(run(), run());
 });
