@@ -15,6 +15,13 @@
   border: 0;
 }
 
+.rumor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
 .rumor-headline {
   font-size: 1.12em;
   line-height: 1.4;
@@ -32,8 +39,14 @@
 
 .voice-label {
   white-space: nowrap;
-  font-size: 0.76em;
-  color: var(--ink-2);
+  display: inline-block;
+  flex: none;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 1px 4px;
+  border: 1px solid rgb(127 48 37 / 24%);
+  color: rgb(127 48 37 / 68%);
+  border-radius: 2px;
 }
 
 #app .journal.chronicle-open {
@@ -56,9 +69,8 @@
   border-block-end: 1px solid var(--line);
 }
 
-.journal section .chronicle-row .voice-label {
-  display: inline;
-  font-size: 0.76em;
+.chronicle-row .voice-label {
+  margin-inline-start: auto;
 }
 
 .chronicle-mine {
@@ -66,6 +78,9 @@
 }
 
 .chronicle-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   flex: 1 1 11ch;
   min-inline-size: 0;
 }

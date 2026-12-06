@@ -21,7 +21,7 @@ test('风闻有头有尾、只有头条、两者皆无；旧便条不会重复�
   const both = notesView(modal, morning({ headline: head, echo }));
   assert.match(both, /头条[\s\S]*——阿满说的[\s\S]*余音/);
   assert.equal(both.split(RUMOR_NOTE_TITLE).length - 1, 1);
-  assert.doesNotMatch(both, /morning-list|旧句|AI 写/);
+  assert.doesNotMatch(both, /morning-list|旧句|AI 生成/);
   const solo = notesView(modal, morning({ headline: head }));
   assert.match(solo, /——阿满说的/);
   assert.doesNotMatch(solo, /rumor-echo/);
@@ -48,7 +48,18 @@ test('非当天便条不读风闻，模型文字和署名转义且按需标记',
     ai: true,
     speaker: '<阿满>',
   }));
-  assert.match(ai, /&lt;b&gt;稻&amp;&lt;\/b&gt;.*AI 写/);
+  assert.match(ai, /rumor-heading[\s\S]*voice-label[^>]*>AI 生成<\/span>\s*<\/div>/);
+  assert.match(ai, /class="rumor-headline">&lt;b&gt;稻&amp;&lt;\/b&gt;<\/p>/);
+  for (const modelHead of [false, true]) {
+    const both = notesView(modal, morning({ headline: head, echo }), item => ({
+      text: item.fallback,
+      ai: item === echo || modelHead,
+    }));
+    assert.equal((both.match(/class="voice-label"/g) || []).length, 1);
+    assert.match(both, /rumor-heading[\s\S]*voice-label[^>]*>AI 生成<\/span>\s*<\/div>/);
+    assert.match(both, /class="rumor-headline">头条<\/p>/);
+    assert.match(both, /class="rumor-echo">余音<\/p>/);
+  }
   assert.match(ai, /——&lt;阿满&gt;说的/);
   assert.equal(voiceHtml({ text: '"&<', ai: false }), '&quot;&amp;&lt;');
 });
@@ -83,8 +94,11 @@ test('村志最新在前，跨季、分页、跳过空条目，模型与规则�
   assert.equal(limits[0], 28);
   assert.equal(count(page), 27);
   assert.ok(page.indexOf('第 1 年 · 冬') < page.indexOf('第 1 年 · 秋'));
-  assert.match(page, /chronicle-mine[\s\S]*秋 · 第 10 天 · 秋社[\s\S]*&lt;好饭&gt;.*AI 写/);
-  assert.equal((page.match(/AI 写/g) || []).length, 1);
+  assert.match(
+    page,
+    /chronicle-mine[\s\S]*秋 · 第 10 天 · 秋社[\s\S]*&lt;好饭&gt;.*>AI 生成<\/span>/,
+  );
+  assert.equal((page.match(/class="voice-label"/g) || []).length, 1);
   assert.doesNotMatch(page, /桂嫂|说的|<好饭>/);
   assert.match(page, /再往前翻/);
   assert.match(page, /今年记了 31 天，1 天和你有关/);
