@@ -1,3 +1,4 @@
+import { voiceHtml } from './rumor.js';
 // 柜台（杂货铺、茶点摊、路南的摊子）和樟树下的茶桌。
 import { TEA_DEEDS } from '../content/market.js';
 import { ITEMS } from '../content/items.js';
@@ -170,7 +171,7 @@ export function teaView(m, game) {
     });
   });
   return `${title('樟树下坐坐', taste)}
-    <p>${esc(m.line || '树荫落在桌上。坐一会儿，听听村里的事。')}${m.ai ? ' <small>AI 写</small>' : ''}</p>
+    <p>${voiceHtml({ text: m.line || '树荫落在桌上。坐一会儿，听听村里的事。', ai: m.ai })}</p>
     ${itemList(rows, '')}
     ${actions(close('起身', false))}`;
 }

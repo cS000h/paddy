@@ -85,7 +85,7 @@ const VIEWS = {
   store: storeView,
   sign: n.signView,
   greet: n.greetView,
-  notes: n.notesView,
+  notes: (modal, game, _here, voiceLine) => n.notesView(modal, game, voiceLine),
   confirm: n.confirmView,
   trouble: n.troubleView,
   elsewhere: n.elsewhereView,
@@ -143,7 +143,7 @@ export const brokenSheet = () =>
  * 一个小窗的 HTML：外面一层框（frame）定大小、挂着“×”，里面那张纸（sheet）自己滚动，
  * 这样纸再长，“×”和最底下那排按钮都不会滚出去。
  */
-export function modalView(modal, game, here) {
+export function modalView(modal, game, here, voiceLine) {
   const view = VIEWS[modal.kind];
   if (!view) throw new Error('没有这种小窗：' + modal.kind);
   const place = placementOf(modal);
@@ -157,5 +157,6 @@ export function modalView(modal, game, here) {
     : modal.kind === 'notes'
       ? 'role="dialog" aria-modal="true" aria-label="清早"'
       : '';
-  return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}<div class="sheet ${cls}">${view(modal, game, here)}</div></div>`;
+  const sheet = `<div class="sheet ${cls}">${view(modal, game, here, voiceLine)}</div>`;
+  return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}${sheet}</div>`;
 }

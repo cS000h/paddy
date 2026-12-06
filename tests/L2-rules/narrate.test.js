@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { RUMOR_NOTE_TITLE } from '../../src/content/voice/rules.js';
 import { createGame } from '../../src/port/game.js';
 import { createSim, PLUGINS } from '../../src/sim/index.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
@@ -74,7 +75,7 @@ test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   assert.ok(
     absent
       .ask('notes', 39)
-      .filter(note => note.title === '村口风闻')
+      .filter(note => note.title === RUMOR_NOTE_TITLE)
       .every(note => !/没去秋社|少了你一席/.test(note.text)),
   );
   const missed = absent.ask('narrate.book')[0];
@@ -109,7 +110,7 @@ test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   assert.ok(
     guest
       .ask('notes', 39)
-      .some(note => note.title === '村口风闻' && note.text.includes(served.fallback)),
+      .some(note => note.title === RUMOR_NOTE_TITLE && note.text.includes(served.fallback)),
   );
 });
 

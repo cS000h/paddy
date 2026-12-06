@@ -1,0 +1,91 @@
+.morning-rumor {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin-block: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  background: var(--moon);
+  overflow-wrap: anywhere;
+}
+
+.sheet .morning-rumor h3,
+.sheet .morning-rumor p {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rumor-headline {
+  font-size: 1.12em;
+  line-height: 1.4;
+}
+
+.sheet .morning-rumor .rumor-byline {
+  color: var(--ink-2);
+  font-size: 0.79em;
+  text-align: end;
+}
+
+.rumor-echo {
+  font-size: 0.87em;
+}
+
+.voice-label {
+  white-space: nowrap;
+  font-size: 0.76em;
+  color: var(--ink-2);
+}
+
+#app .journal.chronicle-open {
+  z-index: 26;
+}
+
+.chronicle-page {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.journal section .chronicle-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 0 6px;
+  min-block-size: 36px;
+  padding: 5px 6px;
+  border-block-end: 1px solid var(--line);
+}
+
+.journal section .chronicle-row .voice-label {
+  display: inline;
+  font-size: 0.76em;
+}
+
+.chronicle-mine {
+  background: rgb(171 67 43 / 12%);
+}
+
+.chronicle-line {
+  flex: 1 1 11ch;
+  min-inline-size: 0;
+}
+
+.chronicle-date,
+.chronicle-summary {
+  color: var(--ink-2);
+  font-size: 0.82em;
+}
+
+.journal .chronicle-page button {
+  min-block-size: 40px;
+}
+
+#app.compact .morning-rumor,
+#app.narrow .morning-rumor {
+  padding: 5px 8px;
+}
+
+#app.compact .rumor-headline,
+#app.narrow .rumor-headline {
+  font-size: 1em;
+}

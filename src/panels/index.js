@@ -10,6 +10,9 @@ import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
 import { journalView, nextStepView } from './journal.js';
+import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
+import { offlineVoiceLine } from '../shell/voice.js';
+import './chronicle.css';
 import { bindStick } from './stick.js';
 import { createCaptions, typeOut } from './captions.js';
 import { createAwards, slipOf } from './award.js';
@@ -47,6 +50,7 @@ export function createPanels({
   onPlaylogPanels = () => {},
   here,
   decorateModal = modal => modal,
+  voiceLine = offlineVoiceLine,
   spot = () => null,
   report = error => {
     throw error;
@@ -70,6 +74,8 @@ export function createPanels({
   const touch = () => platform.device.profile().touch;
   let journalOpen = false;
   let journalTab = 'goals';
+  let chronicleShown = CHRONICLE_PAGE;
+  const chronicle = createChronicle(game, voiceLine);
   let seenLedger = game.ask('ledger').at(-1)?.seq || 0;
   let seed = shell.get().seed;
   let shownModal = null; // 画在纸上的是哪一个小窗（同一个就不重画，免得滚动位置跳回顶上）
@@ -82,10 +88,14 @@ export function createPanels({
   };
 
   // 常驻的几块，加上手记（开着时）或左上角的“下一步”（合着时）。
-  function renderAll() {
+  function renderAll(opened = false) {
     root.classList.toggle('touch', touch());
     renderHud(el, { game, shell });
-    if (journalOpen) fill(el.journal, journalView(game, touch(), journalTab));
+    if (journalOpen) {
+      const book = journalTab === 'chronicle' ? chronicle(chronicleShown, opened) : '';
+      fill(el.journal, journalView(game, touch(), journalTab, book));
+    }
+    el.journal.classList.toggle('chronicle-open', journalOpen && journalTab === 'chronicle');
     el.journal.hidden = !journalOpen;
     const next = journalOpen ? '' : nextStepView(game, touch());
     el.next.hidden = !next;
@@ -142,7 +152,7 @@ export function createPanels({
     const keep = force && scroller ? scroller.scrollTop : 0;
     try {
       el.modal.className = 'modal ' + placementOf(modal);
-      el.modal.innerHTML = modalView(decorateModal(modal), game, here());
+      el.modal.innerHTML = modalView(decorateModal(modal), game, here(), voiceLine);
       // 同一张纸上换衣、翻页或买东西时，保留纸的位置，只在打开时演入场。
       if (sameKind) el.modal.firstElementChild.style.animation = 'none';
     } catch (error) {
@@ -217,16 +227,24 @@ export function createPanels({
   // 只和这块屏幕有关的几件事，面板自己办：开合手记、声音、全屏、菜单、看身上的数
   const LOCAL = {
     journalTab({ tab }) {
+      if (tab !== journalTab) chronicleShown = CHRONICLE_PAGE;
       journalTab = tab;
       renderShell(shell.get());
-      renderAll();
+      renderAll(true);
       el.journal.querySelector('section').scrollTop = 0;
       el.journal.querySelector(`[data-tab="${tab}"]`)?.focus();
+    },
+    chronicleMore() {
+      const previous = el.journal.querySelectorAll('.chronicle-row').length;
+      chronicleShown += CHRONICLE_PAGE;
+      renderAll();
+      el.journal.querySelectorAll('.chronicle-row')[previous]?.focus();
     },
     journal() {
       if (shell.get().modal?.kind === 'menu') shell.set({ modal: null });
       journalOpen = !journalOpen;
-      renderAll();
+      if (journalOpen) chronicleShown = CHRONICLE_PAGE;
+      renderAll(journalOpen);
       renderShell(shell.get());
     },
     mute() {

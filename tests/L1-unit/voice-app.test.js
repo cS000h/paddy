@@ -35,11 +35,11 @@ function testbed(request, url = '/api/voice', cache = new Map(), current = () =>
 test('离线默认不发请求，未校验成功保留规则原句', async () => {
   const offline = testbed(assert.fail, '');
   await offline.overnight();
-  assert.deepEqual(offline.voiceText(item), { text: item.fallback, ai: false });
+  assert.deepEqual(offline.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
   const invalid = testbed(async () => ({ items: [{ key: item.key, text: '3' }], cache: true }));
   await invalid.overnight();
   assert.equal(invalid.rejected(), 1);
-  assert.deepEqual(invalid.voiceText(item), { text: item.fallback, ai: false });
+  assert.deepEqual(invalid.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
 });
 
 test('网关迟回时过夜先结束，收到以后只缓存通过二次校验的候选', async () => {
@@ -53,19 +53,15 @@ test('网关迟回时过夜先结束，收到以后只缓存通过二次校验�
     });
   });
   await app.overnight(1);
-  assert.equal(app.voiceText(item).ai, false);
+  assert.equal(app.line(item).ai, false);
   settle({ items: [{ key: item.key, text: clean }], cache: true });
   await new Promise(setImmediate);
   await app.overnight();
   assert.equal(calls, 1);
-  assert.deepEqual(app.voiceText(item), { text: clean, ai: true });
-  assert.equal(app.voiceText({ ...item, facts: [{ act: 'dish' }] }).ai, false);
+  assert.deepEqual(app.line(item), { text: clean, ai: true, speaker: '桂嫂' });
+  assert.equal(app.line({ ...item, facts: [{ act: 'dish' }] }).ai, false);
   assert.equal(app.decorateModal({ kind: 'tea', line: item.fallback }).line, clean);
   assert.equal(app.decorateModal({ kind: 'tea', line: '另有一件事' }).ai, undefined);
-  assert.equal(
-    app.morningNotes([{ title: '村口风闻', text: item.fallback }])[0].voiceLines[0].ai,
-    true,
-  );
 });
 
 test('模拟句在当前页面可用，标注 AI 写且新实例读不到', async () => {
@@ -76,10 +72,10 @@ test('模拟句在当前页面可用，标注 AI 写且新实例读不到', asyn
     storage,
   );
   await app.overnight();
-  assert.deepEqual(app.voiceText(item), { text: clean, ai: true });
+  assert.deepEqual(app.line(item), { text: clean, ai: true, speaker: '桂嫂' });
   assert.equal(storage.size, 0);
   const reload = testbed(assert.fail, '/api/voice', storage);
-  assert.deepEqual(reload.voiceText(item), { text: item.fallback, ai: false });
+  assert.deepEqual(reload.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
 });
 
 const reply = { items: [{ key: item.key, text: clean }], cache: true };
@@ -113,16 +109,16 @@ test('清除后丢掉旧批次且允许新一批，不让旧批次清掉正在�
   pending[0](reply);
   await old;
   assert.equal(storage.size, 0);
-  assert.equal(app.voiceText(item).ai, false);
+  assert.equal(app.line(item).ai, false);
 
   const duplicate = app.overnight();
   assert.equal(pending.length, 2);
   pending[1](reply);
   await Promise.all([fresh, duplicate]);
-  assert.equal(app.voiceText(item).ai, true);
+  assert.equal(app.line(item).ai, true);
   app.clear();
   assert.equal(storage.size, 0);
-  assert.equal(app.voiceText(item).ai, false);
+  assert.equal(app.line(item).ai, false);
 });
 
 test('缓存版本变更使旧句自然失效，新句写入当前版本的键', async () => {
@@ -132,8 +128,41 @@ test('缓存版本变更使旧句自然失效，新句写入当前版本的键',
     [JSON.stringify([VOICE_REV - 1, ...fields]), clean],
   ]);
   const app = testbed(async () => reply, '/api/voice', storage);
-  assert.equal(app.voiceText(item).ai, false);
+  assert.equal(app.line(item).ai, false);
   await app.overnight();
   assert.equal(storage.get(JSON.stringify([VOICE_REV, ...fields])), clean);
-  assert.equal(app.voiceText(item).ai, true);
+  assert.equal(app.line(item).ai, true);
+});
+
+test('离线、缺字段和未命中时读原句，不发二次校验', () => {
+  const game = { ask: assert.fail };
+  const transport = { get: () => undefined };
+  const online = createNarrationVoice({ game, transport, url: '/api/voice' });
+  assert.deepEqual(online.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
+  assert.deepEqual(online.line(null), { text: '', ai: false, speaker: '' });
+
+  const noRead = { get: assert.fail };
+  const offline = createNarrationVoice({ game, transport: noRead });
+  assert.deepEqual(offline.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
+  const incomplete = createNarrationVoice({ game, transport: noRead, url: '/api/voice' });
+  assert.equal(incomplete.line({ ...item, key: undefined }).text, item.fallback);
+  assert.deepEqual(incomplete.line({ ...item, fallback: undefined }), {
+    text: '',
+    ai: false,
+    speaker: '桂嫂',
+  });
+});
+
+test('缓存句被二次校验退回时显示兜底', () => {
+  const game = {
+    ask(query, entry, text) {
+      assert.equal(query, 'narrate.check');
+      assert.equal(entry, item);
+      assert.equal(text, clean);
+      return { ok: false, reason: 'stale' };
+    },
+  };
+  const transport = { get: () => clean };
+  const app = createNarrationVoice({ game, transport, url: '/api/voice' });
+  assert.deepEqual(app.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
 });
