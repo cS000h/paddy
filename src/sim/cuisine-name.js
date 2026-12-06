@@ -1,5 +1,5 @@
 // 沿用0.12的命名和调料匹配。火候在 cook-fire.js 判。
-import { RECIPES } from '../content/recipes.js';
+import { CUTS, RECIPES } from '../content/recipes.js';
 import { plainName } from './cuisine-words.js';
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 // The named recipe for these ingredients and seasonings: all its seasonings must be in; the one that uses the most wins.
@@ -45,20 +45,22 @@ const SPICE_PREFIX = (sp, method) =>
                 : sp.includes('sesameOil')
                   ? '麻油'
                   : '';
-function dishName(items, method, I, spices = [], hidden = []) {
+function dishName(items, method, I, spices = [], hidden = [], cut = null) {
   const r = findRecipe(items, method, spices, hidden);
   if (r) return { name: r[0], named: true, spices: r[3] || [] };
   const pre = SPICE_PREFIX(spices, method);
   const plain = plainName(items, method, I);
   // 调料的前缀替掉「清炒」「炭烤」这类做法词；凉拌留一个「拌」
-  if (pre)
-    return {
-      name:
-        pre +
-        plain.replace(/^(清炒|凉拌|炭烤|清炖|清煮|爆炒|滑炒)/, m => (m === '凉拌' ? '拌' : '')),
-      named: false,
-    };
-  return { name: plain, named: false };
+  let name = pre
+    ? pre + plain.replace(/^(清炒|凉拌|炭烤|清炖|清煮|爆炒|滑炒)/, m => (m === '凉拌' ? '拌' : ''))
+    : plain;
+  if (
+    cut &&
+    items.filter(k => !['rice', 'egg'].includes(k)).length === 1 &&
+    !/[丝片块]$|粥|饭|汤|羹|煲/.test(name)
+  )
+    name += CUTS[cut].word;
+  return { name, named: false };
 }
 
 export { dishName };

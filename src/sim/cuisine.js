@@ -48,7 +48,7 @@ export function previewMeal(w, input, compute, who, fires = 0) {
     { w, who },
     { value: Object.keys(BOOK_RECIPES) },
   ).value;
-  const name = dishName(items, method, I, spices, hidden);
+  const name = dishName(items, method, I, spices, hidden, cut);
   const buff = buffOf(items, method, I, spices);
   const taste = tasteOf(items, method, I, spices);
   // 饱腹守恒：先算这一锅一共多少，最后才分到几份里
@@ -56,13 +56,6 @@ export function previewMeal(w, input, compute, who, fires = 0) {
   if (season) full = Math.round(full * 1.1);
   const cutBonus = cut ? (CUTS[cut].fit.includes(method) ? 3 : -3) : 0;
   if (cutBonus > 0) full += 2;
-  if (
-    cut &&
-    !name.named &&
-    items.filter(k => !['rice', 'egg'].includes(k)).length === 1 &&
-    !/[丝片块]$|粥|饭|汤|羹|煲/.test(name.name)
-  )
-    name.name += CUTS[cut].word;
   const wineBonus =
     spices.includes('wine') && items.some(k => I(k).tags.some(t => ['meat', 'fishy'].includes(t)))
       ? 3

@@ -1,3 +1,6 @@
+import { stoveName } from './stove-name.js';
+import { voiceHtml } from './rumor.js';
+import { offlineVoiceLine } from '../shell/voice.js';
 // 出锅以后那一张（照 Gemini G-11 的「出锅」设计图）：一眼看出做成了什么菜、哪一档火候、是不是全中、
 // 是不是头一回做。左边灶台上摆着这道菜，右边菜的小图（拿手、全中换暖金双线框）、名字、饱腹和心情、
 // 出锅那句、这一锅每一拍怎样；底下「端走」「回灶台」「再做一锅」（亲自掌火做的，再做一锅直接再掌一回火）。
@@ -32,8 +35,11 @@ export function beatsText(c) {
     : `${count(b.sides.length)}面里翻准了${count(right)}面`;
 }
 
-export function cookedView(m, game, here) {
+export function cookedView(m, game, here, voiceLine = offlineVoiceLine, voiceAlias) {
   const c = m.cooked || {};
+  const { critique, thought } = game.ask('stove.talk', m.servedId);
+  const badge = c.first ? '<span class="cooked-new">新</span>' : '';
+  const displayName = stoveName(c.base, c.name, voiceAlias);
   const q = QUALITY[c.quality] || QUALITY.plain;
   const kitchen = game.ask('kitchen', here);
   const onStove = kitchen.dishes.find(d => d.id === m.servedId);
@@ -57,9 +63,11 @@ export function cookedView(m, game, here) {
       <div class="fire-scene" data-fire-scene><canvas class="fire-canvas" data-fire-canvas></canvas></div>
       <div class="fire-side">
         <div class="cooked-card${gold ? ' gold' : ''}">${dish ? servedImg(dish) : ''}
-          <div><p><b>${esc(c.name)}</b>${c.first ? '<span class="cooked-new">新</span>' : ''}<small>饱腹 +${esc(c.full)}${mood}</small></p>
+          <div><p><b>${displayName}</b>${badge}<small>饱腹 +${esc(c.full)}${mood}</small></p>
           <p class="cooked-effects">滋味${stars} · ${esc(c.buffText)}</p></div></div>
         <p class="cooked-line">${esc(c.line)}</p>
+        ${critique ? `<p class="stove-critique">${voiceHtml(voiceLine(critique))}</p>` : ''}
+        ${thought ? `<p class="stove-thought">${voiceHtml(voiceLine(thought))}</p>` : ''}
         <p class="cooked-note">${esc(note)}</p>
         ${actions(
           onStove

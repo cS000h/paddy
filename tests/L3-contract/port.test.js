@@ -184,6 +184,7 @@ const QUERIES = [
   'narrate.morning',
   'narrate.book',
   'narrate.requests',
+  'stove.talk',
   'narrate.check',
   'attire',
   'chest',

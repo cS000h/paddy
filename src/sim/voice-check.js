@@ -7,6 +7,8 @@ import { FEASTS } from '../content/almanac.js';
 import { TERM_NAMES } from '../content/calendar.js';
 import { NARRATE_BANNED, NARRATE_CLAUSE, NARRATE_LIMITS } from '../content/voice/rules.js';
 
+import { STOVE_ACTIONS } from '../content/voice/stove.js';
+
 export const knownVoiceEntities = [
   ...Object.entries(PEOPLE)
     .filter(([id]) => id !== 'hero')
@@ -52,8 +54,36 @@ function extraEntity(text, allowed, catalog) {
   return null;
 }
 
+const stoveWords = [
+  ...Object.values(ITEMS)
+    .filter(item => item.cook || item.kind === 'spice')
+    .map(item => item.name),
+  ...STOVE_ACTIONS,
+];
+const recipeNames = new Set(RECIPES.map(([name]) => name));
+const GENRE_CHECKS = {
+  stoveThought(item, text) {
+    const entity = extraEntity(text, item.allowed, stoveWords);
+    return entity ? { ok: false, reason: 'entity', entity } : { ok: true };
+  },
+  newDishName(item, text) {
+    const { ordinary, ingredients, method } = item.facts ?? {};
+    const clues = [...(Array.isArray(ingredients) ? ingredients : []), method]
+      .filter(word => typeof word === 'string')
+      .join('');
+    const valid =
+      typeof ordinary === 'string' &&
+      /^[\p{Script=Han}]{1,6}$/u.test(text) &&
+      !text.includes('〇') &&
+      text !== ordinary &&
+      !recipeNames.has(text) &&
+      [...text].some(char => clues.includes(char));
+    return valid ? { ok: true } : { ok: false, reason: 'dish_name' };
+  },
+};
+
 export function checkNarration(
-  /** @type {{genre: string, limit: number, allowed: string[]}} */ item,
+  /** @type {{genre: string, limit: number, allowed: string[], facts?: any}} */ item,
   /** @type {unknown} */ text,
   catalog = voiceCatalog,
 ) {
@@ -76,7 +106,8 @@ export function checkNarration(
   }
   if (NARRATE_BANNED.some(word => text.includes(word))) return { ok: false, reason: 'banned_word' };
   const entity = extraEntity(text, item.allowed, catalog);
-  return entity ? { ok: false, reason: 'entity', entity } : { ok: true };
+  if (entity) return { ok: false, reason: 'entity', entity };
+  return GENRE_CHECKS[item.genre]?.(item, text) ?? { ok: true };
 }
 
 export const narrate = Object.freeze({ check: checkNarration });

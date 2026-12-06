@@ -17,6 +17,8 @@ const cachedAs = item =>
 export function createNarrationVoice({ game, url = '', transport = createVoice({ url }) }) {
   const inFlight = new Map();
   const session = new Map();
+  const sessionAliases = new Map();
+  const stoveRequests = new Map();
   let rejected = 0;
   let stale = 0;
   let epoch = 0;
@@ -35,6 +37,71 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     return text ? { ...fallback, text, ai: true } : fallback;
   }
 
+  const alias = name => sessionAliases.get(name) ?? transport.alias?.(name);
+
+  function retain(item, text, cache) {
+    if (item.genre === 'newDishName') {
+      const name = item.facts.ordinary;
+      if (alias(name) && alias(name) !== text) return false;
+      if ([...sessionAliases].some(([other, value]) => other !== name && value === text))
+        return false;
+      if (transport.aliasTaken?.(name, text)) return false;
+      if (cache === true && !transport.rememberAlias?.(name, text)) return false;
+      if (cache !== true) sessionAliases.set(name, text);
+      return true;
+    }
+    const entry = cachedAs(item);
+    if (cache === true) transport.remember(entry, text);
+    else session.set(entry, text);
+    return true;
+  }
+
+  function send(fresh) {
+    const requestEpoch = epoch;
+    const request = (async () => {
+      const { items: received, cache } = await transport.request(fresh);
+      if (requestEpoch !== epoch) return false;
+      let updated = false;
+      for (const { key, text } of received) {
+        const item = fresh.find(row => row.key === key);
+        if (!item) continue;
+        const verdict = game.ask('narrate.check', item, text);
+        if (verdict?.reason === 'stale') {
+          stale++;
+          continue;
+        }
+        if (!verdict?.ok || !retain(item, text, cache)) rejected++;
+        else updated = true;
+      }
+      return updated;
+    })();
+    const keys = fresh.map(cachedAs);
+    for (const key of keys) inFlight.set(key, request);
+    const drop = () => {
+      for (const key of keys) if (inFlight.get(key) === request) inFlight.delete(key);
+    };
+    request.then(drop, drop);
+    return request;
+  }
+
+  async function now(items, { onUpdate = () => {} } = {}) {
+    if (!url) return;
+    const day = game.ask('clock').day;
+    const count = stoveRequests.get(day) ?? 0;
+    if (count >= 30) return;
+    const picked = new Map();
+    for (const item of items) {
+      if (!item || read(item) || (item.genre === 'newDishName' && alias(item.facts.ordinary)))
+        continue;
+      const key = cachedAs(item);
+      if (!inFlight.has(key)) picked.set(key, item);
+    }
+    if (!picked.size) return;
+    stoveRequests.set(day, count + 1);
+    const requestEpoch = epoch;
+    if ((await send([...picked.values()])) && requestEpoch === epoch) onUpdate();
+  }
+
   async function overnight(waitMs = 2000) {
     if (!url) return;
     const items = game.ask('narrate.requests');
@@ -47,33 +114,7 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       else fresh.push(item);
     }
     if (fresh.length) {
-      const requestEpoch = epoch;
-      const request = (async () => {
-        const { items: received, cache } = await transport.request(fresh);
-        if (requestEpoch !== epoch) return;
-        for (const { key, text } of received) {
-          const item = fresh.find(row => row.key === key);
-          if (!item) continue;
-          const verdict = game.ask('narrate.check', item, text);
-          if (verdict?.reason === 'stale') {
-            stale++;
-            continue;
-          }
-          if (!verdict?.ok) {
-            rejected++;
-            continue;
-          }
-          const entry = cachedAs(item);
-          if (cache === true) transport.remember(entry, text);
-          else session.set(entry, text);
-        }
-      })();
-      const keys = fresh.map(cachedAs);
-      for (const key of keys) inFlight.set(key, request);
-      const drop = () => {
-        for (const key of keys) if (inFlight.get(key) === request) inFlight.delete(key);
-      };
-      request.then(drop, drop);
+      const request = send(fresh);
       pending.add(request);
     }
     if (!pending.size) return;
@@ -105,6 +146,8 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     enabled: !!url,
     overnight,
     line,
+    alias,
+    now,
     decorateModal,
     rejected: () => rejected,
     stale: () => stale,
@@ -112,6 +155,7 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       epoch++;
       inFlight.clear();
       session.clear();
+      sessionAliases.clear();
       transport.clear();
     },
   };

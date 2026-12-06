@@ -200,3 +200,21 @@ test('秋社菜话允许见闻里的节令、节气和配料，规则兜底沿�
     assert.deepEqual(narrate.check(item, line), { ok: true });
   assert.equal(item.fallback, '桂嫂尝了你的社饭，说好');
 });
+
+test('灶边校验拦单字越界，别名必须含本锅用料或做法并避开普通名', () => {
+  const thought = { genre: 'stoveThought', limit: 20, allowed: ['姜'] };
+  assert.equal(narrate.check(thought, '添点姜试试').ok, true);
+  for (const text of ['添点盐试试', '试试烤', '做个蛋炒饭']) {
+    assert.equal(narrate.check(thought, text).ok, false);
+  }
+  const alias = {
+    genre: 'newDishName',
+    limit: 6,
+    allowed: ['姜', '姜汤', '炖'],
+    facts: { ordinary: '姜汤', ingredients: ['姜'], method: '炖' },
+  };
+  assert.equal(narrate.check(alias, '暖姜盏').ok, true);
+  for (const text of ['姜汤', '春暖盏', '暖姜〇', '暖姜盏。', '浓香暖姜清汤盏']) {
+    assert.equal(narrate.check(alias, text).ok, false);
+  }
+});

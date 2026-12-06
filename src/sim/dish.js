@@ -2,9 +2,30 @@ import { is } from '../kernel/schema.js';
 import { ITEMS } from '../content/items.js';
 import { BUFFS } from '../content/body.js';
 import { METHODS, QUALITY, CUTS } from '../content/recipes.js';
+import { FEASTS } from '../content/almanac.js';
 import { FIRE_TWISTS } from '../content/cook-fire.js';
 /** 一份饭菜在行囊里占几格：带汤的（煮的）要两格，免得洒了。 */
 export const dishSize = d => (d.method === 'stew' ? 2 : 1);
+
+import { dateOf } from '../content/calendar.js';
+
+/** 第几天是哪个节令（第一年的拜年不过）。 */
+export function feastOn(day) {
+  const d = dateOf(day);
+  return (
+    Object.keys(FEASTS).find(
+      id =>
+        FEASTS[id].season === d.season &&
+        FEASTS[id].day === d.dayOfSeason &&
+        d.year >= (FEASTS[id].from || 1),
+    ) || null
+  );
+}
+
+export function fitsFestival(dish, day) {
+  const def = FEASTS[feastOn(day)];
+  return !!(def?.dishes?.includes(dish.base) || (def?.newRice && dish.fresh));
+}
 
 // 一桌只给一回节令心情，不改变饭菜原有的增益。
 export function festiveMeal(w, who, dishes, compute, body) {

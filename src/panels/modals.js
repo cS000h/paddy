@@ -143,7 +143,7 @@ export const brokenSheet = () =>
  * 一个小窗的 HTML：外面一层框（frame）定大小、挂着“×”，里面那张纸（sheet）自己滚动，
  * 这样纸再长，“×”和最底下那排按钮都不会滚出去。
  */
-export function modalView(modal, game, here, voiceLine) {
+export function modalView(modal, game, here, voiceLine, voiceAlias) {
   const view = VIEWS[modal.kind];
   if (!view) throw new Error('没有这种小窗：' + modal.kind);
   const place = placementOf(modal);
@@ -157,6 +157,6 @@ export function modalView(modal, game, here, voiceLine) {
     : modal.kind === 'notes'
       ? 'role="dialog" aria-modal="true" aria-label="清早"'
       : '';
-  const sheet = `<div class="sheet ${cls}">${view(modal, game, here, voiceLine)}</div>`;
+  const sheet = `<div class="sheet ${cls}">${view(modal, game, here, voiceLine, voiceAlias)}</div>`;
   return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}${sheet}</div>`;
 }

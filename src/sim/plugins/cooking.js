@@ -15,8 +15,7 @@ import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
 import { QUALITY, TIRED } from '../../content/recipes.js';
 import { cookbook, cookingProgress, playerCookPreview } from '../cookbook.js';
-import { COOK_TEXT } from '../../content/life-text.js';
-import { FIRE_PERFECT, FIRE_QUALITY, FIRE_TWISTS } from '../../content/cook-fire.js';
+import { cookedLine } from '../cook-line.js';
 import { fireAt } from '../cook-fire.js';
 import { fill } from '../../content/text.js';
 import { previewMeal } from '../cuisine.js';
@@ -32,22 +31,6 @@ import {
   wareOf,
 } from '../../content/table.js';
 import { BOOK_RECIPES } from '../../content/books.js';
-
-// 出锅的一段话（沿用 0.12）：凉拌是摆上桌，其余先说火候再说出锅；头一回做、用了时令菜各添一句。
-// 火候那一句照做法分开说（G-11）；掌火全中、砸了也有点意思，换那一句。
-function cookedLine(dish, first) {
-  const fire = dish.perfect
-    ? FIRE_PERFECT[dish.method].line
-    : dish.twist
-      ? FIRE_TWISTS[dish.twist].line
-      : FIRE_QUALITY[dish.method]?.[dish.quality] || QUALITY[dish.quality].line;
-  const values = { quality: fire, servings: dish.servings, name: dish.name };
-  return (
-    fill(dish.method === 'mix' ? COOK_TEXT.mix : COOK_TEXT.done, values) +
-    (first ? COOK_TEXT.first : '') +
-    (dish.seasonal ? COOK_TEXT.seasonal : '')
-  );
-}
 
 export const cooking = {
   id: 'sim.cooking',
@@ -394,6 +377,12 @@ export const cooking = {
     const learn = ctx.own((w, base) => {
       home(w).known[base] ??= { times: 1, first: w.clock.day, best: 'plain' };
     });
-    ctx.provide('kitchen', Object.freeze({ take, learn, practiced }));
+    const find = (w, pot) => {
+      const id = people.who(w);
+      const dishes = [...home(w).dishes, ...table.hands(w, id), ...pack.dishes(w, id)];
+      return dishes.find(d => potOf(d) === pot) ?? null;
+    };
+    const book = w => ({ known: home(w).known, hidden: hidden(w) });
+    ctx.provide('kitchen', Object.freeze({ take, learn, practiced, find, book }));
   },
 };

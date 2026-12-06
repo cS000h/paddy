@@ -6,7 +6,7 @@ import { RUMOR_NOTE_TITLE } from '../../src/content/voice/rules.js';
 import { createGame } from '../../src/port/game.js';
 import { createSim, PLUGINS } from '../../src/sim/index.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
-import { bestFire, must, newGame, stocked, STOVE } from '../helpers.js';
+import { bestFire, dine, must, newGame, stocked, STOVE } from '../helpers.js';
 
 const sleepTo = (g, day) => {
   while (g.ask('clock').day < day) must(g, 'sleep');
@@ -154,4 +154,36 @@ test('同一种子分岔后拒收原分支的候选，许可篡改也会判为�
   assert.deepEqual(checkLine({ ...savedLine, key: 'dish.1.1' }), stale);
   assert.deepEqual(checkLine({ ...savedLine, key: 'book.1.9007199254740991' }), stale);
   assert.deepEqual(checkLine({ ...savedLine, key: savedLine.key + '.0' }), stale);
+});
+
+test('出锅叙事经端口重建，校验与别名展示不会写进存档或出锅事实', () => {
+  const game = stocked(newGame(42), { ginger: 3, wood: 3 });
+  const input = { items: ['ginger'], method: 'roast', at: STOVE };
+  const out = game.dispatch('cook', input);
+  assert.equal(out.ok, true, out.reason);
+  const cooked = out.facts.find(event => event.type === 'meal.cooked').data;
+  const { critique, thought, alias } = game.ask('stove.talk', cooked.ids[0]);
+  assert.ok(critique);
+  assert.ok(thought);
+  assert.ok(alias);
+  const save = game.save();
+  for (const item of [critique, thought, alias]) {
+    assert.equal(Object.keys(item).length, 7);
+    assert.equal(item.allowed.length <= 16, true);
+    assert.equal(
+      game.ask('narrate.requests').some(row => row.key === item.key),
+      false,
+    );
+  }
+  assert.deepEqual(game.ask('narrate.check', critique, critique.fallback), { ok: true });
+  assert.deepEqual(game.ask('narrate.check', alias, '暖姜盏'), { ok: true });
+  assert.deepEqual(game.save(), save);
+  assert.equal(JSON.stringify([save, input, cooked]).includes('暖姜盏'), false);
+  assert.equal(
+    game.ask('narrate.check', { ...critique, key: 'dish.99.1.critique' }, critique.fallback).reason,
+    'stale',
+  );
+  assert.equal(save.version, 56);
+  dine(game, cooked.ids);
+  assert.equal(game.ask('narrate.check', critique, critique.fallback).reason, 'stale');
 });
