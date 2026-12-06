@@ -6,6 +6,7 @@ import { createVoice } from '../../src/platform/voice.js';
 import { createShellState } from '../../src/shell/state.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { must, newGame, stocked, STOVE } from '../helpers.js';
+import { QUALITY } from '../../src/content/recipes.js';
 import { fill } from '../../src/content/text.js';
 import { CRITIQUE_LINES, THOUGHT_LINES } from '../../src/content/voice/stove.js';
 import { aliasItem, stoveTalk } from '../../src/sim/critique.js';
@@ -40,7 +41,12 @@ test('十四句品鉴与八句念头均通过共享校验', () => {
   }
   for (const [direction, lines] of Object.entries(THOUGHT_LINES)) {
     const word = direction === 'method' ? '炒' : direction === 'spice' ? '酱油' : '姜';
-    const item = { genre: 'stoveThought', limit: 20, allowed: [word] };
+    const item = {
+      genre: 'stoveThought',
+      limit: 20,
+      allowed: [word],
+      facts: { direction, word },
+    };
     for (const line of lines) {
       const text = fill(line, { word });
       assert.deepEqual(checkNarration(item, text), { ok: true }, text);
@@ -149,4 +155,29 @@ test('新米自创菜按规则名查别名，括号保留桌面显示名', () =>
     }),
     /暖姜盏（新米姜粥）/,
   );
+});
+
+test('品鉴只给中文火候和滋味，七档均不泄露内部代码', () => {
+  for (const [quality, { name }] of Object.entries(QUALITY)) {
+    const { critique } = stoveTalk({ ...meal, quality, flavor: 2 }, context);
+    assert.equal(Object.keys(critique).length, 7);
+    assert.deepEqual(critique.facts, {
+      菜名: '姜汤',
+      用料: ['姜'],
+      做法: '炖',
+      火候: name,
+      滋味: '滋味不错',
+      头一回: '头一回做这道菜',
+    });
+  }
+});
+
+test('单主料不换掉原料，有添菜机会时优先添菜', () => {
+  for (let seed = 0; seed < 32; seed++) {
+    const chosen = stoveTalk(meal, { ...context, seed }).thought;
+    assert.equal(chosen.facts.direction, 'add');
+    assert.ok(['米', '鸡蛋'].includes(chosen.facts.word));
+    const noAddition = stoveTalk(meal, { ...context, seed, stocked: ['soy'] }).thought;
+    assert.equal(noAddition.facts.direction, 'spice');
+  }
 });

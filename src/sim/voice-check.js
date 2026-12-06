@@ -1,13 +1,13 @@
 import { PEOPLE } from '../content/people.js';
 import { MAPS } from '../content/maps/index.js';
 import { PLACE_WORDS } from '../content/deeds.js';
-import { RECIPES } from '../content/recipes.js';
+import { QUALITY, RECIPES } from '../content/recipes.js';
 import { ITEMS } from '../content/pantry.js';
 import { FEASTS } from '../content/almanac.js';
 import { TERM_NAMES } from '../content/calendar.js';
 import { NARRATE_BANNED, NARRATE_CLAUSE, NARRATE_LIMITS } from '../content/voice/rules.js';
 
-import { STOVE_ACTIONS } from '../content/voice/stove.js';
+import { CRITIQUE_CONFLICTS, STOVE_ACTIONS, THOUGHT_CUES } from '../content/voice/stove.js';
 
 export const knownVoiceEntities = [
   ...Object.entries(PEOPLE)
@@ -61,13 +61,37 @@ const stoveWords = [
   ...STOVE_ACTIONS,
 ];
 const recipeNames = new Set(RECIPES.map(([name]) => name));
+const qualityCodes = new Map(Object.entries(QUALITY).map(([code, { name }]) => [name, code]));
 const GENRE_CHECKS = {
+  dishCritique(item, text) {
+    const quality = qualityCodes.get(item.facts?.火候);
+    if (!quality) return { ok: false, reason: 'invalid_item' };
+    for (const { words, allow, except = [] } of Object.values(CRITIQUE_CONFLICTS)) {
+      if (allow.includes(quality)) continue;
+      const checked = except.reduce((line, word) => line.replaceAll(word, ''), text);
+      const word = words.find(word => checked.includes(word));
+      if (word) return { ok: false, reason: 'critique_conflict', word };
+    }
+    return { ok: true };
+  },
   stoveThought(item, text) {
     const entity = extraEntity(text, item.allowed, stoveWords);
-    return entity ? { ok: false, reason: 'entity', entity } : { ok: true };
+    if (entity) return { ok: false, reason: 'entity', entity };
+    const { direction, word } = item.facts ?? {};
+    if (
+      typeof direction !== 'string' ||
+      !Object.hasOwn(THOUGHT_CUES, direction) ||
+      typeof word !== 'string' ||
+      !word
+    )
+      return { ok: false, reason: 'invalid_item' };
+    if (!text.includes(word)) return { ok: false, reason: 'thought_missing_word' };
+    if (!THOUGHT_CUES[direction].some(cue => text.includes(cue)))
+      return { ok: false, reason: 'thought_missing_cue' };
+    return { ok: true };
   },
   newDishName(item, text) {
-    const { ordinary, ingredients, method } = item.facts ?? {};
+    const { ordinary, ingredients, method, fresh } = item.facts ?? {};
     const clues = [...(Array.isArray(ingredients) ? ingredients : []), method]
       .filter(word => typeof word === 'string')
       .join('');
@@ -75,7 +99,9 @@ const GENRE_CHECKS = {
       typeof ordinary === 'string' &&
       /^[\p{Script=Han}]{1,6}$/u.test(text) &&
       !text.includes('〇') &&
-      text !== ordinary &&
+      !text.includes(ordinary) &&
+      !ordinary.includes(text) &&
+      (fresh === true || !text.includes('新')) &&
       !recipeNames.has(text) &&
       [...text].some(char => clues.includes(char));
     return valid ? { ok: true } : { ok: false, reason: 'dish_name' };

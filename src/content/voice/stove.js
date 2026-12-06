@@ -8,6 +8,28 @@ export const CRITIQUE_LINES = {
   great: ['火候恰好，滋味全出来了', '火候恰好，这一口正合节令'],
 };
 
+export const FLAVOR_WORDS = { 1: '滋味一般', 2: '滋味不错', 3: '滋味很好' };
+
+// 只挡常见的火候矛盾，先让模型拿到实际火候。
+export const CRITIQUE_CONFLICTS = {
+  scorched: { words: ['焦', '糊', '苦', '黑'], allow: ['over', 'burnt'] },
+  raw: {
+    words: ['生', '没熟', '欠熟', '不熟'],
+    allow: ['under', 'raw'],
+    except: ['生火', '生香'],
+  },
+  praise: { words: ['恰好', '正好', '拿手', '到位'], allow: ['great', 'good', 'plain'] },
+  unmodeled: { words: ['不新鲜', '削皮', '馊', '变味', '发霉'], allow: [] },
+};
+
+// 建议用词跟着规则给出的方向走。
+export const THOUGHT_CUES = {
+  swap: ['换'],
+  add: ['添', '加', '放'],
+  spice: ['加', '放', '添'],
+  method: ['改', '换', '试'],
+};
+
 export const THOUGHT_LINES = {
   swap: ['要不换成{word}试试', '换一样{word}进去呢'],
   add: ['要是添点{word}呢', '添一样{word}也可试试'],

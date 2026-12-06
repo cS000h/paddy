@@ -1,6 +1,6 @@
 // 模型提示词与人物口吻，只给 server/ 用，不给玩家看。
 // 改提示词、人物口吻或换模型时加一，旧缓存随之失效。
-export const VOICE_REV = 1;
+export const VOICE_REV = 2;
 
 export const PERSONA_VOICES = /* @__PURE__ */ Object.freeze({
   shi: {
@@ -88,9 +88,12 @@ export const PROMPT_TEMPLATES = /* @__PURE__ */ Object.freeze({
   userByGenre: Object.freeze({
     rumorHeadline: '照说话人亲见或听闻的事实写一句风闻头条，句末不用署名。',
     rumorEcho: '从给出的事实里写一句风闻余音，留一点没说尽的话。',
-    dishCritique: '用灶边老手的口吻写一句品鉴，说清这锅菜好在哪或差在哪。',
-    stoveThought: '照给出的方向写一句灶边念头，只给方向，不揭晓菜名。',
-    newDishName: '给自创菜取名，包含至少一样给出的食材或做法的字，避开已有菜名。',
+    dishCritique:
+      '用灶边老手的口吻写一句品鉴。只依据给出的火候和滋味来说，火候是什么档就说什么档；不要说出事实里没有的好处或毛病。',
+    stoveThought:
+      '照给出的方向写一句灶边念头，用“要不……” “要是……呢”这类口吻，一句话里说清要换成什么、添什么或改成什么做法；不揭晓会做成什么菜。',
+    newDishName:
+      '给自创菜取名，包含至少一样给出的食材或做法的字，避开已有菜名。不要只在普通菜名上加减一两个字。',
     chronicleLine: '用村志记录者的口吻，把给出的事写成一行简短白描。',
   }),
 });

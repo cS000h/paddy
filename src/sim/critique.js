@@ -1,7 +1,12 @@
 import { ITEMS, kindOf } from '../content/pantry.js';
-import { RECIPES } from '../content/recipes.js';
+import { QUALITY, RECIPES } from '../content/recipes.js';
 import { NARRATE_LIMITS } from '../content/voice/rules.js';
-import { CRITIQUE_LINES, METHOD_WORDS, THOUGHT_LINES } from '../content/voice/stove.js';
+import {
+  CRITIQUE_LINES,
+  FLAVOR_WORDS,
+  METHOD_WORDS,
+  THOUGHT_LINES,
+} from '../content/voice/stove.js';
 import { fill } from '../content/text.js';
 import { dishName } from './cuisine-name.js';
 
@@ -28,7 +33,7 @@ function direction(dish, known, hidden, stocked, salt) {
   };
   for (const id of new Set(stocked.filter(id => ITEMS[id].cook).map(kindOf))) {
     if (ingredients.includes(id)) continue;
-    for (const old of ingredients)
+    for (const old of ingredients.length > 1 ? ingredients : [])
       add(
         'swap',
         ITEMS[id].name,
@@ -43,9 +48,13 @@ function direction(dish, known, hidden, stocked, salt) {
       if (ITEMS[id].kind === 'spice' && id !== 'salt' && !spices.includes(id))
         add('spice', ITEMS[id].name, ingredients, method, [...spices, id]);
   }
-  const named = variants.filter(row => row.named);
-  const options = named.length ? named : variants;
-  return options[salt % options.length];
+  for (const kind of ['add', 'spice', 'method', 'swap']) {
+    const byKind = variants.filter(row => row.kind === kind);
+    if (!byKind.length) continue;
+    const named = byKind.filter(row => row.named);
+    const options = named.length ? named : byKind;
+    return options[salt % options.length];
+  }
 }
 
 export function aliasItem(dish, speaker, first) {
@@ -57,7 +66,7 @@ export function aliasItem(dish, speaker, first) {
     dish,
     speaker,
     'alias',
-    { ordinary, ingredients, method },
+    { ordinary, ingredients, method, fresh: !!dish.fresh },
     [...new Set([ordinary, ...ingredients, method])],
     ordinary,
   );
@@ -68,14 +77,14 @@ export function stoveTalk(dish, { speaker, known, hidden, stocked, seed, fits })
   const ingredients = names([...dish.ingredients, ...dish.spices]);
   const method = METHOD_WORDS[dish.method];
   const facts = {
-    name: dish.name,
-    ingredients,
-    method,
-    quality: dish.quality,
-    flavor: dish.flavor,
-    fresh: !!dish.fresh,
-    fits,
-    first,
+    菜名: dish.name,
+    用料: ingredients,
+    做法: method,
+    火候: QUALITY[dish.quality].name,
+    滋味: FLAVOR_WORDS[dish.flavor] ?? FLAVOR_WORDS[1],
+    ...(fits ? { 应景: '正合今天的节令' } : {}),
+    ...(dish.fresh ? { 新米: '用了今年的新米' } : {}),
+    ...(first ? { 头一回: '头一回做这道菜' } : {}),
   };
   const salt = (seed ^ Math.imul(dish.day, 2654435761) ^ (dish.pot ?? dish.id)) >>> 0;
   const next = direction(dish, known, hidden, stocked, salt);
