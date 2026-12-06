@@ -1,3 +1,4 @@
+import { pointOnScreen } from './screen.js';
 import { daylight } from '../art/daylight.js';
 import { worldLighting } from './room-light.js';
 import { changeMap } from './doorway.js';
@@ -228,16 +229,11 @@ export class VillageScene extends Phaser.Scene {
   }
   /** 操控的人头顶在画面上的哪一点（画面坐标，像素）：面板把冒出来的字摆在那儿。 */
   headOnScreen(actor = this.player) {
-    const camera = this.cameras.main;
-    const view = camera.worldView;
-    return {
-      x: (actor.px - view.x) * camera.zoom,
-      y: (actor.py - 30 - view.y) * camera.zoom,
-    };
+    return pointOnScreen(this, actor.px, actor.py - 30);
   }
   act(hold = false) {
     const { game, shell, platform } = this.deps;
-    if (this.feast.skip()) return;
+    if (this.feast.skip() || this.feast.confirm?.()) return;
     // 正在演一件活：按一下就快进（开着小窗时这一下是给小窗的，比如钓鱼时提竿）
     if (this.performer.active) return shell.paused() ? undefined : this.performer.skip();
     if (this.busy || shell.paused()) return;

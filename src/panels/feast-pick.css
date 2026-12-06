@@ -1,0 +1,155 @@
+#app .feast-bar {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 70%;
+  min-height: 38px;
+  padding: 3px 7px;
+  background: #f7eed9f2;
+  border: 1px solid #a99b80;
+  white-space: nowrap;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+
+#app :is(.feast-bar, .feast-tag, .feast-bar-gift)[hidden] {
+  display: none;
+}
+
+.feast-bar-choices,
+.feast-bar-actions,
+.feast-slot,
+.feast-bar-gift {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.feast-bar .served-dish,
+.feast-slot-empty {
+  width: 32px;
+  height: 25px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.feast-slot-empty {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px dashed #a99b80;
+  border-radius: 5px;
+}
+.feast-slot-empty img {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+.feast-bar-actions {
+  border-left: 1px solid #c5ae8a;
+  padding-left: 5px;
+}
+.feast-bar-gift {
+  padding-inline: 6px;
+  border-left: 1px solid #c5ae8a;
+}
+
+.feast-bar button {
+  pointer-events: auto;
+  min-height: 30px;
+  padding: 1px 6px;
+  border: 1px solid #687d6e;
+  border-radius: 3px;
+  background: #e5eada;
+  color: #31584b;
+  font: inherit;
+}
+
+.feast-bar kbd {
+  font-size: 10px;
+}
+
+#app.compact .feast-bar {
+  bottom: 70px;
+}
+
+#app.narrow .feast-bar {
+  gap: 5px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+
+#app.narrow .feast-bar-name {
+  display: none;
+}
+
+#app.compact.narrow:has(.feast-bar:not([hidden])) #ui :is(.body-strip, .coins) {
+  visibility: hidden;
+}
+
+#ui .feast-tag {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--moon);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: 0 3px 10px rgba(36, 40, 42, 0.18);
+  white-space: nowrap;
+}
+.feast-tag .served-dish {
+  width: 48px;
+  height: 38px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.feast-tag strong,
+.feast-tag small {
+  display: block;
+}
+.feast-tag strong {
+  font-size: 14.5px;
+}
+.feast-tag small {
+  font-size: 12px;
+  color: #756953;
+}
+.feast-tag b {
+  background: #e9e3d5;
+  color: #595449;
+  border-radius: 999px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+.feast-tag b.festive {
+  background: #f6dfce;
+  color: #7f3025;
+}
+.feast-tag i {
+  position: absolute;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  bottom: -6px;
+  left: var(--tail-x);
+  background: var(--moon);
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.feast-tag.below i {
+  top: -6px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}

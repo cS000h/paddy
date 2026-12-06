@@ -88,11 +88,11 @@ export const body = {
     });
 
     // 吃得太饱：每超出 15 点，多撑一级（干重活更费劲，过几个时辰才消）。
-    const feed = ctx.own((w, id, n, why = null) => {
+    const feed = ctx.own((w, id, n, why = null, tasting = false) => {
       const v = w.vitals[id];
       const over = v.hunger + n - 100;
       set(w, id, 'hunger', v.hunger + n, why);
-      if (over < 10) return;
+      if (tasting || over < 10) return;
       const stuffed = Math.min(3, v.stuffed + Math.ceil(over / 15));
       if (stuffed > v.stuffed) {
         core.log(w, id, 'stuffed', stuffed - v.stuffed, '吃得太饱');

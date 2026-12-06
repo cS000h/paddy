@@ -7,6 +7,7 @@ import { potOf } from '../../content/table.js';
 import { feastOn } from './almanac.js';
 import { SEATS, seatAt, banquetDish, banquetMenu, eatBanquet, isCommonDish } from '../banquet.js';
 import { emptyBanquet, validBanquet } from '../banquet-save.js';
+import { validateFeastPicks } from '../banquet-picks.js';
 
 const banquetOn = day => {
   const def = FEASTS[feastOn(day)];
@@ -113,12 +114,12 @@ export const feast = {
       }
     }
 
-    function settle(w, b, seat, emit) {
+    function settle(w, b, seat, emit, choices) {
       if (b.done) return;
       const player = people.who(w);
       b.seats = guestSeats(player, seat);
       b.sat = seat >= 0;
-      b.result = eatBanquet(w, b, player, seat, opinion);
+      b.result = eatBanquet(w, b, player, seat, opinion, choices);
       b.done = true;
       for (const t of b.result.reactions) {
         if (t.kind === 'praise' || !Object.hasOwn(b.said, t.by) || b.said[t.by].kind === 'plain')
@@ -126,14 +127,36 @@ export const feast = {
         if (t.why) opinion.note(w, t.by, player, t.why, undefined, b.day);
       }
       if (b.sat) {
-        for (const c of b.result.eaten) body.feed(w, player, c.full, c.name);
+        b.result.eaten.forEach((c, i) => {
+          body.feed(w, player, c.full, c.name, i === 0);
+        });
         body.mood(w, player, BANQUET.mood, '坐在一起吃饭');
         if (b.result.eaten.some(c => c.fits))
           body.mood(w, player, BANQUET.festiveMood, '秋社吃得应景');
       }
       spread(w, b, player);
+      const to = choices?.give?.to;
+      const offered = to && b.result.meals[to][0];
+      if (offered) opinion.note(w, to, player, BANQUET.giftOpinion, undefined, b.day);
+      // 让菜的当场反应只随事实发出，不进入宴席结果或次日传话。
+      const shared = offered
+        ? {
+            reactions: [
+              ...b.result.reactions,
+              {
+                id: offered.id,
+                by: to,
+                name: offered.name,
+                kind: 'plain',
+                line: BANQUET_LINES.thanks,
+                given: true,
+              },
+            ],
+          }
+        : {};
       emit(b.sat ? 'feast.sat' : 'feast.settled', {
         ...b.result,
+        ...shared,
         who: player,
         day: b.day,
         guests: b.seats.length,
@@ -186,7 +209,14 @@ export const feast = {
       const p = people.place(w, input.at);
       const blocked = why(w, p, w.banquet.day === w.clock.day ? w.banquet : emptyBanquet());
       if (blocked) refuse(blocked);
-      settle(w, ensure(w), seatAt(p), fact);
+      const b = ensure(w);
+      const seat = seatAt(p);
+      const { picks, give } = input;
+      const player = people.who(w);
+      const reason = validateFeastPicks(b, player, guestSeats(player, seat), picks, give);
+      if (reason) refuse(reason);
+      const choices = picks !== undefined || give !== undefined ? { picks, give } : undefined;
+      settle(w, b, seat, fact, choices);
     });
 
     // 早上按结完当天进账的家底定菜，不随玩家几点来而变。
@@ -252,7 +282,7 @@ export const feast = {
       { priority: 86 },
     );
 
-    queries.define('banquet', (w, at = null) => {
+    queries.define('banquet', (w, at = null, { seat = -1 } = {}) => {
       const def = banquetOn(w.clock.day);
       const today = def !== null;
       const open = today && w.clock.minute >= opens(def) && w.clock.minute < BANQUET.close;
@@ -261,7 +291,8 @@ export const feast = {
       const sitWhy = why(w, at, b);
       const serveWhy = putWhy(w, b, sitWhy);
       const who = people.who(w);
-      const guests = b.sat ? b.seats : guestSeats(who, TEA_FEAST_DEFAULT);
+      const previewSeat = Number.isInteger(seat) && SEATS[seat] ? seat : TEA_FEAST_DEFAULT;
+      const guests = b.sat ? b.seats : guestSeats(who, previewSeat);
       const coords = ({ id, seat }) => ({ id, seat, ...SEATS[seat] });
       const seats = open ? guests.map(coords) : [];
       if (open && b.sat) seats.push(coords({ id: who, seat: b.result.playerSeat }));

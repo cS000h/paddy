@@ -100,11 +100,12 @@ const WEAR_KEYS = ['coat', 'hair'];
  * @param {number} [options.hostile] 每一步里乱填输入的比例（0–1）
  * @param {object} [options.saved]   从这份存档接着玩
  * @param {boolean} [options.tryPaddyGate] 从夏季固定开局跑一回水口。
+ * @param {boolean} [options.tryFeastPicks] 赴宴时实际选菜并让给一位同桌的人。
  * @param {boolean} [options.debug] 写入检查开不开（开着慢很多，长局可以关掉）
  */
 export function createChaos(
   seed,
-  { hostile = 0, saved = null, debug = true, tryPaddyGate = false } = {},
+  { hostile = 0, saved = null, debug = true, tryPaddyGate = false, tryFeastPicks = false } = {},
 ) {
   const errors = [];
   const game = createGame({
@@ -935,7 +936,16 @@ export function createChaos(
       if (feast.open && !feast.result && (dish || !tally['feast.sit']?.ok)) {
         if (hero().map !== feast.place) return send('travel.to', { to: feast.place, at: here() });
         if (dish && feast.canPut) return send('feast.put', { id: dish.id, at });
-        if (feast.canSit) return send('feast.sit', { at });
+        if (feast.canSit) {
+          if (!tryFeastPicks) return send('feast.sit', { at });
+          const dishes = feast.dishes.filter(d => d.left && d.by !== hero().id);
+          const picks = dishes.slice(0, 2).map(d => d.id);
+          const to = feast.seats[0]?.id;
+          const share = dishes.find(d => d.left > Number(picks.includes(d.id)));
+          const give = to && share ? { to, id: share.id } : null;
+          const chosen = picks.length ? { picks } : {};
+          return send('feast.sit', { at, ...chosen, ...(give ? { give } : {}) });
+        }
       }
     }
     if (

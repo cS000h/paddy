@@ -1,3 +1,16 @@
+import { RECIPES } from './recipes.js';
+
+export function feastSelection({ base, quality }) {
+  const recipe = RECIPES.find(([name]) => name === base);
+  return {
+    base,
+    quality,
+    items: recipe?.[2] ?? [],
+    method: recipe?.[1],
+    spices: recipe?.[3] ?? [],
+  };
+}
+
 export const BANQUET = Object.freeze({
   close: 20 * 60,
   playerDishes: 3,
@@ -16,6 +29,7 @@ export const BANQUET = Object.freeze({
     jitter: 4,
   },
   mood: 3,
+  giftOpinion: 'tasted',
   festiveMood: 2,
 });
 
@@ -74,6 +88,18 @@ export const BANQUET_LINES = {
   closed: '长桌已经收了',
   done: '这桌已经吃过了',
   hands: '先从灶台端一道菜来',
+  picks: '最多挑两道不同的菜。',
+  share: '挑一道菜，夹给同桌的人。',
+  portion: '这道菜不能夹，或不够分。',
+  thanks: '哎，谢啦，我尝尝。',
+  taste: '动筷',
+  cancel: '起身',
+  last: '末一口',
+  nearEmpty: '见底',
+  festive: '应景',
+  homeDish: '家带的',
+  noPortion: '已经吃空了',
+  ownDish: '你带的',
   full: '你已经端了三道菜',
   empty: '昨儿秋社有人空手来坐，也分到了一碗热饭。',
   missed: '昨儿秋社长桌少了你一席，没尝到你家的菜。',

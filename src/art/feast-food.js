@@ -72,7 +72,7 @@ export function feastFoodKind({ base = '', items = [] } = {}) {
   return 'greens';
 }
 
-function drawBite(g, x, y, kind, burnt, accent, layer = 0) {
+function biteShape(g, x, y, kind, burnt, accent, layer = 0) {
   const [edge, middle, light] = burnt ? [P.ink0, P.e6, P.t2] : colors[kind];
   if (kind === 'mochi')
     return g
@@ -137,6 +137,21 @@ function drawBite(g, x, y, kind, burnt, accent, layer = 0) {
     .set(x + 1, y, kind === 'rice' && accent ? P.c2 : light);
 }
 
+export const feastFoodKinds = Object.keys(colors);
+
+function insideEdge(grid, ink) {
+  return grid.each((x, y) => {
+    if (!grid.get(x - 1, y) || !grid.get(x + 1, y) || !grid.get(x, y - 1) || !grid.get(x, y + 1))
+      return ink;
+  });
+}
+
+function drawBite(g, x, y, kind, burnt, accent, layer = 0) {
+  const bite = biteShape(new Grid(11, 9), 5, 4, kind, burnt, accent, layer);
+  insideEdge(bite, burnt ? P.ink0 : P.e6).set(5, 3, burnt ? P.t2 : P.paper0);
+  return g.blit(bite, x - 5, y - 4);
+}
+
 export const feastMorsel = (kind, burnt = false) =>
   drawBite(new Grid(9, 9), 4, 4, kind, burnt, true);
 
@@ -156,7 +171,7 @@ export function feastBiteOffset(kind, portions, left, pot) {
 
 /** @param {{base?:string, items?:string[], quality?:string}|undefined} dish */
 export function feastDishArt(dish, portions, left, pot = false) {
-  const kind = pot ? 'rice' : feastFoodKind(dish);
+  const kind = feastFoodKind(dish);
   const burnt = dish?.quality === 'burnt';
   const g = new Grid(25, pot ? 20 : 15);
   const deep = pot || kind === 'broth' || kind === 'pumpkin';
@@ -176,6 +191,9 @@ export function feastDishArt(dish, portions, left, pot = false) {
       .hline(6, 17, 4, P.paper0);
   }
 
+  insideEdge(g, P.ink0);
+  if (deep) g.hline(7, 9, 3, P.paper0);
+  else g.hline(6, 8, 4, P.paper0);
   if (kind === 'fish') {
     if (left === 0) {
       g.line(5, 7, 19, 7, P.e3).line(9, 5, 10, 8, P.e3).line(14, 5, 15, 8, P.e3);
@@ -227,9 +245,16 @@ export function feastDishArt(dish, portions, left, pot = false) {
     if (left > 0) {
       const wide = [0, 4, 6, 7, 8][Math.min(4, left)];
       const pumpkin = dish?.items?.includes('pumpkin');
-      g.ellipse(12, 7, wide, left > 2 ? 3 : 2, pumpkin ? P.y2 : P.e4)
-        .hline(13 - wide, 11 + wide, left > 2 ? 5 : 7, pumpkin ? P.y0 : P.h1)
-        .set(13, 7, P.paper1);
+      g.ellipse(12, 7, wide, left > 2 ? 3 : 2, P.h1)
+        .line(12 - wide + 2, 7, 11, 5, P.h0)
+        .hline(11, 15, 5, P.h0)
+        .line(15, 6, 13, 8, P.y1)
+        .hline(11, 13, 8, P.y1);
+      if (pumpkin) {
+        g.rect(10, 6, 2, 2, P.y2).rect(14, 7, 2, 2, P.y2);
+        if (left > 2) g.rect(7, 7, 2, 2, P.y2);
+        g.set(12, 6, P.g4).set(13, 8, P.g5);
+      }
     } else g.hline(10, 14, 8, P.t1);
     return g;
   }

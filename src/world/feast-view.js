@@ -12,7 +12,7 @@ import {
   feastStool,
   feastTableSetting,
 } from '../art/feast-table.js';
-import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
+import { feastBiteOffset, feastDishArt, feastFoodKind } from '../art/feast-food.js';
 import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
 import { objectSprite } from '../art/index.js';
 import {
@@ -22,7 +22,8 @@ import {
   TEA_FEAST_SEATS,
 } from '../content/maps/village.js';
 import { feastEllipse, pickFeastProp } from './feast-pick.js';
-import { RECIPES } from '../content/recipes.js';
+import { feastDishCenter } from './feast-pick-marks.js';
+import { feastSelection } from '../content/banquet.js';
 import { walkable } from '../content/maps/index.js';
 import { TILE, tileOf } from './logic.js';
 import { gridToCanvas } from './textures.js';
@@ -155,6 +156,7 @@ export function createFeastView(scene) {
 
   const base = [];
   const settings = [];
+  const bowls = [];
   let steam = null;
   let bite = null;
   const courses = new Map();
@@ -177,6 +179,7 @@ export function createFeastView(scene) {
   function setLayout(open) {
     layout = open;
     clear(base);
+    bowls.length = 0;
     steam = null;
     clearBite();
     for (const s of stones) s.sprite.setVisible(!open);
@@ -227,7 +230,7 @@ export function createFeastView(scene) {
       feastTableSize.originY / feastTableSize.height,
     );
     for (const [dx, dy] of feastCups)
-      add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl);
+      bowls.push(add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl));
     for (const [dx, dy] of feastTeaCups)
       add(base, cx + dx, cy + dy, top + 0.5, 'teaCup', feastTeaCup);
     steam = add(base, cx, cy - 22, top + 1, 'steam:0', () => feastSteam(0));
@@ -257,9 +260,8 @@ export function createFeastView(scene) {
   }
 
   function course(dish, dx, dy, depth, pot = false, scale = 1) {
-    const items = RECIPES.find(([name]) => name === dish.base)?.[2];
-    const food = { base: dish.base, quality: dish.quality, items };
-    const kind = pot ? 'rice' : feastFoodKind(food);
+    const food = feastSelection(dish);
+    const kind = feastFoodKind(food);
     const key = [pot ? 'pot' : 'dish', dish.base, dish.quality, dish.portions, dish.left].join(':');
     const [ox, oy] = feastBiteOffset(
       kind,
@@ -267,15 +269,17 @@ export function createFeastView(scene) {
       Math.min(dish.left, dish.portions - 1),
       pot,
     );
+    const image = add(settings, cx + dx, cy + dy, depth, key, () =>
+      feastDishArt(food, dish.portions, dish.left, pot),
+    );
     courses.set(dish.id, {
+      image,
       dx: dx + ox * scale,
       dy: dy + oy * scale,
       kind,
       burnt: dish.quality === 'burnt',
     });
-    return add(settings, cx + dx, cy + dy, depth, key, () =>
-      feastDishArt(food, dish.portions, dish.left, pot),
-    );
+    return image;
   }
 
   function clearBite() {
@@ -290,11 +294,7 @@ export function createFeastView(scene) {
     if (!from || !to) return;
     const { kind, burnt } = from;
     const image = scene.add
-      .image(
-        cx + from.dx,
-        cy + from.dy,
-        texture('feast:morsel:' + kind + ':' + burnt, () => feastMorsel(kind, burnt)),
-      )
+      .image(cx + from.dx, cy + from.dy, 'feast:morsel:' + kind + ':' + burnt)
       .setDepth(top + 2);
     bite = { image, from, to, elapsed: 0, step };
   }
@@ -320,6 +320,15 @@ export function createFeastView(scene) {
     },
     showBite,
     clearBite,
+    pickSpots: () =>
+      Array.from(courses, ([id, { image, kind, burnt }]) => ({ id, image, kind, burnt })),
+    bowlAt: seat => bowls[TEA_FEAST_SEATS[seat]?.cup],
+    pickAt(x, y) {
+      return [...courses].findLast(([, { image }]) => {
+        const { x: cx, y: cy } = feastDishCenter(image);
+        return ((x - cx) / (11 * image.scaleX)) ** 2 + ((y - cy) / (6 * image.scaleY)) ** 2 <= 1;
+      })?.[0];
+    },
     frame(breath, delta) {
       moveBite(delta);
       if (!steam) return;

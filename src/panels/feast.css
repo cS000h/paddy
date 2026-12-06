@@ -1,3 +1,5 @@
+@import './feast-pick.css';
+
 .frame.center[data-kind='feastResult'] {
   width: min(460px, 100%);
 }
