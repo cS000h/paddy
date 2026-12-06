@@ -1,5 +1,5 @@
 import { createVoice } from '../platform/voice.js';
-import { PEOPLE } from '../content/people.js';
+import { offlineVoiceLine } from '../shell/voice.js';
 import { VOICE_REV } from '../content/voice/prompts.js';
 
 // 同一天同一个见闻键可能出现在两局里，缓存要连同交给模型的事实来认。
@@ -22,15 +22,17 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
   let epoch = 0;
 
   function read(item) {
-    if (!url || !item) return undefined;
+    if (!url || typeof item?.key !== 'string' || !item.key || typeof item.fallback !== 'string')
+      return undefined;
     const key = cachedAs(item);
     const text = session.get(key) ?? transport.get(key);
     return text && game.ask('narrate.check', item, text)?.ok ? text : undefined;
   }
 
-  function voiceText(item) {
+  function line(item) {
+    const fallback = offlineVoiceLine(item);
     const text = read(item);
-    return { text: text ?? item?.fallback ?? '', ai: !!text };
+    return text ? { ...fallback, text, ai: true } : fallback;
   }
 
   async function overnight(waitMs = 2000) {
@@ -88,32 +90,21 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     }
   }
 
-  function morningNotes(notes) {
-    if (!url) return notes;
-    const { headline, echo } = game.ask('narrate.morning');
-    const lines = [headline, echo].filter(Boolean).map(item => ({
-      ...voiceText(item),
-      speaker: PEOPLE[item.speaker]?.name ?? '',
-    }));
-    if (!lines.some(line => line.ai)) return notes;
-    return notes.map(note => (note.title === '村口风闻' ? { ...note, voiceLines: lines } : note));
-  }
-
+  // 茶摊的旧接线留待 #131 去掉。
   function decorateModal(modal) {
     if (!url || modal.kind !== 'tea' || !modal.line) return modal;
     const { headline, tea } = game.ask('narrate.morning');
     if (!tea || !headline || !modal.line.includes(headline.fallback)) return modal;
-    const line = voiceText(headline);
-    return line.ai
-      ? { ...modal, line: modal.line.replace(headline.fallback, () => line.text), ai: true }
+    const current = line(headline);
+    return current.ai
+      ? { ...modal, line: modal.line.replace(headline.fallback, () => current.text), ai: true }
       : modal;
   }
 
   return {
     enabled: !!url,
     overnight,
-    voiceText,
-    morningNotes,
+    line,
     decorateModal,
     rejected: () => rejected,
     stale: () => stale,

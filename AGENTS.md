@@ -123,8 +123,7 @@ export const example = {
 
 几条守住韧性的规矩（内核和测试会查）：
 
-- 模型文字只进浏览器缓存；回包须经 `narrate.check(item, text)` 校验，返回 `stale` 就丢弃。
-
+- **模型文字只进浏览器缓存。** 回包须经 `narrate.check(item, text)` 校验，返回 `stale` 就丢弃。
 - **只有命令本身能拒绝。** 反应（`reactions.on`）里调到会 `refuse` 的服务，内核当成程序出错。
   过夜、走时这类玩家推不掉的事尤其如此：清早的回礼放不进行囊，用 `pack.deliver`（放不下就收进家里），
   不能让“行囊满了”把睡觉都否掉。

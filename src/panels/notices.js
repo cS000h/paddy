@@ -1,5 +1,7 @@
 // 几种小而简单的小窗：水边、回屋歇息、清早的便条、路牌和门口的话、确认、出错、别的页面在玩、菜单。
 import { ITEMS } from '../content/items.js';
+import { RUMOR_NOTE_TITLE } from '../content/voice/rules.js';
+import { rumorBlock } from './rumor.js';
 import { PEOPLE } from '../content/people.js';
 import { itemImg } from './icons.js';
 import { button, actions, close, title, para, esc } from './html.js';
@@ -38,25 +40,24 @@ export function sleepView(modal, game) {
 }
 
 // 回礼在过夜事务里已经送到。这里显示实际去处，关窗和重画都只读。
-export function notesView(modal) {
+export function notesView(modal, game, voiceLine) {
   const gifts = new Map((modal.gifts || []).map(g => [PEOPLE[g.from].name + '的回礼', g]));
-  const notes = modal.notes.map(n => {
-    const gift = gifts.get(n.title);
-    const receipt = gift
-      ? `<strong>${esc(ITEMS[gift.item].name)} ×${gift.n}</strong>
+  const notes = modal.notes
+    .filter(note => note.title !== RUMOR_NOTE_TITLE)
+    .map(n => {
+      const gift = gifts.get(n.title);
+      const receipt = gift
+        ? `<strong>${esc(ITEMS[gift.item].name)} ×${gift.n}</strong>
       <small>已收进${gift.where === 'store' ? '橱柜' : '行囊'}</small>`
-      : '';
-    const voice = n.voiceLines
-      ?.map(
-        line => `<p>${esc(line.text)}
-      ${line.ai ? '<small>AI 写</small>' : ''}
-      ${line.speaker ? `<small>${esc(line.speaker)}说的</small>` : ''}</p>`,
-      )
-      .join('');
-    return `<article class="morning-note ${n.title === '今天可以做的' ? 'harvest-note ' : ''}${gift ? 'gift' : ''}">
-      ${gift ? itemImg(gift.item) : ''}<div><h3>${esc(n.title)}</h3>${receipt}${voice || `<p>${esc(n.text)}</p>`}</div></article>`;
-  });
-  return `${title('清早', `第 ${modal.day} 日`)}<div class="morning-list">${notes.join('')}</div>
+        : '';
+      const cls = ['morning-note', n.title === '今天可以做的' && 'harvest-note', gift && 'gift'];
+      return `<article class="${cls.filter(Boolean).join(' ')}">
+      ${gift ? itemImg(gift.item) : ''}<div><h3>${esc(n.title)}</h3>
+      ${receipt}<p>${esc(n.text)}</p></div></article>`;
+    });
+  const list = notes.length ? `<div class="morning-list">${notes.join('')}</div>` : '';
+  return `${title('清早', `第 ${modal.day} 日`)}
+    ${rumorBlock(game, voiceLine, modal)}${list}
     ${actions(close('起身'))}`;
 }
 
@@ -91,7 +92,8 @@ export const elsewhereView = () =>
 // 右上角“更多”展开的一小列。声音、全屏这些是这台设备的事，打开菜单时由面板带进来。
 export const menuView = m =>
   `<div class="menu-list">
-    ${button('seeds', '挑菜种')}${button('field', '看地照料')}${button('map', '全村地图')}${button('book', '册子')}${button('journal', '手记')}
+    ${button('seeds', '挑菜种')}${button('field', '看地照料')}${button('map', '全村地图')}
+    ${button('book', '册子')}${button('journal', '手记')}
     ${button('saves', '进度与玩法')}${button('mute', m.muted ? '声音：关着' : '声音：开着')}
     ${m.fullscreen === null ? '' : button('fullscreen', m.fullscreen ? '退出全屏' : '全屏玩')}
   </div>`;
