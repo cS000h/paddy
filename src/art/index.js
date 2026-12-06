@@ -39,6 +39,7 @@ import { riceItems } from './items-rice.js';
 
 import { feastTablePart } from './feast-table.js';
 export { feastTableSetting, feastSteam } from './feast-table.js';
+export { feastSeated } from './feast-seated.js';
 export {
   feastPlateRim,
   feastBowlRim,

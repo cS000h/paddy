@@ -3,7 +3,6 @@ import {
   feastDinerBowl,
   feastHarvestBundle,
   feastLanterns,
-  feastSeated,
   feastSideStand,
   feastTableSize,
   feastPlates,
@@ -12,6 +11,7 @@ import {
   feastStool,
   feastTableSetting,
 } from '../art/feast-table.js';
+import { feastSeated } from '../art/feast-seated.js';
 import { feastBiteOffset, feastDishArt, feastFoodKind } from '../art/feast-food.js';
 import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
 import { objectSprite } from '../art/index.js';
