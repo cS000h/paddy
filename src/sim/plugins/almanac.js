@@ -1,4 +1,3 @@
-import { feastOn, fitsFestival } from '../dish.js';
 // 年景与节令（执行方案 M12）。数和话在 content/almanac.js（G-28）。
 //   天时年景：换季那天看上一季的天气定这一季是涝、旱、虫、好还是平常，先挨着的两户年景各压一档（好年抬一档），
 //     清早便条说一句，茶摊上隔天说一句（'tea.gossip'），每位村民这一季头回说话先提一句（'talk.news'）
@@ -23,7 +22,18 @@ const FEAST_IDS = Object.keys(FEASTS);
 const BAD = ['flood', 'drought', 'pest'];
 const rotate = (list, n) => list[Math.abs(n) % list.length];
 
-export { feastOn };
+/** 第几天是哪个节令（第一年的拜年不过）。 */
+export function feastOn(day) {
+  const d = dateOf(day);
+  return (
+    FEAST_IDS.find(
+      id =>
+        FEASTS[id].season === d.season &&
+        FEASTS[id].day === d.dayOfSeason &&
+        d.year >= (FEASTS[id].from || 1),
+    ) || null
+  );
+}
 
 /** 大日子那天村里聚人，阿满也留下来。 */
 export const bigDay = day => {
@@ -60,11 +70,15 @@ export const almanac = {
       const id = feastOn(w.clock.day);
       return id ? { id, def: FEASTS[id] } : null;
     };
+    const fits = (w, dish, day = w.clock.day) => {
+      const def = FEASTS[feastOn(day)];
+      return !!(def?.dishes?.includes(dish.base) || (def?.newRice && dish.fresh));
+    };
     compute.tap('meal.preview', (r, { w }) => {
-      if (fitsFestival(r, w.clock.day)) r.festival = feast(w).def.name;
+      if (fits(w, r)) r.festival = feast(w).def.name;
     });
     compute.tap('meal.fits', (r, { w, dishes }) => {
-      if (dishes.some(dish => fitsFestival(dish, w.clock.day))) r.value = feast(w).def.name;
+      if (dishes.some(dish => fits(w, dish))) r.value = feast(w).def.name;
     });
     /** 这一季的天时（第一季平常）。 */
     function decide(w) {
@@ -230,7 +244,7 @@ export const almanac = {
       Object.freeze({
         year: w => w.almanac.year,
         feast,
-        fits: (w, dish, day = w.clock.day) => fitsFestival(dish, day),
+        fits,
         join: ctx.own(w => {
           w.almanac.joined = w.clock.day;
         }),

@@ -6,5 +6,5 @@ export function stoveName(base, display, voiceAlias) {
   const alias = voiceAlias?.(base);
   if (!alias) return esc(display);
   const { open, close } = ALIAS_MARKS;
-  return voiceHtml({ text: alias + open + base + close, ai: true });
+  return voiceHtml({ text: alias + open + display + close, ai: true });
 }

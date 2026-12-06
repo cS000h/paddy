@@ -1,11 +1,10 @@
 import { ITEMS } from '../../content/pantry.js';
 import { stoveTalk } from '../critique.js';
-import { fitsFestival } from '../dish.js';
 
 export const narrateStove = {
   id: 'sim.narrateStove',
-  requires: ['voices', 'kitchen', 'pack', 'people', 'queries'],
-  install({ services: { voices, kitchen, pack, people, queries } }) {
+  requires: ['voices', 'kitchen', 'pack', 'people', 'queries', 'almanac'],
+  install({ services: { voices, kitchen, pack, people, queries, almanac } }) {
     function talk(w, pot) {
       const dish = kitchen.find(w, pot);
       if (!dish) return { critique: null, thought: null, alias: null };
@@ -16,7 +15,7 @@ export const narrateStove = {
         speaker,
         stocked,
         seed: w.meta.seed,
-        fits: fitsFestival(dish, dish.day),
+        fits: almanac.fits(w, dish, dish.day),
       });
     }
     queries.define('stove.talk', talk);

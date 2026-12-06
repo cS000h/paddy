@@ -1,3 +1,4 @@
+import { stoveName } from '../../src/panels/stove-name.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { kitchenActions } from '../../src/app/kitchen.js';
@@ -116,4 +117,36 @@ test('有本地别名时，出锅、端菜和秋社仍只传原始命令数据',
   );
   assert.equal(JSON.stringify(commands).includes('暖姜盏'), false);
   assert.equal(JSON.stringify(game.save()).includes('暖姜盏'), false);
+});
+
+test('共用命名保留预览的刀工后缀条件', () => {
+  const game = stocked(newGame(42), { ginger: 5, potato: 5, cabbage: 5, rice: 5 });
+  for (const [items, method, name, named] of [
+    [['ginger'], 'roast', '炭烤姜片', false],
+    [['potato'], 'roast', '炭烤土豆', true],
+    [['ginger', 'cabbage'], 'roast', '炭烤白菜拼姜', false],
+    [['ginger', 'rice'], 'stew', '姜粥', false],
+  ]) {
+    const result = game.ask('cook.preview', { items, method, cut: 'slice', at: STOVE });
+    assert.equal(result.ok, true);
+    assert.equal(result.named, named);
+    assert.equal(result.name, name);
+  }
+});
+
+test('新米自创菜按规则名查别名，括号保留桌面显示名', () => {
+  const game = stocked(newGame(42), { ginger: 5, newRice: 5 });
+  const dish = game.ask('cook.preview', {
+    items: ['ginger', 'newRice'],
+    method: 'stew',
+    at: STOVE,
+  });
+  assert.equal(dish.named, false);
+  assert.match(
+    stoveName(dish.base, dish.name, base => {
+      assert.equal(base, '姜粥');
+      return '暖姜盏';
+    }),
+    /暖姜盏（新米姜粥）/,
+  );
 });

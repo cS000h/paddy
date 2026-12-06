@@ -38,7 +38,9 @@ export function createVoice({
   timeoutMs = 12_000,
 } = {}) {
   const memory = new Map();
+  // 别名表不跟 VOICE_REV：改提示词不会让已有别名失效；要清掉请用存档面板里的“清掉 AI 写的话”。
   const aliases = new Map();
+  let aliasCleared = false;
   let cleared = false;
   let broken = false;
   function entries() {
@@ -61,7 +63,6 @@ export function createVoice({
   }
   const aliasEntries = () =>
     new Map([...(aliasCleared ? [] : read(storage, aliasKey)), ...aliases]);
-  let aliasCleared = false;
   const aliasTaken = (name, text) =>
     [...aliasEntries()].some(([other, alias]) => other !== name && alias === text);
   function rememberAlias(name, text) {
