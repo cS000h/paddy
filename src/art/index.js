@@ -40,14 +40,13 @@ import { riceItems } from './items-rice.js';
 import { feastTablePart } from './feast-table.js';
 export { feastTableSetting, feastSteam } from './feast-table.js';
 export {
-  FEAST_SEALS,
   feastPlateRim,
   feastBowlRim,
   feastLiftShadow,
-  feastArcDot,
-  feastSeal,
+  feastRestingChopsticks,
+  feastChopsticksIcon,
 } from './feast-marks.js';
-export { feastDishArt } from './feast-food.js';
+export { feastDishArt, feastFoodKinds, feastMorsel } from './feast-food.js';
 
 import { threshingTub, riceMortar, paddyGate } from './paddy.js';
 export { paintGround, TILE } from './ground.js';

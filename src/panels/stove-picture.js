@@ -1,4 +1,12 @@
-import { cookingFrame, prepBoard, COOK_FRAMES, Grid, itemIcon } from '../art/index.js';
+import { feastSelection } from '../content/banquet.js';
+import {
+  cookingFrame,
+  prepBoard,
+  COOK_FRAMES,
+  Grid,
+  itemIcon,
+  feastDishArt,
+} from '../art/index.js';
 import { kindOf } from '../content/items.js';
 import { toUrl } from './icons.js';
 
@@ -32,6 +40,10 @@ function picture(picked, stage, ready = true) {
     const pot = ready ? selection : { ...selection, items: [] };
     sheet.blit(cookingFrame(pot, frame, served), x + (prep ? 52 : 0), 0);
   }
+  return remember(key, sheet);
+}
+
+function remember(key, sheet) {
   const result = toUrl(sheet);
   if (urls.size >= 48) urls.delete(urls.keys().next().value);
   urls.set(key, result);
@@ -52,4 +64,20 @@ export function servedImg(dish) {
     'served',
   );
   return `<img class="pixel served-dish" width="64" height="50" src="${image}" alt="" />`;
+}
+
+export function feastDishImg(dish) {
+  const selection = feastSelection(dish);
+  if (selection.items.length > 0) return servedImg(selection);
+  const { portions, left, common } = dish;
+  const key = JSON.stringify(['feast', selection, portions, left, !!common]);
+  if (!urls.has(key)) {
+    const art = feastDishArt(selection, portions, left, common);
+    const large = new Grid(art.w * 3, art.h * 3);
+    art.each((x, y, c) => {
+      large.rect(x * 3, y * 3, 3, 3, c);
+    });
+    remember(key, large);
+  }
+  return `<img class="pixel served-dish" src="${urls.get(key)}" alt="">`;
 }

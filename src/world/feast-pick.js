@@ -53,15 +53,15 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     const spots = scenery.pickSpots();
     focusImage = spots.find(p => p.id === focus)?.image;
     for (const { id, image } of spots) {
-      const kind = ['one', 'two'][picks.indexOf(id)];
+      const picked = picks.includes(id);
       const given = give?.id === id;
-      if (eligible(find(id)) && (kind || given || id === focus))
-        marks.plate(id, image, kind, given);
+      if (eligible(find(id)) && (picked || given || id === focus))
+        marks.plate(id, image, picked || given);
     }
     if (eligible(dish) || give)
       for (const { actor, bowl } of guests(seats)) {
         if (give && actor.id !== give.to) continue;
-        const source = spots.find(p => p.id === give?.id)?.image;
+        const source = spots.find(p => p.id === give?.id);
         marks.bowl(actor.id, bowl, !!give, source);
       }
     if (game.ask('body').thirst < BODY.thirsty && !steam) {

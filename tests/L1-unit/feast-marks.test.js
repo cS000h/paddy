@@ -1,6 +1,8 @@
+import { feastSelection } from '../../src/content/banquet.js';
+import { feastDishArt } from '../../src/art/feast-food.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEAST_SEALS, feastPlateRim, feastSeal } from '../../src/art/feast-marks.js';
+import { feastPlateRim } from '../../src/art/feast-marks.js';
 import { P } from '../../src/art/palette.js';
 
 function light(c) {
@@ -19,7 +21,7 @@ test('木桌与砂锅上，盘沿的明暗双边至少有一边达到 3:1', () =
   const surfaces = [P.t0, P.t1, P.t2, P.t3, P.e6];
   const rim = feastPlateRim();
   assert.deepEqual([rim.w, rim.h], [24, 15]);
-  const sprites = [rim, feastPlateRim(true)];
+  const sprites = [rim, feastPlateRim(true), feastDishArt({}, 1, 0), feastDishArt({}, 1, 0, true)];
   for (const sprite of sprites) {
     const used = new Set(sprite.data);
     assert.ok(used.has(P.ink0) && used.has(P.paper0));
@@ -28,17 +30,18 @@ test('木桌与砂锅上，盘沿的明暗双边至少有一边达到 3:1', () =
   }
 });
 
-test('三枚印四角透明，文样和朱印色的对比度至少为 3:1', () => {
-  for (const kind of FEAST_SEALS) {
-    const stamp = feastSeal(kind);
-    const ink = kind === 'give' ? P.c2 : P.c3;
-    assert.deepEqual([stamp.w, stamp.h], [7, 7]);
-    assert.deepEqual(
-      [stamp.get(0, 0), stamp.get(6, 0), stamp.get(0, 6), stamp.get(6, 6)],
-      [0, 0, 0, 0],
-    );
-    assert.equal(stamp.data.filter(c => c === 0).length, 4);
-    assert.deepEqual(new Set(stamp.data), new Set([0, ink, P.paper0]));
-    assert.ok(ratio(ink, P.paper0) >= 3);
-  }
+test('宴席菜图按同一份配方绘制，未收录的菜保留空用料', () => {
+  const food = base => feastSelection({ base, quality: 'good' });
+  assert.deepEqual(food('社饭'), {
+    base: '社饭',
+    quality: 'good',
+    items: ['rice', 'pork', 'ginger'],
+    method: 'stew',
+    spices: [],
+  });
+  assert.deepEqual(food('自创汤').items, []);
+  assert.notDeepEqual(
+    feastDishArt(food('社饭'), 4, 4, true).data,
+    feastDishArt(food('南瓜粥'), 4, 4, true).data,
+  );
 });

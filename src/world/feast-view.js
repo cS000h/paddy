@@ -12,7 +12,7 @@ import {
   feastStool,
   feastTableSetting,
 } from '../art/feast-table.js';
-import { feastBiteOffset, feastDishArt, feastFoodKind, feastMorsel } from '../art/feast-food.js';
+import { feastBiteOffset, feastDishArt, feastFoodKind } from '../art/feast-food.js';
 import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
 import { objectSprite } from '../art/index.js';
 import {
@@ -23,7 +23,7 @@ import {
 } from '../content/maps/village.js';
 import { feastEllipse, pickFeastProp } from './feast-pick.js';
 import { feastDishCenter } from './feast-pick-marks.js';
-import { RECIPES } from '../content/recipes.js';
+import { feastSelection } from '../content/banquet.js';
 import { walkable } from '../content/maps/index.js';
 import { TILE, tileOf } from './logic.js';
 import { gridToCanvas } from './textures.js';
@@ -260,9 +260,8 @@ export function createFeastView(scene) {
   }
 
   function course(dish, dx, dy, depth, pot = false, scale = 1) {
-    const items = RECIPES.find(([name]) => name === dish.base)?.[2];
-    const food = { base: dish.base, quality: dish.quality, items };
-    const kind = pot ? 'rice' : feastFoodKind(food);
+    const food = feastSelection(dish);
+    const kind = feastFoodKind(food);
     const key = [pot ? 'pot' : 'dish', dish.base, dish.quality, dish.portions, dish.left].join(':');
     const [ox, oy] = feastBiteOffset(
       kind,
@@ -295,11 +294,7 @@ export function createFeastView(scene) {
     if (!from || !to) return;
     const { kind, burnt } = from;
     const image = scene.add
-      .image(
-        cx + from.dx,
-        cy + from.dy,
-        texture('feast:morsel:' + kind + ':' + burnt, () => feastMorsel(kind, burnt)),
-      )
+      .image(cx + from.dx, cy + from.dy, 'feast:morsel:' + kind + ':' + burnt)
       .setDepth(top + 2);
     bite = { image, from, to, elapsed: 0, step };
   }
@@ -325,7 +320,8 @@ export function createFeastView(scene) {
     },
     showBite,
     clearBite,
-    pickSpots: () => Array.from(courses, ([id, { image }]) => ({ id, image })),
+    pickSpots: () =>
+      Array.from(courses, ([id, { image, kind, burnt }]) => ({ id, image, kind, burnt })),
     bowlAt: seat => bowls[TEA_FEAST_SEATS[seat]?.cup],
     pickAt(x, y) {
       return [...courses].findLast(([, { image }]) => {

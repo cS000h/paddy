@@ -1,29 +1,24 @@
-import { feastSeal } from '../art/index.js';
+import { feastDishImg } from './stove-picture.js';
+import { feastChopsticksIcon } from '../art/index.js';
 import { BANQUET_LINES as words } from '../content/banquet.js';
 import { PEOPLE } from '../content/people.js';
 import { esc } from './html.js';
 import { toUrl } from './icons.js';
 
 export const feastStamp = { text: words.taste, verb: words.taste, ok: true };
-const seals = new Map();
-const glyphs = { one: '一', two: '二' };
-
-function seal(kind) {
-  if (!seals.has(kind)) seals.set(kind, toUrl(feastSeal(kind)));
-  return `<img class="pixel" data-seal="${kind}" src="${seals.get(kind)}"
-    alt="${glyphs[kind] ?? ''}" width="14" height="14">`;
-}
-
-function slot(dish, kind) {
-  const mark = dish ? seal(kind) : `<span class="feast-slot-empty">${glyphs[kind]}</span>`;
-  const name = dish ? `<span class="feast-bar-name">${esc(dish.name)}</span>` : '';
-  return `<span class="feast-slot">${mark}${name}</span>`;
+let sticks;
+function slot(dish) {
+  sticks ??= toUrl(feastChopsticksIcon());
+  const content = dish
+    ? feastDishImg(dish) + `<span class="feast-bar-name">${esc(dish.name)}</span>`
+    : `<span class="feast-slot-empty"><img src="${sticks}" alt="空筷位"></span>`;
+  return `<span class="feast-slot">${content}</span>`;
 }
 
 export function feastBar({ picks, gift }, touch) {
-  const pass = gift ? `${seal('give')}夹给${esc(PEOPLE[gift.to].name)}` : '';
+  const pass = gift ? `${feastDishImg(gift.dish)} → ${esc(PEOPLE[gift.to].name)}` : '';
   return `<div class="feast-bar-choices">
-      筷 ${slot(picks[0], 'one')}${slot(picks[1], 'two')}
+      筷 ${slot(picks[0])}${slot(picks[1])}
       <span class="feast-bar-gift" ${gift ? '' : 'hidden'}>${pass}</span>
     </div>
     <div class="feast-bar-actions">

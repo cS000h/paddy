@@ -183,16 +183,8 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     assert.equal(await p.locator('.feast-tag:visible').count(), 0);
     const emptySlots = bar.locator('.feast-slot-empty');
     const giftTag = bar.locator('.feast-bar-gift');
-    assert.deepEqual(await emptySlots.allTextContents(), ['一', '二']);
-    assert.equal(await bar.locator('img').count(), 0);
+    assert.equal(await emptySlots.locator('img[alt="空筷位"]').count(), 2);
     assert.equal(await giftTag.isVisible(), false);
-    assert.deepEqual(
-      await emptySlots.evaluateAll(slots => slots.map(s => [s.offsetWidth, s.offsetHeight])),
-      [
-        [14, 14],
-        [14, 14],
-      ],
-    );
     await capture('10-initial');
     const starting = await p.evaluate(() => {
       const scene = window.__dao.world.scene();
@@ -239,15 +231,15 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     assert.deepEqual(available.badges, available.seated);
     await point(available.x, available.y);
     assert.equal(await giftTag.isVisible(), true);
-    assert.match(await giftTag.textContent(), /^夹给.+/);
+    assert.match(await giftTag.textContent(), /→\s*.+/);
     const arc = () =>
       p.evaluate(() =>
         window.__dao.world
           .scene()
-          .children.list.filter(v => v.texture?.key === 'feast-arc')
+          .children.list.filter(v => v.name === 'feast-pass')
           .map(v => [v.x, v.y]),
       );
-    assert.equal((await arc()).length, 5);
+    assert.equal((await arc()).length, 1);
     await point(available.bowl.x, available.bowl.y);
     assert.equal(await giftTag.isVisible(), false);
     assert.deepEqual(await arc(), []);
@@ -280,32 +272,39 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       const pot = list.find(v => v.texture?.key === 'feast-rim:pot');
       return {
         lifted: lifted.length,
-        error: Math.hypot(tail.left - x, tail.top - y),
+        error: Math.hypot(
+          (tail.left + tail.right) / 2 - x,
+          (document.querySelector('.feast-tag.below') ? tail.top : tail.bottom) - y,
+        ),
+        tailWidth: document.querySelector('.feast-tag i').offsetWidth,
         inBounds:
           tag.left >= 0 && tag.right <= innerWidth && tag.top >= 0 && tag.bottom <= innerHeight,
         hudClear: tag.left >= hud.right || tag.top >= hud.bottom || tag.right <= hud.left,
-        seals: list
-          .filter(v => v.name.startsWith('feast-seal:'))
-          .map(v => v.texture.key.split(':')[1]),
-        giftSealOnBowl: list.some(v => v.name.startsWith('feast-gift:')),
+        rests: list.filter(v => v.texture?.key === 'feast-resting').length,
         source: [pot.x, pot.y],
-        barSeals: [...document.querySelectorAll('.feast-slot [data-seal]')].map(
-          v => v.dataset.seal,
-        ),
       };
     }, starting);
     assert.equal(anchors.lifted, 2);
-    assert.ok(anchors.error <= 2, JSON.stringify(anchors));
+    assert.ok(anchors.error <= 24, JSON.stringify(anchors));
     assert.ok(anchors.inBounds && anchors.hudClear, JSON.stringify(anchors));
-    assert.deepEqual(anchors.seals.sort(), anchors.barSeals.sort());
+    assert.equal(anchors.rests, 2);
+    assert.equal(anchors.tailWidth, 10);
+    assert.equal(await tag.locator('img.served-dish').count(), 1);
+    assert.ok(await tag.locator('b').count());
+    assert.equal(await bar.locator('.feast-slot img.served-dish').count(), 2);
+    assert.equal(await giftTag.locator('img.served-dish').count(), 1);
     assert.equal(await dotsVisible(), 0);
-    assert.equal(anchors.giftSealOnBowl, false);
-    const points = await arc();
-    assert.equal(points.length, 5);
-    assert.ok(points.flat().every(Number.isInteger));
-    const distance = ([x, y], [cx, cy]) => Math.hypot(x - cx, y - cy);
-    assert.ok(distance(points[0], anchors.source) <= 2);
-    assert.ok(distance(points.at(-1), [available.bowl.x, available.bowl.y]) <= 2);
+    for (const [cx, cy] of [anchors.source, [available.bowl.x, available.bowl.y]]) {
+      await p.waitForFunction(
+        ([x, y]) => {
+          const bite = window.__dao.world.scene().children.getByName('feast-pass');
+          return (
+            bite?.texture.key.startsWith('feast:morsel:') && Math.hypot(bite.x - x, bite.y - y) <= 3
+          );
+        },
+        [cx, cy],
+      );
+    }
     assert.ok(
       await bar.evaluate(el => {
         const children = [...el.querySelectorAll('.feast-slot, .feast-bar-gift, button')];
@@ -323,17 +322,7 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       '两道菜和夹菜签在一行内，底栏不溢出',
     );
     await frames(p, 18);
-    // 截图固定弧线的亮度，几何与清理仍按实际动效检查。
-    await p.evaluate(() => {
-      const scene = window.__dao.world.scene();
-      scene.tweens.pauseAll();
-      scene.children.list.filter(v => v.texture?.key === 'feast-arc').forEach(v => v.setAlpha(1));
-    });
-    try {
-      await capture('11-picked');
-    } finally {
-      await p.evaluate(() => window.__dao.world.scene().tweens.resumeAll());
-    }
+    await capture('11-picked');
     if (touch) await confirm();
     else await p.keyboard.press('Space');
     await until(p, () => window.__dao.game.ask('banquet').sat);

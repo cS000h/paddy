@@ -31,28 +31,30 @@
   gap: 5px;
 }
 
-.feast-bar img,
+.feast-bar .served-dish,
 .feast-slot-empty {
-  box-sizing: border-box;
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+  width: 32px;
+  height: 25px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
-
 .feast-slot-empty {
   display: grid;
   place-items: center;
-  border: 1px dashed #8c806c;
-  border-radius: 3px;
-  color: #756953;
-  font-size: 10px;
-  line-height: 1;
+  box-sizing: border-box;
+  border: 1px dashed #a99b80;
+  border-radius: 5px;
 }
-
-.feast-bar img {
+.feast-slot-empty img {
+  width: 16px;
+  height: 16px;
   image-rendering: pixelated;
 }
-
+.feast-bar-actions {
+  border-left: 1px solid #c5ae8a;
+  padding-left: 5px;
+}
 .feast-bar-gift {
   padding-inline: 6px;
   border-left: 1px solid #c5ae8a;
@@ -95,44 +97,59 @@
   position: absolute;
   z-index: 9;
   pointer-events: none;
-  display: grid;
-  gap: 1px;
-  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
   color: var(--ink);
   background: var(--moon);
-  border: 1px solid var(--frame);
-  box-shadow: 0 2px 0 #36322b2e;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: 0 3px 10px rgba(36, 40, 42, 0.18);
   white-space: nowrap;
-  font-size: 13px;
-  line-height: 1.15;
 }
-
-.feast-tag::before {
-  content: '';
-  position: absolute;
-  inset: -120px;
-  background: var(--frame);
-  clip-path: var(--feast-tail);
+.feast-tag .served-dish {
+  width: 48px;
+  height: 38px;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
-
+.feast-tag strong,
 .feast-tag small {
+  display: block;
+}
+.feast-tag strong {
+  font-size: 14.5px;
+}
+.feast-tag small {
+  font-size: 12px;
+  color: #756953;
+}
+.feast-tag b {
+  background: #e9e3d5;
+  color: #595449;
+  border-radius: 999px;
+  padding: 0 5px;
   font-size: 10px;
 }
-
-.feast-tag b {
-  padding: 0 2px;
-  border: 1px solid #766c58;
-  font-weight: normal;
-}
-
 .feast-tag b.festive {
+  background: #f6dfce;
   color: #7f3025;
-  border-color: currentColor;
 }
-
 .feast-tag i {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  background: var(--frame);
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  bottom: -6px;
+  left: var(--tail-x);
+  background: var(--moon);
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.feast-tag.below i {
+  top: -6px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
 }

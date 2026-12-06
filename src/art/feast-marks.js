@@ -2,8 +2,6 @@ import { feastDinerBowl } from './feast-table.js';
 import { Grid } from './pixel.js';
 import { P, SHADOW } from './palette.js';
 
-export const FEAST_SEALS = ['one', 'two', 'give'];
-
 function rim(w, h, x, y, rx, ry, inside, outside = P.ink0) {
   const g = new Grid(w, h);
   for (let j = 0; j < h; j++)
@@ -28,13 +26,12 @@ export function feastBowlRim(given = false) {
   return rim(w, h, 6, 4, 6, 4, P.paper0, given ? P.c2 : P.ink0);
 }
 
-export const feastArcDot = () => new Grid(2, 2).rect(0, 0, 2, 2, P.c2).set(1, 1, P.paper0);
+export const feastRestingChopsticks = () =>
+  new Grid(8, 5)
+    .hline(0, 7, 1, SHADOW)
+    .hline(0, 7, 4, SHADOW)
+    .hline(0, 7, 0, P.t3)
+    .hline(0, 7, 3, P.t3);
 
-export function feastSeal(kind) {
-  const ink = kind === 'give' ? P.c2 : P.c3;
-  const g = new Grid(7, 7).rect(1, 0, 5, 7, ink).rect(0, 1, 7, 5, ink);
-  if (kind === 'one') g.hline(1, 5, 2, P.paper0);
-  if (kind === 'two') g.hline(2, 4, 1, P.paper0).hline(1, 5, 3, P.paper0);
-  if (kind === 'give') g.line(1, 5, 5, 1, P.paper0).line(2, 6, 6, 2, P.paper0);
-  return g;
-}
+export const feastChopsticksIcon = () =>
+  new Grid(16, 16).line(2, 12, 12, 2, P.e4).line(4, 14, 14, 4, P.e4);

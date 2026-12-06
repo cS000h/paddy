@@ -1,3 +1,16 @@
+import { RECIPES } from './recipes.js';
+
+export function feastSelection({ base, quality }) {
+  const recipe = RECIPES.find(([name]) => name === base);
+  return {
+    base,
+    quality,
+    items: recipe?.[2] ?? [],
+    method: recipe?.[1],
+    spices: recipe?.[3] ?? [],
+  };
+}
+
 export const BANQUET = Object.freeze({
   close: 20 * 60,
   playerDishes: 3,

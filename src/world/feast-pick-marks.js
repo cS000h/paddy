@@ -1,6 +1,3 @@
-const seal = (scene, kind, x, y, depth) =>
-  scene.add.image(x, y, 'feast-seal:' + kind).setDepth(depth);
-
 export function feastDishCenter(image) {
   return {
     x: image.x + (12 - image.width * image.originX) * image.scaleX,
@@ -24,15 +21,14 @@ export function feastPickMarks(scene) {
       node.destroy();
     });
   }
-  function plate(id, image, kind, given) {
+  function plate(id, image, picked) {
     const { x, y, depth } = image;
     const { x: cx, y: cy } = feastDishCenter(image);
-    if (kind || given) {
+    if (picked) {
       lifted.set(image, y);
       image.setY(y - 2);
       add(scene.add.image(cx, cy + 1, 'feast-lift-shadow').setDepth(depth - 0.01));
-      if (kind) add(seal(scene, kind, cx - 9, cy - 7, depth + 3)).setName('feast-seal:' + id);
-      if (given) add(seal(scene, 'give', cx + (kind ? -1 : -9), cy - 7, depth + 3));
+      add(scene.add.image(Math.round(cx), Math.round(cy + 1), 'feast-resting').setDepth(depth + 3));
     }
     const key = image.height === 20 ? 'pot' : 'plate';
     const rim = scene.add
@@ -55,30 +51,27 @@ export function feastPickMarks(scene) {
       scene.tweens.add({ targets: mark, alpha: 0.3, duration: 450, yoyo: true, repeat: -1 });
       return;
     }
-    const from = source && feastDishCenter(source);
-    if (!from) return;
-    const dots = [];
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      const px = Math.round(from.x + (x - from.x) * t);
-      const py = Math.round(from.y + (y - from.y) * t - 20 * t * (1 - t));
-      const dot = scene.add
-        .image(px, py, 'feast-arc')
-        .setDepth(depth + 1.5)
-        .setAlpha(0.2);
-      dots.push(add(dot));
-    }
+    if (!source) return;
+    const from = feastDishCenter(source.image);
+    const key = 'feast:morsel:' + source.kind + ':' + source.burnt;
+    const bite = add(
+      scene.add
+        .image(from.x, from.y, key)
+        .setName('feast-pass')
+        .setDepth(depth + 4),
+    );
     arc = scene.tweens.addCounter({
       from: 0,
-      to: 600,
-      duration: 600,
+      to: 1,
+      duration: 1400,
       repeat: -1,
       onUpdate(tween) {
-        const elapsed = tween.getValue();
-        dots.forEach((dot, i) => {
-          const phase = (elapsed + 600 - i * 100) % 600;
-          dot.setAlpha(0.2 + 0.8 * Math.max(0, 1 - Math.abs(phase - 50) / 110));
-        });
+        const t = Math.min(1, tween.getValue() / 0.85);
+        bite.setPosition(
+          Math.round(from.x + (x - from.x) * t),
+          Math.round(from.y + (y - from.y) * t - 48 * t * (1 - t)),
+        );
+        bite.setAlpha(Math.min(1, (1 - t) * 5));
       },
     });
   }
