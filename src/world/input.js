@@ -136,7 +136,6 @@ export function bindAction(scene, intents) {
       scene.heldPlot = null;
       if (phase !== 'up') scene.act(phase === 'down');
     }),
-    intents.on('cancel', () => !shell.paused() && scene.feast?.cancel?.()),
     scene.deps.platform.onHide(() => {
       scene.heldPlot = null;
     }),

@@ -4,8 +4,9 @@ import { BANQUET, BANQUET_LINES as words } from '../content/banquet.js';
 import { BODY } from '../content/body.js';
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { DEPTH } from './depth.js';
-import { showEmote } from './emotes.js';
 import { feastPickCamera } from './feast-pick-camera.js';
+import { feastDishCenter, feastPickMarks } from './feast-pick-marks.js';
+import { pointOnScreen } from './screen.js';
 
 const { x: cx, y: cy } = TEA_FEAST_CENTER;
 export const feastEllipse = (x, y, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
@@ -18,60 +19,52 @@ export function pickFeastProp(props, px, py) {
     .filter(p => Math.abs(px - p.px) <= p.rx && Math.abs(py - p.py) <= p.ry)
     .sort((a, b) => b.depth - a.depth)[0]?.target;
 }
+
 export function createFeastPicker(scene, scenery, laid, hero, onChange) {
   const { game, shell } = scene.deps;
   const camera = feastPickCamera(scene);
-  let current = null;
-  let steam = null;
-  const nodes = [];
+  const marks = feastPickMarks(scene);
+  let current, steam, presentation, focusImage;
   const view = () => game.ask('banquet', current.at, { seat: current.seat });
-  const clear = () => nodes.splice(0).forEach(n => n.destroy());
   const eligible = dish => dish?.left > 0 && dish.by !== hero;
   const guests = seats =>
-    scene.villagers.filter(actor => {
-      const row = seats.find(s => s.id === actor.id);
-      return (
-        row &&
-        laid.get(actor.id) === TEA_FEAST_SEATS[row.seat] &&
-        actor.present &&
-        actor.sprite.texture.key.startsWith('feast:sit:')
-      );
+    seats.flatMap(({ id, seat }) => {
+      if (laid.get(id) !== TEA_FEAST_SEATS[seat]) return [];
+      const actor = scene.villagers.find(v => v.id === id);
+      const bowl = scenery.bowlAt(seat);
+      return actor?.present && bowl ? [{ actor, bowl }] : [];
     });
-  function paint(flash = null) {
-    clear();
+  function publish(force = false) {
+    const center = focusImage && feastDishCenter(focusImage);
+    const at = center && pointOnScreen(scene, center.x, center.y);
+    const anchor = at && { x: Math.round(at.x), y: Math.round(at.y) };
+    const prev = presentation.anchor;
+    if (!force && prev?.x === anchor?.x && prev?.y === anchor?.y) return;
+    presentation = { ...presentation, anchor };
+    shell.set({ feastPick: presentation });
+  }
+  function paint() {
+    marks.clear();
+    marks.hush();
     const { dishes, seats } = view();
     const { picks, focus, give, chair } = current;
     const find = id => dishes.find(d => d.id === id);
     const dish = find(focus);
-    for (const { id, image } of scenery.pickSpots()) {
-      const picked = picks.includes(id);
+    const spots = scenery.pickSpots();
+    focusImage = spots.find(p => p.id === focus)?.image;
+    for (const { id, image } of spots) {
+      const kind = ['one', 'two'][picks.indexOf(id)];
       const given = give?.id === id;
-      if (!eligible(find(id)) || (!picked && !given && id !== focus)) continue;
-      const key = picked && given ? 'both' : picked ? 'picked' : given ? 'given' : 'focus';
-      const mark = scene.add
-        .image(image.x, image.y, 'feast-mark:' + key)
-        .setOrigin(image.originX, image.originY)
-        .setScale(image.scaleX, image.scaleY)
-        .setDepth(image.depth + 1)
-        .setName('feast-mark:' + id);
-      nodes.push(mark);
-      if (id === flash)
-        scene.tweens.add({ targets: mark, alpha: { from: 0.2, to: 1 }, duration: 90, repeat: 2 });
+      if (eligible(find(id)) && (kind || given || id === focus))
+        marks.plate(id, image, kind, given);
     }
-    if (eligible(dish) || give) {
-      for (const actor of guests(seats)) {
+    if (eligible(dish) || give)
+      for (const { actor, bowl } of guests(seats)) {
         if (give && actor.id !== give.to) continue;
-        const badge = scene.add
-          .image(actor.px, actor.py - 27, give ? 'feast-bowl:given' : 'feast-bowl:offer')
-          .setName('feast-bowl:' + actor.id)
-          .setDepth(DEPTH.emote + 1)
-          .setOrigin(0.5, 1)
-          .setAlpha(give ? 1 : 0.58);
-        nodes.push(badge);
+        const source = spots.find(p => p.id === give?.id)?.image;
+        marks.bowl(actor.id, bowl, !!give, source);
       }
-    }
-    const thirsty = game.ask('body').thirst < BODY.thirsty;
-    if (thirsty && !steam) {
+    if (game.ask('body').thirst < BODY.thirsty && !steam) {
       const [x, y] = feastTeaCups[chair.cup];
       steam = scene.add
         .image(cx + x, cy + y - 2, 'feast:steam:0')
@@ -81,25 +74,23 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
         .setDepth(DEPTH.emote - 2);
     }
     const gift = give && { to: give.to, dish: find(give.id) };
-    shell.set({ feastPick: { dish, picks: picks.map(find), gift, thirsty, hero } });
+    presentation = { dish, picks: picks.map(find), gift, hero };
+    publish(true);
   }
   function frame(delta) {
     if (!current) return;
     current.ms += delta;
     steam?.setTexture('feast:steam:' + (Math.floor(current.ms / 390) % 2));
+    marks.hush();
     camera.frame();
-  }
-  function dismiss(actor) {
-    if (actor?.emote?.texture?.key !== 'emote:bowl') return;
-    actor.emote.destroy();
-    actor.emote = null;
+    publish();
   }
   function close() {
     if (!current) return false;
-    clear();
+    marks.clear();
+    marks.restore();
     steam?.destroy();
     steam = null;
-    dismiss(scene.villagers.find(v => v.id === current.give?.to));
     camera.close();
     current = null;
     scene.busy = false;
@@ -120,36 +111,39 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     else close();
     return true;
   }
+  function pickDish(id, dish) {
+    const { picks, give } = current;
+    current.focus = id;
+    if (!dish?.left) scene.refuse(words.noPortion);
+    if (eligible(dish)) {
+      if (picks.includes(id)) current.picks = picks.filter(p => p !== id);
+      else if (picks.length < BANQUET.picks && dish.left > Number(give?.id === id)) picks.push(id);
+    }
+  }
+  function passDish(actor, dish) {
+    if (current.give?.to === actor.id) current.give = null;
+    else if (!current.give && eligible(dish)) {
+      current.give = { to: actor.id, id: dish.id };
+      if (dish.left === 1) current.picks = current.picks.filter(p => p !== dish.id);
+    }
+  }
   function tap(x, y) {
     if (!current || shell.paused()) return false;
     const { dishes, seats } = view();
-    const id = scenery.pickAt(x, y);
-    if (id !== undefined) {
-      const dish = dishes.find(d => d.id === id);
-      current.focus = id;
-      const { picks, give } = current;
-      if (!dish?.left) scene.refuse(words.noPortion);
-      if (eligible(dish)) {
-        if (picks.includes(id)) current.picks = picks.filter(p => p !== id);
-        else if (picks.length < BANQUET.picks && dish.left > Number(give?.id === id))
-          picks.push(id);
-      }
-      paint(id);
-      return true;
-    }
-    const target = guests(seats).find(actor => actor.sprite.getBounds().contains(x, y));
-    if (target && current.give?.to === target.id) {
-      current.give = null;
-      dismiss(target);
-      paint();
-    } else if (target && !current.give) {
-      const dish = dishes.find(d => d.id === current.focus);
-      if (!eligible(dish)) return true;
-      current.give = { to: target.id, id: dish.id };
-      if (dish.left === 1) current.picks = current.picks.filter(p => p !== dish.id);
-      showEmote(scene, target, 'bowl');
-      paint();
-    }
+    const dish = dishes.find(d => d.id === current.focus);
+    const seated = guests(seats);
+    const bowl =
+      (eligible(dish) || current.give) && seated.find(p => p.bowl.getBounds().contains(x, y));
+    const id = bowl ? undefined : scenery.pickAt(x, y);
+    const target = bowl || seated.find(p => p.actor.sprite.getBounds().contains(x, y));
+    if (id !== undefined)
+      pickDish(
+        id,
+        dishes.find(d => d.id === id),
+      );
+    else if (target) passDish(target.actor, dish);
+    else return true;
+    paint();
     return true;
   }
   return {

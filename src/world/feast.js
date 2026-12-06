@@ -32,12 +32,13 @@ const quiet = {
 
 export function createFeast(scene) {
   if (scene.map.id !== tea.id) return quiet;
-  const { game, shell } = scene.deps;
+  const { game, shell, intents } = scene.deps;
   const scenery = createFeastView(scene);
   const hero = game.ask('hero').id;
   const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
   const picker = createFeastPicker(scene, scenery, laid, hero, sync);
+  const offCancel = intents.on('cancel', () => !shell.paused() && picker.close());
   let session,
     film,
     heroChair,
@@ -255,9 +256,9 @@ export function createFeast(scene) {
     skip: () => finish(),
     pick: picker.tap,
     confirm: picker.confirm,
-    cancel: picker.close,
     seated: v => laid.has(v.id),
     destroy() {
+      offCancel();
       film = null;
       picker.close();
       laid.clear();

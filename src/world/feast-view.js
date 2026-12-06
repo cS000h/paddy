@@ -22,6 +22,7 @@ import {
   TEA_FEAST_SEATS,
 } from '../content/maps/village.js';
 import { feastEllipse, pickFeastProp } from './feast-pick.js';
+import { feastDishCenter } from './feast-pick-marks.js';
 import { RECIPES } from '../content/recipes.js';
 import { walkable } from '../content/maps/index.js';
 import { TILE, tileOf } from './logic.js';
@@ -155,6 +156,7 @@ export function createFeastView(scene) {
 
   const base = [];
   const settings = [];
+  const bowls = [];
   let steam = null;
   let bite = null;
   const courses = new Map();
@@ -177,6 +179,7 @@ export function createFeastView(scene) {
   function setLayout(open) {
     layout = open;
     clear(base);
+    bowls.length = 0;
     steam = null;
     clearBite();
     for (const s of stones) s.sprite.setVisible(!open);
@@ -227,7 +230,7 @@ export function createFeastView(scene) {
       feastTableSize.originY / feastTableSize.height,
     );
     for (const [dx, dy] of feastCups)
-      add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl);
+      bowls.push(add(base, cx + dx, cy + dy, top + 0.5, 'dinerBowl', feastDinerBowl));
     for (const [dx, dy] of feastTeaCups)
       add(base, cx + dx, cy + dy, top + 0.5, 'teaCup', feastTeaCup);
     steam = add(base, cx, cy - 22, top + 1, 'steam:0', () => feastSteam(0));
@@ -323,10 +326,10 @@ export function createFeastView(scene) {
     showBite,
     clearBite,
     pickSpots: () => Array.from(courses, ([id, { image }]) => ({ id, image })),
+    bowlAt: seat => bowls[TEA_FEAST_SEATS[seat]?.cup],
     pickAt(x, y) {
       return [...courses].findLast(([, { image }]) => {
-        const cx = image.x + (12 - image.width * image.originX) * image.scaleX;
-        const cy = image.y + (7 - image.height * image.originY) * image.scaleY;
+        const { x: cx, y: cy } = feastDishCenter(image);
         return ((x - cx) / (11 * image.scaleX)) ** 2 + ((y - cy) / (6 * image.scaleY)) ** 2 <= 1;
       })?.[0];
     },

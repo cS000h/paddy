@@ -2,6 +2,7 @@
 // 面板不改世界：要做事就发意图或调用 actions（由 app 提供），要显示就问端口。
 // 这个文件只管接线；常驻的几块在 hud.js，手记在 journal.js，小窗在 modals.js，
 // 摇杆圈在 stick.js，冒出来的字在 captions.js，得了成就、新衣时落下的纸条在 award.js。
+import { renderFeastTag } from './feast-tag.js';
 import { animateFishing } from './fishing.js';
 import { animateToss } from './toss.js';
 import { animateFire } from './fire.js';
@@ -54,6 +55,7 @@ export function createPanels({
   root.innerHTML = `${HUD_HTML}
     <aside class="card journal" data-id="journal" hidden></aside>
     <div class="hint" data-id="hint" hidden></div>
+    <div class="feast-tag" data-id="feastTag" hidden></div>
     <div class="feast-bar" data-id="feastPick" hidden></div>
     <div class="stick" data-id="stick" hidden><i></i></div>
     <button class="do" data-id="do" hidden></button>
@@ -174,6 +176,7 @@ export function createPanels({
     el.stick.hidden = el.do.hidden = !touch() || !!state.modal || drawer;
     el.feastPick.hidden = !state.feastPick || !!state.modal || drawer;
     if (!el.feastPick.hidden) fill(el.feastPick, feastBar(state.feastPick, touch()));
+    renderFeastTag(el.feastTag, root, el.feastPick.hidden ? null : state.feastPick);
     el.hint.hidden = !!state.feastPick || !state.hint || !!state.modal || touch();
     if (state.hint) {
       el.hint.className = 'hint' + (state.hint.ok ? '' : ' no');

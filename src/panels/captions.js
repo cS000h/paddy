@@ -6,7 +6,7 @@ import { captionDuration } from '../shell/words.js';
 const SHORT = 18; // 不超过这么多字，冒在头顶
 
 /** 摆在头顶的位置不出画面：左右留出半个气泡的宽度（气泡放大后要按实际宽度算），上面留出一行。 */
-function clampTo(root, at, margin = 64) {
+export function clampTo(root, at, margin = 64) {
   return {
     x: Math.max(margin, Math.min(root.clientWidth - margin, at.x)),
     y: Math.max(64, Math.min(root.clientHeight - 40, at.y)),
@@ -17,7 +17,7 @@ function clampTo(root, at, margin = 64) {
  * 头顶的气泡碰到左上那一块（日期、“下一步”）就让开：往右挪或往下挪，挑挪得少的那边（G-14 图 02、05）。
  * at 是气泡底边正中，w、h 是气泡的宽高；坐标都是 #ui 里的排版坐标，不经过屏幕换算。
  */
-function dodge(root, at, w, h) {
+export function dodge(root, at, w, h) {
   const box = root.querySelector(':scope > .left');
   if (!box || !box.offsetWidth) return at;
   const right = box.offsetLeft + box.offsetWidth + 6;

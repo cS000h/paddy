@@ -1,0 +1,122 @@
+#app .feast-bar {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 70%;
+  min-height: 38px;
+  padding: 3px 7px;
+  background: #f7eed9f2;
+  border: 1px solid #a99b80;
+  white-space: nowrap;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+
+#app :is(.feast-bar, .feast-tag)[hidden] {
+  display: none;
+}
+
+.feast-bar-choices,
+.feast-bar-actions,
+.feast-slot,
+.feast-bar-gift {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.feast-bar img {
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+}
+
+.feast-bar-gift {
+  padding-inline: 6px;
+  border-left: 1px solid #c5ae8a;
+}
+
+.feast-bar button {
+  pointer-events: auto;
+  min-height: 30px;
+  padding: 1px 6px;
+  border: 1px solid #687d6e;
+  border-radius: 3px;
+  background: #e5eada;
+  color: #31584b;
+  font: inherit;
+}
+
+.feast-bar kbd {
+  font-size: 10px;
+}
+
+#app.compact .feast-bar {
+  bottom: 70px;
+}
+
+#app.narrow .feast-bar {
+  gap: 5px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+
+#app.narrow .feast-bar-name {
+  display: none;
+}
+
+#app.compact.narrow:has(.feast-bar:not([hidden])) #ui :is(.body-strip, .coins) {
+  visibility: hidden;
+}
+
+#ui .feast-tag {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  display: grid;
+  gap: 1px;
+  padding: 3px 6px;
+  color: var(--ink);
+  background: var(--moon);
+  border: 1px solid var(--frame);
+  box-shadow: 0 2px 0 #36322b2e;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.feast-tag::before {
+  content: '';
+  position: absolute;
+  inset: -120px;
+  background: var(--frame);
+  clip-path: var(--feast-tail);
+}
+
+.feast-tag small {
+  font-size: 10px;
+}
+
+.feast-tag b {
+  padding: 0 2px;
+  border: 1px solid #766c58;
+  font-weight: normal;
+}
+
+.feast-tag b.festive {
+  color: #7f3025;
+  border-color: currentColor;
+}
+
+.feast-tag i {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  background: var(--frame);
+}
