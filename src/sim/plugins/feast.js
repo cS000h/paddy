@@ -128,7 +128,7 @@ export const feast = {
       }
       if (b.sat) {
         b.result.eaten.forEach((c, i) => {
-          body.feed(w, player, c.full, c.name, !!choices && i === 0);
+          body.feed(w, player, c.full, c.name, i === 0);
         });
         body.mood(w, player, BANQUET.mood, '坐在一起吃饭');
         if (b.result.eaten.some(c => c.fits))
@@ -282,7 +282,7 @@ export const feast = {
       { priority: 86 },
     );
 
-    queries.define('banquet', (w, at = null) => {
+    queries.define('banquet', (w, at = null, { seat = -1 } = {}) => {
       const def = banquetOn(w.clock.day);
       const today = def !== null;
       const open = today && w.clock.minute >= opens(def) && w.clock.minute < BANQUET.close;
@@ -291,10 +291,8 @@ export const feast = {
       const sitWhy = why(w, at, b);
       const serveWhy = putWhy(w, b, sitWhy);
       const who = people.who(w);
-      const previewSeat = at?.choosing ? seatAt(at) : -1;
-      const guests = b.sat
-        ? b.seats
-        : guestSeats(who, previewSeat < 0 ? TEA_FEAST_DEFAULT : previewSeat);
+      const previewSeat = Number.isInteger(seat) && SEATS[seat] ? seat : TEA_FEAST_DEFAULT;
+      const guests = b.sat ? b.seats : guestSeats(who, previewSeat);
       const coords = ({ id, seat }) => ({ id, seat, ...SEATS[seat] });
       const seats = open ? guests.map(coords) : [];
       if (open && b.sat) seats.push(coords({ id: who, seat: b.result.playerSeat }));

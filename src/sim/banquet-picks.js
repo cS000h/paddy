@@ -4,6 +4,7 @@ export function validateFeastPicks({ dishes }, player, guests, picks, give) {
   if (
     picks !== undefined &&
     (!Array.isArray(picks) ||
+      picks.length === 0 ||
       picks.length > BANQUET.picks ||
       !picks.every(Number.isInteger) ||
       new Set(picks).size !== picks.length)

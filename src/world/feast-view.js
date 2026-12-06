@@ -322,11 +322,14 @@ export function createFeastView(scene) {
     },
     showBite,
     clearBite,
-    pickSpots: () =>
-      Array.from(courses, ([id, { image }]) => {
-        const bounds = image.getBounds();
-        return { id, x: image.x, y: image.y, width: bounds.width, height: bounds.height, bounds };
-      }),
+    pickSpots: () => Array.from(courses, ([id, { image }]) => ({ id, image })),
+    pickAt(x, y) {
+      return [...courses].findLast(([, { image }]) => {
+        const cx = image.x + (12 - image.width * image.originX) * image.scaleX;
+        const cy = image.y + (7 - image.height * image.originY) * image.scaleY;
+        return ((x - cx) / (11 * image.scaleX)) ** 2 + ((y - cy) / (6 * image.scaleY)) ** 2 <= 1;
+      })?.[0];
+    },
     frame(breath, delta) {
       moveBite(delta);
       if (!steam) return;

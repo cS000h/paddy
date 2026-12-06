@@ -37,7 +37,7 @@ export function createFeast(scene) {
   const hero = game.ask('hero').id;
   const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
-  const picker = createFeastPicker(scene, scenery, hero, sync);
+  const picker = createFeastPicker(scene, scenery, laid, hero, sync);
   let session,
     film,
     heroChair,
@@ -102,7 +102,7 @@ export function createFeast(scene) {
   }
   function sync() {
     const active = picker.active();
-    const view = active ? game.ask('banquet', { ...active.at, choosing: true }) : table();
+    const view = active ? game.ask('banquet', active.at, { seat: active.seat }) : table();
     if (active && !view.open) return picker.close();
     const changed = wasOpen !== view.open;
     if (wasOpen && !view.open && film) finish(false);
@@ -135,7 +135,7 @@ export function createFeast(scene) {
     if (!session?.open) return;
     breath += delta;
     scenery.frame(breath, delta);
-    picker.position();
+    picker.frame(delta);
     if (film) {
       film.elapsed += delta;
       const count = Math.max(0, Math.floor((film.elapsed - 500) / film.step) + 1);
@@ -255,6 +255,7 @@ export function createFeast(scene) {
     skip: () => finish(),
     pick: picker.tap,
     confirm: picker.confirm,
+    cancel: picker.close,
     seated: v => laid.has(v.id),
     destroy() {
       film = null;

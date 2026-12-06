@@ -943,7 +943,8 @@ export function createChaos(
           const to = feast.seats[0]?.id;
           const share = dishes.find(d => d.left > Number(picks.includes(d.id)));
           const give = to && share ? { to, id: share.id } : null;
-          return send('feast.sit', { at, picks, ...(give ? { give } : {}) });
+          const chosen = picks.length ? { picks } : {};
+          return send('feast.sit', { at, ...chosen, ...(give ? { give } : {}) });
         }
       }
     }

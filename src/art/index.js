@@ -38,7 +38,9 @@ import { wild } from './items-wild.js';
 import { riceItems } from './items-rice.js';
 
 import { feastTablePart } from './feast-table.js';
-export { feastTableSetting } from './feast-table.js';
+export { feastTableSetting, feastSteam } from './feast-table.js';
+export { FEAST_MARKS, feastPlateMark, feastGuestBowl } from './feast-marks.js';
+export { feastDishArt } from './feast-food.js';
 
 import { threshingTub, riceMortar, paddyGate } from './paddy.js';
 export { paintGround, TILE } from './ground.js';

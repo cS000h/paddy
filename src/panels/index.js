@@ -7,6 +7,7 @@ import { animateToss } from './toss.js';
 import { animateFire } from './fire.js';
 import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.js';
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
+import { feastBar, feastStamp } from './feast-bar.js';
 import { journalView, nextStepView } from './journal.js';
 import { bindStick } from './stick.js';
 import { createCaptions, typeOut } from './captions.js';
@@ -53,6 +54,7 @@ export function createPanels({
   root.innerHTML = `${HUD_HTML}
     <aside class="card journal" data-id="journal" hidden></aside>
     <div class="hint" data-id="hint" hidden></div>
+    <div class="feast-bar" data-id="feastPick" hidden></div>
     <div class="stick" data-id="stick" hidden><i></i></div>
     <button class="do" data-id="do" hidden></button>
     <div class="modal" data-id="modal" hidden></div>`;
@@ -170,14 +172,15 @@ export function createPanels({
     root.classList.toggle('drawer-open', drawer);
     el.toolbar.inert = !!state.modal || drawer;
     el.stick.hidden = el.do.hidden = !touch() || !!state.modal || drawer;
-    el.do.hidden ||= !!state.hint?.inScene;
-    el.hint.hidden = !state.hint || !!state.hint.inScene || !!state.modal || touch();
+    el.feastPick.hidden = !state.feastPick || !!state.modal || drawer;
+    if (!el.feastPick.hidden) fill(el.feastPick, feastBar(state.feastPick, touch()));
+    el.hint.hidden = !!state.feastPick || !state.hint || !!state.modal || touch();
     if (state.hint) {
       el.hint.className = 'hint' + (state.hint.ok ? '' : ' no');
       const html = esc(state.hint.text) + (state.hint.ok ? '<kbd>空格</kbd>' : '');
       fill(el.hint, html);
     }
-    syncStamp(el.do, state.hint);
+    syncStamp(el.do, state.feastPick ? feastStamp : state.hint);
     syncToolbar(el, state);
     renderModal(state);
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
@@ -243,6 +246,8 @@ export function createPanels({
     },
     dismiss: () => shell.set({ modal: null }),
     close: () => shell.set({ modal: null }),
+    feastCancel: () => intents.emit('cancel'),
+    feastConfirm: () => intents.emit('act'),
     next: openNext,
     vital({ vital }) {
       const node = el[vital];

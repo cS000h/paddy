@@ -1,5 +1,5 @@
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
-import { feastPlates } from '../../src/art/feast-table.js';
+import { feastPlates, feastTableSize } from '../../src/art/feast-table.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -77,11 +77,15 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
   const saved = structuredClone(ordinary.save());
   Object.assign(saved.state.world.people.hero, { x: 12, y: 9, dir: 'down' });
   assert.ok(createGame({ saved }).ask('hero'));
+  const placeAtFeast = save => {
+    const { x, y, dir } = TEA_FEAST_SEATS[1];
+    Object.assign(save.state.world.people.hero, { x, y, dir });
+  };
   const results = [];
   const picksResults = [];
   for (const touch of [false, true]) {
     const ctx = await b.newContext({
-      viewport: touch ? { width: 844, height: 390 } : { width: 1200, height: 750 },
+      viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 800 },
       hasTouch: touch,
     });
     t.after(() => ctx.close());
@@ -96,7 +100,7 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     await p.route('**/feast-fixture', route =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>秋社样本</title>' }),
     );
-    const ready = async () => {
+    const ready = async (follow = false) => {
       await p.goto(new URL('/feast-fixture', url).href);
       await p.evaluate(
         ([key, data]) => localStorage.setItem(key, JSON.stringify(data)),
@@ -104,11 +108,12 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       );
       await p.goto(url);
       await p.waitForFunction(() => window.__dao?.world.scene()?.map?.id === 'tea');
-      await p.evaluate(() => {
-        const s = window.__dao.world.scene();
-        s.cameras.main.stopFollow();
-        s.cameras.main.centerOn(12.5 * 16, 9.5 * 16);
-      });
+      if (!follow)
+        await p.evaluate(() => {
+          const s = window.__dao.world.scene();
+          s.cameras.main.stopFollow();
+          s.cameras.main.centerOn(12.5 * 16, 9.5 * 16);
+        });
       const notice = p.locator('[data-kind="notes"] [data-do="close"]');
       if (await notice.isVisible()) await notice.click();
       await frames(p, 14);
@@ -127,14 +132,14 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
     };
     const tap = () => tapAt(13, 9);
     const point = (x, y) => tapAt((x - 8) / 16, (y - 8) / 16);
+    const bar = p.locator('.feast-bar');
+    const stamp = p.locator('[data-id="do"]');
     const confirm = async () => {
-      await until(p, () => !!window.__dao.world.scene().children.getByName('feast-pick-card'));
-      const pos = await p.evaluate(() => {
-        const card = window.__dao.world.scene().children.getByName('feast-pick-card');
-        const b = card.getByName('feast-pick-confirm').getBounds();
-        return [b.centerX, b.centerY];
-      });
-      await point(...pos);
+      await bar.waitFor();
+      if (touch) {
+        assert.equal(await stamp.textContent(), '动筷');
+        await stamp.tap();
+      } else await bar.locator('[data-do="feastConfirm"]').click();
     };
     await ready();
     assert.equal(await p.evaluate(() => window.__dao.world.scene().player.tile.y), 8);
@@ -314,62 +319,146 @@ test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳�
       assert.deepEqual(picked, { seat: id, at: { x, y, dir }, tile: { x, y } });
     }
     loaded = structuredClone(emptyHanded);
-    loaded.state.world.vitals.hero.thirst = 0;
+    loaded.state.world.vitals.hero.thirst = 75;
     const nearEmpty = loaded.state.world.banquet.dishes[0];
     const lastDish = loaded.state.world.banquet.dishes[1];
     nearEmpty.left = 2;
     lastDish.left = 1;
     if (touch) await p.setViewportSize({ width: 640, height: 300 });
-    await ready();
-    await tap();
-    await until(p, () => !!window.__dao.world.scene().children.getByName('feast-pick-card'));
+    placeAtFeast(loaded);
+    await ready(true);
+    await tapAt(11, 11);
+    await bar.waitFor();
+    if (touch) assert.ok(await p.locator('#app.compact.narrow').count());
     assert.equal(await p.evaluate(() => window.__dao.game.ask('banquet').sat), false);
-    assert.ok(await p.locator('[data-id="do"]').isHidden(), '原「做」键不挡动筷');
+    const original = await p.evaluate(() => window.__dao.game.save());
+    if (!touch) {
+      await p.keyboard.press('Escape');
+      await bar.waitFor({ state: 'hidden' });
+      assert.deepEqual(await p.evaluate(() => window.__dao.game.save()), original);
+      await tapAt(11, 11);
+      await bar.waitFor();
+    }
+    await frames(p, 12);
+    const tableSeparation = await p.evaluate(
+      ({ x, y, rx, originY, height }) => {
+        const camera = window.__dao.world.scene().cameras.main;
+        const { worldView, zoom } = camera;
+        const table = {
+          left: (x - rx - worldView.x) * zoom,
+          right: (x + rx - worldView.x) * zoom,
+          top: (y - originY - worldView.y) * zoom,
+          bottom: (y + height - originY - worldView.y) * zoom,
+        };
+        const r = document.querySelector('.feast-bar').getBoundingClientRect();
+        return {
+          tabletop: table.bottom,
+          bar: r.top,
+          separated:
+            r.top >= table.bottom ||
+            r.bottom <= table.top ||
+            r.right <= table.left ||
+            r.left >= table.right,
+        };
+      },
+      { ...TEA_FEAST_CENTER, ...feastTableSize },
+    );
+    assert.ok(tableSeparation.separated, JSON.stringify(tableSeparation));
     const { x: tableX, y: tableY } = TEA_FEAST_CENTER;
     await point(tableX, tableY - 5);
-    const detail = () =>
-      p.evaluate(
-        () =>
-          window.__dao.world
-            .scene()
-            .children.getByName('feast-pick-card')
-            .getByName('feast-pick-detail').text,
-      );
-    assert.match(await detail(), /快见锅底了/);
-    const guest = await p.evaluate(() => {
+    assert.match(await bar.textContent(), /快见锅底了/);
+    const available = await p.evaluate(() => {
       const s = window.__dao.world.scene();
-      const g = window.__dao.game.ask('banquet', { ...s.at(), choosing: true });
-      return g.seats.find(row => row.seat === 0).id;
+      const seated = s.villagers
+        .filter(v => s.feast.seated(v))
+        .map(v => v.id)
+        .sort();
+      const badges = s.children.list
+        .filter(v => v.texture?.key === 'feast-bowl:offer')
+        .map(v => v.name.slice('feast-bowl:'.length))
+        .sort();
+      const target = s.villagers.filter(v => seated.includes(v.id)).sort((a, b) => b.px - a.px)[0];
+      return { seated, badges, to: target.id, x: target.px, y: target.py - 8 };
     });
-    const { px, py } = TEA_FEAST_SEATS[0];
-    await point(px, py - 9);
-    assert.match(
-      await p.evaluate(
-        () =>
-          window.__dao.world
-            .scene()
-            .children.getByName('feast-pick-card')
-            .getByName('feast-pick-status').text,
+    assert.ok(available.seated.length > 0 && available.seated.length < TEA_FEAST_SEATS.length);
+    assert.deepEqual(available.badges, available.seated);
+    await point(available.x, available.y);
+    assert.equal(await bar.locator('.feast-bar-gift').count(), 1);
+    assert.deepEqual(
+      await p.evaluate(() =>
+        window.__dao.world
+          .scene()
+          .children.list.filter(v => v.texture?.key?.startsWith('feast-bowl:'))
+          .map(v => v.texture.key),
       ),
-      /让给/,
+      ['feast-bowl:given'],
     );
     const [dx, dy] = feastPlates[0];
     await point(tableX + dx, tableY + dy);
-    assert.match(await detail(), /就剩最后一口/);
+    assert.match(await bar.textContent(), /就剩最后一口/);
+    const anchors = await p.evaluate(() => {
+      const list = window.__dao.world.scene().children.list;
+      const same = (a, b) =>
+        ['x', 'y', 'originX', 'originY', 'scaleX', 'scaleY'].every(k => a[k] === b[k]);
+      return list
+        .filter(v => v.texture?.key?.startsWith('feast-mark:'))
+        .map(mark => ({
+          key: mark.texture.key,
+          aligned: list.some(
+            d =>
+              /^feast:(pot|dish):/.test(d.texture?.key) &&
+              same(mark, d) &&
+              mark.depth === d.depth + 1,
+          ),
+        }));
+    });
+    assert.deepEqual(anchors.map(x => x.key).sort(), ['feast-mark:both', 'feast-mark:picked']);
+    assert.ok(anchors.every(x => x.aligned));
+    await frames(p, 18);
     await capture('8-picks');
-    await confirm();
+    if (touch) await confirm();
+    else await p.keyboard.press('Space');
     await until(p, () => window.__dao.game.ask('banquet').sat);
     const chosen = await p.evaluate(() => window.__dao.game.ask('banquet').result);
     assert.deepEqual(
       chosen.eaten.map(d => d.id),
       [nearEmpty.id, lastDish.id],
     );
-    assert.equal(chosen.meals[guest][0].id, nearEmpty.id);
+    assert.equal(chosen.meals[available.to][0].id, nearEmpty.id);
     if (touch) await tap();
     await result.waitFor({ timeout: 15000 });
-    const afterFilm = await p.evaluate(() => window.__dao.game.ask('banquet').result);
-    assert.deepEqual(afterFilm, chosen);
-    picksResults.push(afterFilm);
+    picksResults.push(await p.evaluate(() => window.__dao.game.ask('banquet').result));
+    assert.deepEqual(picksResults.at(-1), chosen);
+
+    loaded = structuredClone(emptyHanded);
+    const dryWorld = loaded.state.world;
+    dryWorld.vitals.hero.thirst = 0;
+    dryWorld.vitals.hero.hunger = 100;
+    const reference = createGame({ saved: loaded });
+    must(reference, 'feast.sit', { at: TEA_FEAST_SEATS[1] });
+    const first = reference.ask('banquet').result.eaten[0].id;
+    for (const dish of dryWorld.banquet.dishes) dish.fulls.fill(dish.id === first ? 12 : 0);
+    const direct = createGame({ saved: loaded });
+    placeAtFeast(loaded);
+    await ready(true);
+    await tapAt(11, 11);
+    await bar.waitFor();
+    assert.match(await bar.locator('.tea').textContent(), /口干/);
+    assert.ok(
+      await p.evaluate(() => !!window.__dao.world.scene().children.getByName('feast-tea-steam')),
+    );
+    const at = await p.evaluate(() => window.__dao.world.scene().at());
+    must(direct, 'feast.sit', { at });
+    assert.equal(direct.ask('banquet').result.eaten[0].id, first);
+    assert.equal(direct.ask('body').stuffed, 0);
+    await capture('9-thirst');
+    await confirm();
+    await until(p, () => window.__dao.game.ask('banquet').sat);
+    assert.deepEqual(
+      await p.evaluate(() => window.__dao.game.ask('banquet').result),
+      direct.ask('banquet').result,
+    );
+    assert.equal(await p.evaluate(() => window.__dao.game.ask('body').stuffed), 0);
     assert.deepEqual(errors, []);
     await ctx.close();
   }

@@ -89,6 +89,7 @@ test('挑菜与让菜只在命令里拒绝，首筷免吃撑但第二筷照旧',
   const before = full.save();
   for (const args of [
     { picks: null },
+    { picks: [] },
     { picks: [one.id, one.id] },
     { picks: [one.id, zero.id, big.id] },
     { picks: [99999] },
@@ -105,6 +106,16 @@ test('挑菜与让菜只在命令里拒绝，首筷免吃撑但第二筷照旧',
     assert.deepEqual(full.save(), before);
   }
   const both = reopen(full);
+  const reference = reopen(g);
+  must(reference, 'feast.sit', { at });
+  const first = reference.ask('banquet').result.eaten[0].id;
+  const defaultMeal = structuredClone(g.save());
+  defaultMeal.state.world.vitals.hero.hunger = 100;
+  for (const d of defaultMeal.state.world.banquet.dishes) d.fulls.fill(d.id === first ? 12 : 0);
+  const automatic = createGame({ saved: defaultMeal, debug: true });
+  must(automatic, 'feast.sit', { at });
+  assert.equal(automatic.ask('banquet').result.eaten[0].id, first);
+  assert.equal(automatic.ask('body').stuffed, 0);
   must(full, 'feast.sit', { at, picks: [one.id] });
   assert.equal(full.ask('banquet').result.eaten[0].id, one.id);
   assert.equal(full.ask('body').stuffed, 0);

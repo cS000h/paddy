@@ -65,6 +65,10 @@ export function buildTextures(scene, map) {
 
   for (const [key, grid] of Object.entries(art.soilSet())) add('soil:' + key, grid);
   for (const kind of art.EMOTES) add('emote:' + kind, art.emote(kind));
+  for (const state of art.FEAST_MARKS) add('feast-mark:' + state, art.feastPlateMark(state));
+  add('feast-bowl:offer', art.feastGuestBowl());
+  add('feast-bowl:given', art.feastGuestBowl(true));
+  for (const phase of [0, 1]) add('feast:steam:' + phase, art.feastSteam(phase));
   for (const id of Object.keys(CROPS))
     art.cropSet(id).forEach((g, stage) => {
       add(`crop:${id}:${stage}`, g);
