@@ -5,6 +5,28 @@ import { PEOPLE } from '../content/people.js';
 import { DEPTH } from './depth.js';
 import { showEmote } from './emotes.js';
 import { gridToCanvas } from './textures.js';
+import { TEA_FEAST_CENTER } from '../content/maps/village.js';
+import { TILE } from './logic.js';
+import { greetLine, lineText } from './banter.js';
+
+const GREET_RANGE = 3 * TILE;
+const GREET_REST = 30000;
+
+export function welcomeCue({ open, quiet, sat, player, seats, hands, minute, now }, state) {
+  if (quiet) return { state };
+  const distance = Math.hypot(player.px - TEA_FEAST_CENTER.x, player.py - TEA_FEAST_CENTER.y);
+  const near = open && !sat && distance <= GREET_RANGE;
+  if (!near || state.near) return { state: { ...state, near } };
+  const next = { ...state, near };
+  if (!seats.length) return { state };
+  if (now - state.last < GREET_REST) return { state: next };
+  const dist = seat => Math.hypot(seat.px - player.px, seat.py - player.py);
+  const speaker = seats.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
+  const kind = hands ? 'dish' : minute < 13 * 60 ? 'early' : 'late';
+  return { state: { near, last: now }, cue: { who: speaker.id, kind } };
+}
+
+const visits = new WeakMap();
 
 /** 纯函数：返回当前帧需要冒出嘴馋记号的落座村民（选盘与放映期间返回空数组）。 */
 export function warmupCues({ seats = [], dishes = [], now = 0, last = new Map(), quiet = false }) {
@@ -27,6 +49,49 @@ export function warmupCues({ seats = [], dishes = [], now = 0, last = new Map(),
 export function createFeastWarmup(scene, scenery) {
   const lastCrave = new Map();
   const steams = new Map();
+  const { game, shell } = scene.deps;
+  const hero = game.ask('hero').id;
+  let visit = { near: false, last: -Infinity };
+  let day, minute, sat, menu;
+  function sync() {
+    const clock = game.ask('clock');
+    const view = game.ask('banquet');
+    day = clock.day;
+    minute = clock.minute;
+    sat = view.sat;
+    menu = view.menu;
+    if (visits.get(game)?.day !== day) visits.set(game, { day, last: -Infinity });
+    visit.last = visits.get(game).last;
+  }
+  sync();
+  const off = game.onCommit(sync);
+
+  function greet(open, seats, quiet) {
+    if (quiet || shell.paused()) return;
+    const player = scene.player;
+    const at = { open, quiet, sat, player, minute, seats: [], now: scene.game.loop.now };
+    const close =
+      Math.hypot(player.px - TEA_FEAST_CENTER.x, player.py - TEA_FEAST_CENTER.y) <= GREET_RANGE;
+    if (open && !sat && close && !visit.near) {
+      at.hands = game.ask('table').hands.length;
+      at.seats = seats.filter(
+        s =>
+          s.id !== hero &&
+          scene.villagers.some(v => v.id === s.id && v.present && scene.feast.seated(v)),
+      );
+    }
+    const { state, cue } = welcomeCue(at, visit);
+    visit = state;
+    if (!cue) return;
+    visits.set(game, { day, last: visit.last });
+    const item = greetLine(
+      day,
+      cue.who,
+      cue.kind,
+      menu.find(d => d.by === cue.who),
+    );
+    shell.toast(lineText(scene, item), false, false, cue.who);
+  }
 
   function steamKey(phase) {
     const key = 'feast:steam:' + phase;
@@ -68,6 +133,7 @@ export function createFeastWarmup(scene, scenery) {
 
   return {
     frame({ open, seats = [], dishes = [], quiet = false, breath = 0 }) {
+      greet(open, seats, quiet);
       if (!open) return clear();
       syncSteam(dishes, breath);
       if (quiet) return;
@@ -79,6 +145,9 @@ export function createFeastWarmup(scene, scenery) {
       }
     },
     clear,
-    destroy: clear,
+    destroy() {
+      off();
+      clear();
+    },
   };
 }

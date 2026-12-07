@@ -3,7 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, MALFORMED_REASON } from '../../src/port/game.js';
-import { newGame, must, FIELD } from '../helpers.js';
+import { newGame, must, settle, stocked, bestFire, FIELD, STOVE } from '../helpers.js';
+import { FEASTS } from '../../src/content/almanac.js';
+import { CALENDAR } from '../../src/content/calendar.js';
+import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 
 const COMMANDS = [
   'book.buy',
@@ -180,7 +183,7 @@ const QUERIES = [
   'yard.keepsakes',
   'leaning',
   'almanac',
-  'banquet',
+  'banquet', // menu 只列村民已经备好的菜；dishes 仍只在开席后显示。
   'narrate.morning',
   'narrate.book',
   'narrate.requests',
@@ -332,4 +335,53 @@ test('事实和存档都是冻结的，外壳改不了规则里的数据', () =>
   const out = g.dispatch('farm.till', FIELD);
   assert.throws(() => (out.facts[0].data.n = 0), TypeError);
   assert.throws(() => (g.save().state.world.clock.day = 9), TypeError);
+});
+
+test('秋社席前可查六户菜单，开席后与桌上村民菜一致，查询不改存档', () => {
+  let game = newGame(42);
+  settle(game);
+  const oldBanquet = game.save().state.world.banquet;
+  assert.deepEqual(game.ask('banquet').menu, []);
+  game = stocked(game, { newRice: 1, pork: 1, ginger: 1, wood: 2 });
+  const feast = FEASTS.qiushe;
+  const day = feast.season * CALENDAR.seasonDays + feast.day;
+  while (game.ask('clock').day < day) must(game, 'sleep');
+  const advance = minute => {
+    while (game.ask('clock').minute < minute)
+      must(game, 'clock.advance', { minutes: Math.min(120, minute - game.ask('clock').minute) });
+  };
+  const read = () => {
+    const before = JSON.stringify(game.save());
+    const view = game.ask('banquet');
+    assert.equal(JSON.stringify(game.save()), before);
+    return view;
+  };
+  advance(11 * 60);
+  const { menu, dishes } = read();
+  assert.equal(new Set(menu.map(d => d.by)).size, 6);
+  assert.equal(menu.filter(d => d.common).length, 1);
+  assert.ok(menu.every(d => typeof d.method === 'string' && d.id < 0));
+  for (const d of menu)
+    assert.deepEqual(Object.keys(d), ['id', 'by', 'name', 'base', 'method', 'common']);
+  assert.deepEqual(dishes, []);
+  const legacy = structuredClone(game.save());
+  legacy.state.world.banquet = oldBanquet;
+  assert.deepEqual(createGame({ saved: legacy }).ask('banquet').menu, []);
+
+  advance(12 * 60);
+  const recipe = { items: ['newRice', 'pork', 'ginger'], method: 'stew', servings: 1, at: STOVE };
+  must(game, 'cook', { ...recipe, log: bestFire(game, recipe) });
+  const playerDish = game.ask('kitchen', STOVE).dishes.at(-1).id;
+  must(game, 'dish.carry', { id: playerDish, at: STOVE });
+  must(game, 'travel.to', { to: 'tea' });
+  must(game, 'feast.put', { id: playerDish, at: TEA_FEAST_SEATS[0] });
+  const open = read();
+  assert.ok(open.dishes.some(d => d.id === playerDish));
+  assert.deepEqual(open.menu, menu);
+  assert.deepEqual(
+    open.dishes.filter(d => d.id < 0).map(d => d.id),
+    menu.map(d => d.id),
+  );
+  must(game, 'sleep');
+  assert.deepEqual(read().menu, []);
 });

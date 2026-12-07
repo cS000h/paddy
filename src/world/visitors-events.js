@@ -12,6 +12,7 @@ import { createKeepsakes } from './keepsakes.js';
 import { createChatter } from './chatter.js';
 import { createSignposts } from './signposts.js';
 import { HeldItem } from './held.js';
+import { createCarryActors } from './carry-actors.js';
 import { createTableDishes } from './table-dishes.js';
 import { syncStalls } from './stalls.js';
 import { createFairCrowd } from './fair-crowd.js';
@@ -61,7 +62,8 @@ export function createFieldExtras(scene) {
   const traces = createPrizeTraces(scene);
   const fixes = createYardFixes(scene);
   const keepsakes = createKeepsakes(scene);
-  const chatter = createChatter(scene, () => [...walkers.values()]);
+  const carry = createCarryActors(scene);
+  const chatter = createChatter(scene, () => [...walkers.values()], carry);
   const signs = createSignposts(scene);
   const held = new HeldItem(scene);
   const tableDishes = createTableDishes(scene);
@@ -367,6 +369,8 @@ export function createFieldExtras(scene) {
     keepsakes.destroy();
     signs.destroy();
     held.destroy();
+    carry.destroy();
+    chatter.destroy();
     clearEvent();
     for (const w of walkers.values()) destroyWalker(w);
     walkers.clear();

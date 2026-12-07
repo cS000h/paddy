@@ -1,0 +1,17 @@
+.compact #ui.feast-stage .next {
+  display: none;
+}
+
+.compact #ui.feast-stage .caption.band {
+  bottom: calc(60px + var(--safe-b));
+  box-sizing: border-box;
+  width: 90%;
+  max-width: none;
+  padding: 3px 24px;
+  font-size: 14px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

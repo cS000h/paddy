@@ -4,6 +4,10 @@ import { showEmote } from './emotes.js';
 import { dirTo } from './logic.js';
 import { PEOPLE } from '../content/people.js';
 import { captionDuration } from '../shell/words.js';
+import { dateOf } from '../content/calendar.js';
+import { FEASTS } from '../content/almanac.js';
+import { walking } from './carry-actors.js';
+import { banterLine, greetLine, keyHash, lineText } from './banter.js';
 import {
   CHAT_RULES as R,
   OPEN,
@@ -25,7 +29,30 @@ const isIdle = v => v.present && !v.commuting && !v.path.length;
  * @param {Phaser.Scene} scene 村庄场景
  * @param {() => object[]} strangers 这张图上站着的过客小人（有 visitor.title、visitor.name）
  */
-export function createChatter(scene, strangers) {
+const feastMemories = new WeakMap();
+function memoryOf(game) {
+  if (!feastMemories.has(game))
+    feastMemories.set(game, { day: 0, pairs: new Map(), greeted: new Set() });
+  return feastMemories.get(game);
+}
+
+export function createChatter(scene, strangers, carry) {
+  const { game, shell } = scene.deps;
+  const memory = memoryOf(game);
+  let festive, day, roadAt;
+  function sync() {
+    day = game.ask('clock').day;
+    const { season, dayOfSeason } = dateOf(day);
+    const festival = FEASTS.qiushe;
+    festive = season === festival.season && [festival.day - 1, festival.day].includes(dayOfSeason);
+    if (memory.day !== day) {
+      memory.day = day;
+      memory.pairs.clear();
+      memory.greeted.clear();
+    }
+  }
+  sync();
+  const off = game.onCommit(sync);
   let wait = rand(R.every) / 2; // 刚到一张图，早一点听见有人说话
   const lastPair = new Map(); // 'a|b' → 说过的时刻（秒）
   let clock = 0;
@@ -36,7 +63,7 @@ export function createChatter(scene, strangers) {
 
   function say(actor, text, emote) {
     showEmote(scene, actor, emote);
-    scene.deps.shell.toast(text);
+    shell.toast(text);
   }
 
   function face(a, b, hold) {
@@ -80,9 +107,67 @@ export function createChatter(scene, strangers) {
     return [pick(OPEN[a.id]), pick(REPLY[b.id]), PEOPLE[b.id].name];
   }
 
-  function talk([a, b]) {
+  const pairKey = (a, b) => [a.id, b.id].sort().join('|');
+  const time = () => scene.game.loop.now / 1000;
+  const audible = v => v.sprite?.active && v.sprite.visible && apart(v, scene.player) <= R.hear;
+  const enRoute = v => walking(v) && !scene.feast?.seated(v);
+
+  function roadPair() {
+    const walkers = scene.villagers.filter(v => enRoute(v) && audible(v));
+    for (const [i, a] of walkers.entries()) {
+      const b = walkers.slice(i + 1).find(v => {
+        const prev = memory.pairs.get(pairKey(a, v));
+        return apart(a, v) <= 2 && time() - (prev?.at ?? -Infinity) >= R.rest;
+      });
+      if (b) return [a, b];
+    }
+    return null;
+  }
+
+  function feastLines(a, b) {
+    const pair = pairKey(a, b);
+    const n = memory.pairs.get(pair)?.n ?? 0;
+    memory.pairs.set(pair, { n: n + 2, at: time() });
+    if (keyHash(pair + ':' + day + ':' + n + ':topic') % 10 >= 7) return null;
+    const firstDish = carry.dish(a.id);
+    const secondDish = carry.dish(b.id);
+    const topics = ['prep', 'rice', 'fresh'];
+    if (firstDish && secondDish) topics.push('dish');
+    const topic = topics[keyHash(pair + ':' + day + ':' + n + ':kind') % topics.length];
+    const input = { day, a: a.id, b: b.id, n, topic };
+    return [
+      lineText(scene, banterLine({ ...input, dish: firstDish })),
+      lineText(scene, banterLine({ ...input, n: n + 1, answer: true, dish: secondDish })),
+    ];
+  }
+
+  function greetRoad() {
+    if (clock < (roadAt ?? 0)) return;
+    const actor = scene.villagers.find(
+      v =>
+        !memory.greeted.has(v.id) && enRoute(v) && carry.carrying(v) && apart(v, scene.player) <= 3,
+    );
+    if (!actor) return;
+    memory.greeted.add(actor.id);
+    roadAt = clock + 1.8;
+    const item = greetLine(day, actor.id, 'road', carry.dish(actor.id));
+    shell.toast(lineText(scene, item), false, false, actor.id);
+  }
+
+  function talk([a, b], onRoad = false) {
     lastPair.set(a.id + '|' + b.id, clock);
     lastPair.set(b.id + '|' + a.id, clock);
+    const official = festive && !b.visitor ? feastLines(a, b) : null;
+    if (onRoad || official) {
+      const [first, second] = official ?? lines(a, b);
+      if (!onRoad) {
+        face(a, b, R.reply);
+        face(b, a, R.reply);
+      }
+      shell.toast(first, false, false, a.id);
+      reply = { a, b, text: second, at: clock + (onRoad ? 0.75 : R.reply), onRoad, named: true };
+      return;
+    }
     const [first, second, bName] = lines(a, b);
     const opening = lineBy(PEOPLE[a.id].name, first);
     const answering = lineBy(bName, second);
@@ -96,18 +181,22 @@ export function createChatter(scene, strangers) {
   }
 
   function advanceReply() {
-    const { a, b, text, at } = reply;
-    const audible = v => v.sprite?.active && v.sprite.visible && apart(v, scene.player) <= R.hear;
-    if (!audible(a) || !audible(b) || !idle(a) || (!b.visitor && !idle(b))) {
+    const { a, b, text, at, onRoad, named } = reply;
+    const available = onRoad ? enRoute(a) && enRoute(b) : idle(a) && (b.visitor || idle(b));
+    if (!audible(a) || !audible(b) || !available) {
       reply = null;
       return;
     }
     if (clock < at) return;
     reply = null;
-    say(b, text, b.visitor ? 'dots' : 'note');
+    if (named) {
+      shell.toast(text, false, false, b.id);
+      if (onRoad) roadAt = clock + captionDuration(text, true) / 1000;
+    } else say(b, text, b.visitor ? 'dots' : 'note');
   }
 
   return {
+    destroy: off,
     frame(delta) {
       const dt = delta / 1000;
       clock += dt;
@@ -118,6 +207,14 @@ export function createChatter(scene, strangers) {
       if (reply) {
         advanceReply();
         return;
+      }
+      if (festive) {
+        const road = roadPair();
+        if (road) {
+          talk(road, true);
+          return;
+        }
+        greetRoad();
       }
       wait -= dt;
       if (wait > 0) return;

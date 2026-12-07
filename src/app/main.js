@@ -193,7 +193,7 @@ function start() {
     onPlaylogPanels: playlog.panels,
     here,
     report,
-    spot: () => world.headOnScreen(),
+    spot: who => world.headOnScreen(who),
   });
   document.getElementById('boot')?.remove();
 

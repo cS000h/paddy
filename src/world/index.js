@@ -55,7 +55,7 @@ export function createWorld(deps) {
     /** 操控的人此刻站在哪一格、面朝哪边；场景还没起来时是 null。 */
     heroAt: () => (scene()?.player ? scene().at() : null),
     /** 操控的人头顶在画面上的位置（画面坐标）；面板把冒出来的字摆在这儿。场景没起来时是 null。 */
-    headOnScreen: () => (scene()?.player ? scene().headOnScreen() : null),
+    headOnScreen: who => (scene()?.player ? scene().headOnScreen(who) : null),
     /**
      * 把一件已经结算好的活演出来（见 perform.js）：steps 一步步放，target 是对着的那一格，
      * then 演完以后调用。场景还没起来时直接调用 then。

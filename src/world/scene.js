@@ -1,4 +1,4 @@
-import { pointOnScreen } from './screen.js';
+import { headPoint } from './screen.js';
 import { daylight } from '../art/daylight.js';
 import { worldLighting } from './room-light.js';
 import { changeMap } from './doorway.js';
@@ -95,6 +95,7 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(DEPTH.cursor)
       .setVisible(false);
     const hero = restoreStanding(this);
+    this.heroId = hero.id;
     this.player = new Walker(this, hero.look, hero.x, hero.y, hero.dir);
     this.approaching = null;
     this.villagers = game
@@ -227,10 +228,8 @@ export class VillageScene extends Phaser.Scene {
     this.cursor.setVisible(!!hint).setPosition(t.x * TILE, t.y * TILE);
     if (hint) this.cursor.setTexture(hint.ok ? 'cursor:ok' : 'cursor:no');
   }
-  /** 操控的人或当前说话人在画面上的头顶位置（像素）：面板把冒出来的字摆在那儿。 */
   headOnScreen(actor = this.player) {
-    const who = actor === this.player ? (this.feast?.speaker?.() ?? actor) : actor;
-    return pointOnScreen(this, who.px, who.py - 30);
+    return headPoint(this, actor);
   }
   act(hold = false) {
     const { game, shell, platform } = this.deps;

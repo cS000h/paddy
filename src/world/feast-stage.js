@@ -27,7 +27,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
     if (!text) return;
     speakerId = who;
     const line = band && who && who !== hero && PEOPLE[who] ? PEOPLE[who].name + '：' + text : text;
-    shell.toast(line, false, band);
+    shell.toast(line, false, band, who);
   };
 
   function enter(idx, seg) {
@@ -67,6 +67,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       scenery.clearBite();
       for (const s of seats) showEmote(scene, actorOf(s.id), 'dots');
       if (seg.line) say(seg.speaker ?? seg.who, seg.line, true);
+      else shell.set({ toast: null });
     }
   }
 
