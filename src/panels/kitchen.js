@@ -1,3 +1,4 @@
+import { stoveName } from './stove-name.js';
 // 灶台、菜谱册，以及几个小窗共用的“做好的饭菜”一行。亲自掌火的小窗在 fire.js。
 import { itemImg } from './icons.js';
 import { METHODS, CUTS, POTS } from '../content/recipes.js';
@@ -157,12 +158,16 @@ export function kitchenView(m, game, here) {
     <ul class="items">${dishRows(kitchen.dishes, 'stove', game.ask('clock').day)}${carriedRows(game, kitchen)}</ul>`;
 }
 
-export function recipesView(m, game, here) {
+export function recipesView(m, game, here, _voiceLine, voiceAlias) {
   const kitchen = game.ask('kitchen', here);
   const recipes = [...kitchen.recipes.filter(r => r.known || r.learned), ...kitchen.discoveries];
   const book = paged(recipes, m.page || 0, 8, 'recipePage');
   const rows = book.items.map(r => {
-    if (r.custom) return itemRow({ name: `✓ ${r.name}`, notes: [`自己配的 · 做过${r.times}回`] });
+    if (r.custom) {
+      const name = stoveName(r.name, r.name, voiceAlias);
+      return `<li><span class="what">✓ ${name}
+        <small>自己配的 · 做过${r.times}回</small></span></li>`;
+    }
     const parts = [...r.items, ...r.spices].map(k => ITEMS[k].name).join('、');
     return itemRow({
       image: servedImg(r),

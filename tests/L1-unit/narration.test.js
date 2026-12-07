@@ -1,3 +1,4 @@
+import { QUALITY } from '../../src/content/recipes.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -199,4 +200,138 @@ test('秋社菜话允许见闻里的节令、节气和配料，规则兜底沿�
   for (const line of ['秋社长桌上社饭见了底', '新米蒸的社饭香', '秋分前后正好吃席'])
     assert.deepEqual(narrate.check(item, line), { ok: true });
   assert.equal(item.fallback, '桂嫂尝了你的社饭，说好');
+});
+
+test('灶边校验拦单字越界，别名必须含本锅用料或做法并避开普通名', () => {
+  const thought = {
+    genre: 'stoveThought',
+    limit: 20,
+    allowed: ['姜'],
+    facts: { direction: 'add', word: '姜' },
+  };
+  assert.equal(narrate.check(thought, '添点姜试试').ok, true);
+  for (const text of ['添点盐试试', '试试烤', '做个蛋炒饭']) {
+    assert.equal(narrate.check(thought, text).ok, false);
+  }
+  const alias = {
+    genre: 'newDishName',
+    limit: 6,
+    allowed: ['姜', '姜汤', '炖'],
+    facts: { ordinary: '姜汤', ingredients: ['姜'], method: '炖' },
+  };
+  assert.equal(narrate.check(alias, '暖姜盏').ok, true);
+  for (const text of ['姜汤', '春暖盏', '暖姜〇', '暖姜盏。', '浓香暖姜清汤盏']) {
+    assert.equal(narrate.check(alias, text).ok, false);
+  }
+});
+
+test('品鉴拦截七档火候矛盾和规则外毛病', () => {
+  const cases = {
+    plain: [['外皮发焦', '里头还生'], ['生火稳，锅里生香']],
+    good: [['外皮发焦', '里头还生'], []],
+    great: [['外皮发焦', '里头还生'], []],
+    over: [['里头还生'], ['焦边香']],
+    burnt: [['里头还生'], ['焦边香']],
+    under: [['焦黑带苦'], ['有几口夹生']],
+    raw: [['焦黑带苦'], ['有几口夹生']],
+  };
+  for (const [quality, [rejected, accepted]] of Object.entries(cases)) {
+    const item = {
+      genre: 'dishCritique',
+      limit: 30,
+      allowed: ['番茄', '萝卜'],
+      facts: { 火候: QUALITY[quality].name },
+    };
+    for (const text of [...rejected, '番茄不新鲜', '萝卜没削皮']) {
+      assert.equal(narrate.check(item, text).reason, 'critique_conflict', text);
+    }
+    for (const text of accepted) assert.equal(narrate.check(item, text).ok, true, text);
+    assert.equal(narrate.check({ ...item, facts: {} }, '火候平稳').reason, 'invalid_item');
+  }
+});
+
+test('灶边念头必须说出规则给的食材和建议动作', () => {
+  const item = {
+    genre: 'stoveThought',
+    limit: 20,
+    allowed: ['土豆'],
+    facts: { direction: 'swap', word: '土豆' },
+  };
+  assert.equal(narrate.check(item, '灶里火苗舔着锅底').reason, 'thought_missing_word');
+  assert.equal(narrate.check(item, '土豆真香').reason, 'thought_missing_cue');
+  assert.equal(narrate.check(item, '要不换成土豆试试').ok, true);
+  const invalid = { ...item, facts: { ...item.facts, direction: 'unknown' } };
+  assert.equal(narrate.check(invalid, '要不换成土豆试试').reason, 'invalid_item');
+});
+
+test('新菜别名拒绝普通名近似及无新米时的新品暗示', () => {
+  const check = (ordinary, ingredient, text, fresh = false) =>
+    narrate.check(
+      {
+        genre: 'newDishName',
+        limit: 6,
+        allowed: [ordinary, ingredient, '烤'],
+        facts: { ordinary, ingredients: [ingredient], method: '烤', fresh },
+      },
+      text,
+    );
+  assert.equal(check('炭烤姜', '姜', '炭烤姜片').reason, 'dish_name');
+  assert.equal(check('炭烤白菜', '白菜', '烤白菜').reason, 'dish_name');
+  assert.equal(check('炭烤豆子', '豆子', '炭烤新豆子').reason, 'dish_name');
+  assert.equal(check('炭烤豆子', '豆子', '新豆小盏', true).ok, true);
+});
+
+test('品鉴跳过长短用料名，并按实际档位限制夸火候的词', () => {
+  const item = {
+    genre: 'dishCritique',
+    limit: 30,
+    allowed: ['苦瓜', '白玉苦瓜', '姜', '花生'],
+    facts: { 火候: QUALITY.plain.name },
+  };
+  for (const line of ['白玉苦瓜清爽可口', '生姜味足', '花生香浓', '正好下饭']) {
+    assert.equal(narrate.check(item, line).ok, true, line);
+  }
+  for (const line of ['里头还生', '这手艺真拿手', '火候恰好']) {
+    assert.equal(narrate.check(item, line).reason, 'critique_conflict');
+  }
+  for (const quality of ['great', 'good']) {
+    const named = { ...item, facts: { 火候: QUALITY[quality].name } };
+    assert.equal(narrate.check(named, '这手艺真拿手').ok, true);
+  }
+});
+
+test('添料可以说搁，不能写成换料', () => {
+  const item = {
+    genre: 'stoveThought',
+    limit: 20,
+    allowed: ['豆子'],
+    facts: { direction: 'add', word: '豆子' },
+  };
+  assert.equal(narrate.check(item, '要不搁把豆子进去').ok, true);
+  assert.equal(narrate.check(item, '要不把豆子换成新的').reason, 'thought_wrong_direction');
+});
+
+test('别名只用本锅做法字，拒绝普通名的双向子序列', () => {
+  const cases = [
+    ['炭烤萝卜', '萝卜', '炭火慢煨萝卜', false],
+    ['炭烤芋头', '芋头', '炭火慢烘芋', false],
+    ['炭烤白菜', '白菜', '炭烤嫩白菜', false],
+    ['炭烤白菜', '白菜', '烤白菜', false],
+    ['炭烤姜', '姜', '炭烤姜片', false],
+    ['炭烤萝卜', '萝卜', '萝卜小盏', true],
+    ['炭烤萝卜', '萝卜', '烤萝卜盏', true],
+  ];
+  for (const [ordinary, ingredient, text, ok] of cases) {
+    const item = {
+      genre: 'newDishName',
+      limit: 6,
+      allowed: [ordinary, ingredient, '烤'],
+      facts: { ordinary, ingredients: [ingredient], method: '烤', fresh: false },
+    };
+    assert.deepEqual(
+      narrate.check(item, text),
+      ok ? { ok: true } : { ok: false, reason: 'dish_name' },
+      text,
+    );
+  }
 });
