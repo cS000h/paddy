@@ -8,10 +8,10 @@ import { feastOn } from './almanac.js';
 export const harvestStart = {
   id: 'sim.harvest-start',
   provides: [],
-  requires: ['commands', 'people', 'body', 'social', 'store', 'kitchen', 'core'],
+  requires: ['commands', 'people', 'body', 'social', 'store', 'kitchen', 'core', 'modifiers'],
   writes: [],
   install({ services }) {
-    const { commands, people, body, social, store, kitchen, core } = services;
+    const { commands, people, body, social, store, kitchen, core, modifiers } = services;
     commands.register('origin.harvest', ({ draft, fact }) => {
       const w = draft.world;
       const who = people.who(w);
@@ -46,6 +46,10 @@ export const harvestStart = {
       const [x, y, dir] = MAPS.yard.spots.start;
       people.place(w, { x, y, dir });
       core.post(w, { title: '今天可以做的', text: s.note });
+      // 逐日走到秋社只为布置开局，路上攒的饭食减益不算这次的经历。
+      for (const { id, from } of w.modifiers[who]) {
+        if (from === '饭食') modifiers.drop(w, who, id);
+      }
       fact('origin.harvested', { who, day, startMode: 'qiushe' });
     });
   },

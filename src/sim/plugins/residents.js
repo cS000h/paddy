@@ -49,12 +49,18 @@ export const residents = {
           slot === null ? ROUTINE_DAY.stay[id] || null : placeOf(id, situation, slot),
         ]),
       );
-      return compute.run(
+      const r = compute.run(
         'resident.positions',
         { w, slot },
         // spots、doing：围观、进院做客的人站到别的站位上、说他在做什么（见 sim/crowd.js）
-        { value: places, parts: [], waiting: null, spots: {}, doing: {} },
+        { value: places, parts: [], waiting: null, spots: {}, doing: {}, fixed: {} },
       );
+      for (const [id, fixed] of Object.entries(r.fixed)) {
+        r.value[id] = fixed.place;
+        r.spots[id] = fixed.spot;
+        r.doing[id] = fixed.doing;
+      }
+      return r;
     }
 
     /** 一个人今天一天的去处，用他自己的话说：“清晨在田里，午前去樟树茶摊，……”。 */
@@ -78,9 +84,15 @@ export const residents = {
       const minute = w.clock.minute;
       const situation = situationOf(w);
       const night = minute >= ROUTINE_DAY.home;
-      const r = placesAt(w, night ? null : slotOf(minute));
+      const bySlot = new Map();
       return ON_MAP.map(id => {
+        const lead = night ? 0 : compute.run('resident.lead', { w, id }, { value: 0 }).value;
+        const slot = night ? null : slotOf(minute + lead);
+        if (!bySlot.has(slot)) bySlot.set(slot, placesAt(w, slot));
+        const r = bySlot.get(slot);
         const place = r.value[id];
+        const fixed = r.fixed[id];
+        const waiting = r.waiting === id && (!fixed || fixed.place === 'tea');
         if (!place)
           return {
             id,
@@ -101,18 +113,17 @@ export const residents = {
           place,
           ...spot(MAPS[map], r.spots[id] || `${id}.${place}`),
           visible: true,
-          waiting: r.waiting === id,
+          waiting,
           atDoor: night,
-          doing:
-            r.waiting === id
-              ? '在茶桌边等你赴约'
-              : r.doing[id] && !night
-                ? r.doing[id]
-                : night
-                  ? '在自家门内应声'
-                  : w.weather.now === 'snow' && RAIN_DOING[id]?.[place]
-                    ? '避着雪，停下来歇脚'
-                    : (situation.wet && RAIN_DOING[id]?.[place]) || DOING[id][place],
+          doing: waiting
+            ? '在茶桌边等你赴约'
+            : r.doing[id] && !night
+              ? r.doing[id]
+              : night
+                ? '在自家门内应声'
+                : w.weather.now === 'snow' && RAIN_DOING[id]?.[place]
+                  ? '避着雪，停下来歇脚'
+                  : (situation.wet && RAIN_DOING[id]?.[place]) || DOING[id][place],
         };
       });
     }

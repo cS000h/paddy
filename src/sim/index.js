@@ -69,6 +69,7 @@ import { yardFix } from './plugins/yard-fix.js';
 import { aroma } from './plugins/aroma.js';
 import { leaning } from './plugins/leaning.js';
 import { almanac } from './plugins/almanac.js';
+import { qiusheDay } from './plugins/qiushe-day.js';
 import { hopes } from './plugins/hopes.js';
 import { scenes } from './plugins/scenes.js';
 import { feast } from './plugins/feast.js';
@@ -140,6 +141,7 @@ export const PLUGINS = Object.freeze([
   aroma,
   leaning,
   almanac,
+  qiusheDay,
   hopes,
   scenes,
   feast,
