@@ -25,13 +25,15 @@ function connected(grid, start, target) {
   return false;
 }
 
-test('两种外观的四向三帧都有连在身体上的手，前景手盖住碗边', () => {
+test('主角、村民和换装外观的四向三帧都有连着身体的手，前景手盖住碗边', () => {
   const bowl = wareArt('bowl_held').grid;
-  for (const look of ['hero', 'gui/denim']) {
+  for (const look of ['hero', 'shi', 'hero/denim', 'hero/feast', 'gui/denim']) {
     for (const dir of DIRS) {
       const heights = [];
       for (const pose of CARRY_POSES) {
         const { body, hands } = carryFrame(look, dir, pose);
+        if (look !== 'hero')
+          assert.notDeepEqual(body.data, carryFrame('hero', dir, pose).body.data, look);
         assert.deepEqual([body.w, body.h, hands.w, hands.h], [FRAME_W, FRAME_H, FRAME_W, FRAME_H]);
         const skin = pixels(body).filter(([x, y]) => y >= 20 && y <= 24 && body.get(x, y) === P.k0);
         assert.ok(skin.length, look + dir + pose);
@@ -53,5 +55,4 @@ test('两种外观的四向三帧都有连在身体上的手，前景手盖住�
       assert.ok(Math.max(...heights) - Math.min(...heights) <= 1);
     }
   }
-  assert.notDeepEqual(carryFrame('hero', 'down').body.data, carryFrame('gui', 'down').body.data);
 });
