@@ -113,6 +113,8 @@ export function kitchenActions({ game, shell, run, here, world, voice, report })
     cookHeat() {
       const data = input();
       if (data.method === 'mix') return cook();
+      const ready = game.ask('cook.ready', { ...data, log: null });
+      if (!ready.ok) return shell.toast(ready.reason);
       edit({ kind: 'heat', ...data, started: performance.now(), log: [], finishing: false });
     },
     /** 掌火时按了一下：记下第几毫秒按的哪个键。 */
@@ -165,13 +167,16 @@ export function kitchenActions({ game, shell, run, here, world, voice, report })
     cookAgain() {
       const m = shell.get().modal;
       const back = { kind: 'kitchen', ...m.picks, x: m.x, y: m.y };
-      const again = m.cooked.beats && game.ask('cook.preview', { ...m.picks, log: null }).ok;
+      const ready = m.cooked.beats
+        ? game.ask('cook.ready', { ...m.picks, at: here(), log: null })
+        : null;
+      const again = !!(ready && ready.ok);
       shell.set({
         modal: again
           ? { ...back, kind: 'heat', started: performance.now(), log: [], finishing: false }
           : back,
       });
-      if (m.cooked.beats && !again) shell.toast('料不够再做一锅了');
+      if (ready && !again) shell.toast(ready.reason);
     },
     recipes() {
       shell.set({ modal: { kind: 'recipes', page: 0 } });

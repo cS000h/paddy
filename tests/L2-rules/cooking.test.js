@@ -196,3 +196,52 @@ test('吃腻了：最近几顿同一道菜吃得越多，饱腹越打折、心�
   assert.deepEqual(eaten, ['', '又是这个', '有点吃腻了', ''], '换一道菜就不腻');
   assert.ok(gains[0] > gains[1] && gains[1] > gains[2], gains.join(','));
 });
+
+test('cook.ready 掌火前校验：条件满足时只读返回 ok，四种不能做与 cook 拒绝理由逐字一致', () => {
+  // 1. 条件都满足时返回 ok 且不改 revision
+  const g0 = stocked(newGame(), { potato: 5, bean: 5, wood: 5 });
+  const rev = g0.revision();
+  assert.deepEqual(g0.ask('cook.ready', meal), { ok: true });
+  assert.equal(g0.revision(), rev);
+
+  // 2. 体力不足
+  const gTired = stocked(newGame(), { potato: 60, bean: 60, wood: 60 });
+  while (gTired.ask('cook.ready', meal).ok) {
+    if (gTired.ask('kitchen', at).dishes.length > 35)
+      dine(gTired, [gTired.ask('kitchen', at).dishes[0].id]);
+    must(gTired, 'cook', meal);
+  }
+  const rTired = gTired.ask('cook.ready', meal);
+  assert.equal(rTired.ok, false);
+  assert.match(rTired.reason, /累/);
+  assert.equal(rTired.reason, refused(gTired, 'cook', meal));
+
+  // 3. 没有柴（耗尽初始木柴；体力不足时睡一觉继续）
+  const gNoWood = stocked(newGame(), { potato: 20, bean: 20 });
+  while (gNoWood.ask('cook.ready', meal).ok || gNoWood.ask('body').energy < 6) {
+    if (gNoWood.ask('body').energy < 6) must(gNoWood, 'sleep');
+    else must(gNoWood, 'cook', meal);
+  }
+  const rNoWood = gNoWood.ask('cook.ready', meal);
+  assert.equal(rNoWood.ok, false);
+  assert.equal(rNoWood.reason, refused(gNoWood, 'cook', meal));
+
+  // 4. 灶台摆满
+  const gFull = stocked(newGame(), { potato: 45, bean: 45, wood: 45 });
+  while (gFull.ask('kitchen', at).dishes.length < 40) {
+    if (!gFull.ask('cook.ready', meal).ok) must(gFull, 'sleep');
+    must(gFull, 'cook', meal);
+  }
+  const rFull = gFull.ask('cook.ready', meal);
+  assert.equal(rFull.ok, false);
+  assert.match(rFull.reason, /灶台摆满/);
+  assert.equal(rFull.reason, refused(gFull, 'cook', meal));
+
+  // 5. 不在灶台边
+  const gAway = stocked(newGame(), { potato: 5, bean: 5, wood: 5 });
+  must(gAway, 'travel.to', { to: 'market' });
+  const off = { items: ['potato', 'bean'], method: 'stew' };
+  const rAway = gAway.ask('cook.ready', off);
+  assert.equal(rAway.ok, false);
+  assert.equal(rAway.reason, refused(gAway, 'cook', off));
+});
