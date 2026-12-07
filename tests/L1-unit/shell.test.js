@@ -39,7 +39,10 @@ function chatterScene() {
     player: { tile: { x: 0, y: 0 } },
     map: {},
     textures: { exists: () => false },
-    deps: { shell: { paused: () => false, toast: text => heard.push(text) } },
+    deps: {
+      game: { ask: () => ({ day: 1 }), onCommit: () => () => {} },
+      shell: { paused: () => false, toast: text => heard.push(text) },
+    },
   };
   return { scene, heard, chatter: createChatter(scene, () => []) };
 }

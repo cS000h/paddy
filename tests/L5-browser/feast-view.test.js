@@ -10,6 +10,7 @@ import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, STOVE } from '../helpers.js';
 import { root, launch, serve, frames, onScreen, until } from './browser.js';
 import { afternoon, checkFeastService } from './feast-service.js';
+import { checkFeastRoad } from './feast-road.js';
 
 test('桌面和手机点长桌上菜与落座；旁观、旧档、看完与跳过', async t => {
   const b = await launch();
@@ -423,6 +424,16 @@ test('席前暖场、开席举杯→逐口→见底→收尾、近夹远递、�
     return { ctx, p, errors };
   };
 
+  const before = structuredClone(baseSave);
+  before.state.world.clock.minute = 11 * 60 + 30;
+  for (const touch of [false, true]) {
+    const viewport = touch ? { width: 640, height: 300 } : { width: 1280, height: 800 };
+    const { p, ctx, errors } = await setupPage(touch, viewport, before, 1);
+    await checkFeastRoad(p, touch ? 'phone' : 'desktop');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+
   // 1) 桌面完整观看：1 号位（背对镜头）挑对面盘（p2）-> 邻座递菜，选盘期无暖场记号，断网，顺序举杯→逐口→见底→收尾
   const {
     ctx: dCtx,
@@ -546,7 +557,16 @@ test('席前暖场、开席举杯→逐口→见底→收尾、近夹远递、�
 
   // 检查 640×300 下举杯阶段的字幕/气泡全部在画面内且互相不压住
   await frames(mp, 4);
-  const bounds = await mp.evaluate(() => {
+  const tableEdge = TEA_FEAST_CENTER.y + feastTableSize.ry;
+  const bounds = await mp.evaluate(tableEdge => {
+    const scene = window.__dao.world.scene();
+    const camera = scene.cameras.main;
+    const heads = scene.villagers
+      .filter(v => scene.feast.seated(v))
+      .map(v => (v.py - 30 - camera.worldView.y) * camera.zoom);
+    const hidden = ['.next', '.vitals', '.toolbar', '.stick', '.do'].every(
+      selector => getComputedStyle(document.querySelector(selector)).display === 'none',
+    );
     const hud = document.querySelector('#ui > .left')?.getBoundingClientRect();
     const checks = [...document.querySelectorAll('.caption.head, .caption.band')].map(el => {
       const r = el.getBoundingClientRect();
@@ -567,14 +587,30 @@ test('席前暖场、开席举杯→逐口→见底→收尾、近夹远递、�
       head.r > hud.left &&
       head.t < hud.bottom &&
       head.b > hud.top;
-    return { checks, overlapHeadBand: !!overlapHeadBand, overlapHud: !!overlapHud };
-  });
+    const bandNode = document.querySelector('.caption.band');
+    const font = getComputedStyle(bandNode);
+    const twoLines = bandNode.clientHeight <= 2 * parseFloat(font.lineHeight) + 7;
+    return {
+      checks,
+      overlapHeadBand: !!overlapHeadBand,
+      overlapHud: !!overlapHud,
+      heads,
+      hidden,
+      zoom: camera.zoom,
+      twoLines,
+      belowTable: !!band && band.t >= (tableEdge - camera.worldView.y) * camera.zoom,
+    };
+  }, tableEdge);
   assert.ok(
     bounds.checks.length > 0 && bounds.checks.every(c => c.inBounds),
     JSON.stringify(bounds),
   );
   assert.equal(bounds.overlapHeadBand, false, JSON.stringify(bounds));
   assert.equal(bounds.overlapHud, false, JSON.stringify(bounds));
+  assert.ok(bounds.heads.length && bounds.heads.every(y => y >= 9), JSON.stringify(bounds));
+  assert.ok(bounds.hidden && bounds.twoLines && bounds.belowTable, JSON.stringify(bounds));
+
+  assert.ok(Number.isInteger(bounds.zoom) && bounds.zoom >= 2);
 
   // 坐到 p2 旁边的 2 号位 -> 主角吃 p2 时自己 reach，之后中途跳过，盘面余量与坐姿应与完整看完一致
   await mp.waitForFunction(

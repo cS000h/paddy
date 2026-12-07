@@ -5,6 +5,7 @@ import {
   BANQUET_GIVEN,
   BANQUET_GIVEN_NEXT,
   BANQUET_LINES,
+  feastSelection,
 } from '../../content/banquet.js';
 import { TEA_FEAST_DEFAULT } from '../../content/maps/village.js';
 import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
@@ -289,6 +290,20 @@ export const feast = {
               common: isCommonDish(d, feastOn(b.day)),
             }))
           : [],
+        // 村民自带菜和公锅用负数 id，玩家上桌的菜是正数 id。
+        menu:
+          today && w.banquet.day === w.clock.day
+            ? w.banquet.dishes
+                .filter(d => d.id < 0)
+                .map(d => ({
+                  id: d.id,
+                  by: d.by,
+                  name: d.name,
+                  base: d.base,
+                  method: feastSelection(d).method,
+                  common: isCommonDish(d, feastOn(w.clock.day)),
+                }))
+            : [],
         canPut: !serveWhy,
         canSit: !sitWhy,
         putWhy: serveWhy,

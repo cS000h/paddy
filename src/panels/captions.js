@@ -53,12 +53,51 @@ function make(cls, text) {
 
 /**
  * @param {HTMLElement} root 界面面板的根（#ui）
- * @param {() => ({x: number, y: number} | null)} spot 操控的人头顶在画面上的位置
+ * @param {(who?: string) => ({x: number, y: number} | null)} spot 人物头顶的画面位置
  */
-export function createCaptions(root, spot) {
+export function createCaptions(root, spot, speakerName = () => null) {
   const layer = make('captions', '');
   root.append(layer);
   const later = (node, ms) => setTimeout(() => node.remove(), ms);
+  const heads = new Map();
+  let follow = 0;
+  function positionHead(node, point, occupied = []) {
+    const w = node.offsetWidth;
+    const h = node.offsetHeight;
+    let at = dodge(root, clampTo(root, point, Math.ceil(w / 2) + 8), w, h, layer);
+    for (const prev of occupied) {
+      const shared = Math.abs(at.x - prev.x) < (w + prev.w) / 2 + 6;
+      if (!shared || at.y - h > prev.y + 6 || at.y < prev.y - prev.h - 6) continue;
+      const below = prev.y + h + 6;
+      const above = prev.y - prev.h - 6;
+      const bandTop = layer.querySelector('.caption.band')?.offsetTop ?? root.clientHeight;
+      at = { ...at, y: below < bandTop ? below : Math.max(h + 12, above) };
+    }
+    node.style.left = at.x + 'px';
+    node.style.top = at.y + 'px';
+    occupied.push({ ...at, w, h });
+  }
+  function followHeads() {
+    const occupied = [];
+    for (const [who, node] of heads) {
+      if (!node.isConnected) heads.delete(who);
+      else {
+        const point = spot(who);
+        if (point) positionHead(node, point, occupied);
+        else {
+          heads.delete(who);
+          node.remove();
+          place(node.textContent, true, who);
+        }
+      }
+    }
+    follow = heads.size ? requestAnimationFrame(followHeads) : 0;
+  }
+  function clearHeads() {
+    cancelAnimationFrame(follow);
+    follow = 0;
+    heads.clear();
+  }
   // 要紧的话（头一回找到、升了本事、头一回出极品）说着的时候，后来的话排队等它说完，不把它盖掉。
   // 排队的最多 QUEUE 句，再多的寻常话就不说了；要紧的话照样排上。
   const QUEUE = 3;
@@ -79,7 +118,8 @@ export function createCaptions(root, spot) {
     while (queue.length && !queue[0].keep && now - queue[0].at > STALE_MS) queue.shift();
     const next = queue.shift();
     // 后面还有人排着，就都按寻常话的长短过，快点轮到眼前这件事
-    if (next) show(next.text, next.keep && !queue.length ? KEEP_MS : QUEUED_MS, next.band);
+    if (next)
+      show(next.text, next.keep && !queue.length ? KEEP_MS : QUEUED_MS, next.band, next.who);
   };
   const wait = () => {
     if (timer) clearTimeout(timer);
@@ -87,49 +127,51 @@ export function createCaptions(root, spot) {
   };
 
   /** 摆出来；之后 hold 毫秒（最多到它说完）里来的话排队：要紧的话等它说完，排着队轮到的寻常话一句一句过。 */
-  function show(text, hold, band = false) {
-    const ms = place(text, band);
+  function show(text, hold, band, who) {
+    const ms = place(text, band, who);
     shownAt = Date.now();
     if (hold) holdUntil = shownAt + Math.min(ms, hold);
     if (queue.length) wait();
   }
 
-  function place(text, band = false) {
-    const head = spot();
-    if (!band && text.length <= SHORT && head) {
-      layer.querySelector('.caption.head')?.remove();
+  function place(text, band, who) {
+    const head = band ? null : spot(who);
+    if (head && (who || text.length <= SHORT)) {
+      const previous = who ? heads.get(who) : layer.querySelector('.caption.head:not([data-who])');
+      previous?.remove();
       const node = document.createElement('div');
       node.className = 'caption head';
-      const img = document.createElement('img');
-      img.className = 'pixel bubble-ico';
-      img.width = 24;
-      img.height = 24;
-      img.alt = '';
-      img.src = uiIconUrl('scroll_exclaim');
+      if (!who) {
+        const img = document.createElement('img');
+        img.className = 'pixel bubble-ico';
+        img.width = 24;
+        img.height = 24;
+        img.alt = '';
+        img.src = uiIconUrl('scroll_exclaim');
+        node.append(img);
+      }
       const span = document.createElement('span');
       span.textContent = text;
-      node.append(img, span);
+      node.append(span);
       layer.append(node);
       // 先放进去量出多宽，再按半个宽度往里收，长一点的话也不出画面
-      const w = node.offsetWidth;
-      const at = dodge(
-        root,
-        clampTo(root, head, Math.ceil(w / 2) + 8),
-        w,
-        node.offsetHeight,
-        layer,
-      );
-      node.style.left = at.x + 'px';
-      node.style.top = at.y + 'px';
+      positionHead(node, head);
+      if (who) {
+        node.dataset.who = who;
+        heads.set(who, node);
+        if (!follow) follow = requestAnimationFrame(followHeads);
+      }
       const ms = captionDuration(text, true);
       later(node, ms);
       return ms;
     }
+    if (root.classList.contains('feast-stage'))
+      layer.querySelectorAll('.caption.head').forEach(node => node.remove());
     layer.querySelector('.caption.band')?.remove();
-    const node = make('caption band', text);
+    const name = who && speakerName(who);
+    const node = make('caption band', name ? name + '：' + text : text);
     layer.append(node);
-    const activeHead = layer.querySelector('.caption.head');
-    if (activeHead) {
+    for (const activeHead of layer.querySelectorAll('.caption.head:not([data-who])')) {
       const at = dodge(
         root,
         { x: parseFloat(activeHead.style.left), y: parseFloat(activeHead.style.top) },
@@ -147,22 +189,23 @@ export function createCaptions(root, spot) {
 
   return {
     /** 说一句。keep 为真是要紧的话，说着的时候别的话排队；band 为真时作底栏字幕。 */
-    say(text, keep = false, band = false) {
+    say(text, keep = false, band = false, who) {
       if (!text) return;
       const now = Date.now();
       if (now < holdUntil || queue.length) {
-        if (keep || queue.length < QUEUE) queue.push({ text, keep, band, at: now });
+        if (keep || queue.length < QUEUE) queue.push({ text, keep, band, who, at: now });
         holdUntil = Math.max(shownAt + MIN_KEEP_MS, Math.min(holdUntil, now + HURRY_MS));
         wait();
         return;
       }
-      show(text, keep ? KEEP_MS : 0, band);
+      show(text, keep ? KEEP_MS : 0, band, who);
     },
     clear() {
       if (timer) clearTimeout(timer);
       timer = null;
       queue.length = 0;
       holdUntil = 0;
+      clearHeads();
       layer.querySelectorAll('.caption.head, .caption.band').forEach(node => node.remove());
     },
     /** 一串数的变化，从头顶往上飘。entries: [{text, up, fine}]，up 为 true 是变多了，fine 是收到了极品。 */
@@ -186,6 +229,7 @@ export function createCaptions(root, spot) {
     destroy() {
       if (timer) clearTimeout(timer);
       queue.length = 0;
+      clearHeads();
       layer.remove();
     },
   };

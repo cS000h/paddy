@@ -5,7 +5,7 @@ import { findPath, TILE } from './logic.js';
 import { frameOf } from './textures.js';
 import { tileOccupied } from './target.js';
 import { feastFilm, feastPortions } from './feast-film.js';
-import { feastPickCamera } from './feast-pick-camera.js';
+import { feastStageCamera } from './feast-stage-camera.js';
 import { createFeastStage } from './feast-stage.js';
 import { createFeastWarmup } from './feast-warmup.js';
 
@@ -42,7 +42,7 @@ export function createFeast(scene) {
   const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
   const picker = createFeastPicker(scene, scenery, laid, hero, sync);
-  const stageCamera = feastPickCamera(scene);
+  const stageCamera = feastStageCamera(scene);
   const warmup = createFeastWarmup(scene, scenery);
   const offCancel = intents.on('cancel', () => !shell.paused() && picker.close());
   let session,

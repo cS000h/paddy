@@ -10,9 +10,11 @@ import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
 import { harvestStepView, journalView, nextStepView } from './journal.js';
+import { PEOPLE } from '../content/people.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 import './chronicle.css';
+import './feast-stage.css';
 import { bindStick } from './stick.js';
 import { createCaptions, typeOut } from './captions.js';
 import { createAwards, slipOf } from './award.js';
@@ -37,7 +39,7 @@ const worthSaying = e => {
  * @param {object} deps.platform 平台
  * @param {object} deps.actions 按钮名字 → 做什么（app 提供）
  * @param {() => object|undefined} deps.here 操控的人此刻站在哪一格
- * @param {() => ({x: number, y: number}|null)} [deps.spot] 操控的人头顶在画面上的位置
+ * @param {(who?: string) => ({x: number, y: number}|null)} [deps.spot] 人物头顶的画面位置
  * @param {(error: unknown, where: string) => void} [deps.report] 面板里出错交给谁（默认抛出）
  */
 export function createPanels({
@@ -68,7 +70,8 @@ export function createPanels({
     [...root.querySelectorAll('[data-id]')].map(node => [node.dataset.id, node]),
   );
   const veil = document.getElementById('veil');
-  const captions = createCaptions(root, spot);
+  const speakerName = id => PEOPLE[id]?.name ?? game.ask('passers').find(p => p.id === id)?.name;
+  const captions = createCaptions(root, spot, speakerName);
   const awards = createAwards(root, slip => slip.sound && platform.audio.play(slip.sound));
   const small = profile => profile.narrow || profile.compact;
   const touch = () => platform.device.profile().touch;
@@ -171,6 +174,7 @@ export function createPanels({
 
   function renderShell(state) {
     veil.style.opacity = state.veil;
+    root.classList.toggle('feast-stage', state.feastStage);
     if (state.modal && journalOpen) {
       journalOpen = false;
       renderAll();
@@ -211,7 +215,7 @@ export function createPanels({
     }
     if (state.toast === lastToast) return;
     lastToast = state.toast;
-    captions.say(state.toast.text, state.toast.keep, state.toast.band);
+    captions.say(state.toast.text, state.toast.keep, state.toast.band, state.toast.who);
     // 行囊满了：底下那排格子闪一下，看得出是哪儿满了
     if (/行囊满/.test(state.toast.text)) {
       el.slots.classList.remove('full');
