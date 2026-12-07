@@ -113,7 +113,10 @@ test('画面出错不定住、一直出错会提醒、听众出错照样存档�
     const { page: one } = await open(browser, port, { viewport: { width: 1280, height: 720 } });
     const context = one.context();
     await one.evaluate(() => window.__dao.game.dispatch('clock.advance', { minutes: 10 }));
-    await one.waitForFunction(() => !!localStorage.getItem('dao.save.v1'));
+    await one.waitForFunction(() => {
+      const raw = localStorage.getItem('dao.save.v1');
+      return raw && JSON.parse(raw).state.revision === window.__dao.game.revision();
+    });
     const two = await context.newPage();
     await two.goto(`http://127.0.0.1:${port}/?debug`);
     await two.waitForFunction(() => window.__dao?.world.scene()?.player);
