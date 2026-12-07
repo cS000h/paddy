@@ -4,11 +4,12 @@
 
 import { createStorage } from './storage.js';
 import { files } from './files.js';
+import { rotatedScroll } from './rotated-scroll.js';
 
 // 画面的方向和大小。手机、平板这类用手指的设备一律横屏：竖着拿的时候，把整个画面转 90 度。
 // 浏览器不允许网页直接锁定屏幕方向（只有全屏或装成应用后才行），所以用旋转来保证横屏；
 // 能锁的环境里也顺手锁一下。画面转了以后，屏幕上的坐标要换算回画面里的坐标，都从这里问。
-function viewport(root) {
+export function viewport(root) {
   const coarse = matchMedia('(pointer: coarse)');
   const listeners = new Set();
   let state = { width: innerWidth, height: innerHeight, rotated: false };
@@ -211,6 +212,7 @@ function fullscreen(view) {
 /** @param {HTMLElement} root 整个游戏画面的最外层元素（横屏时转的就是它） */
 export function createWebPlatform(root) {
   const view = viewport(root);
+  rotatedScroll(root, view);
   const input = device(view);
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   const firstHarvest = location.hash === '#qiushe-begin';
