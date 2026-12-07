@@ -82,6 +82,8 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
       ),
       'shred',
     );
+    assert.match(await page.locator('.stove-critique').textContent(), /火候平稳/);
+    assert.equal(await page.locator('[data-kind="cooked"] .voice-label').count(), 0);
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(root, '.cache/offline-kitchen-phone.png') });
     await page.locator('[data-do="cookedBack"]').tap();

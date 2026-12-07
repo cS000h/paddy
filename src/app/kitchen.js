@@ -4,7 +4,7 @@
 // 出锅以后先在灶前做一遍给人看，再翻出「出锅了」那一张（端走、再做一锅）。
 import { FIRE } from '../content/cook-fire.js';
 import { handheld } from '../content/table.js';
-export function kitchenActions({ game, shell, run, here, world }) {
+export function kitchenActions({ game, shell, run, here, world, voice, report }) {
   const edit = patch => shell.set({ modal: { ...shell.get().modal, ...patch } });
   const input = () => {
     const m = shell.get().modal;
@@ -51,6 +51,16 @@ export function kitchenActions({ game, shell, run, here, world }) {
         x: m.x,
         y: m.y,
       };
+      const talk = game.ask('stove.talk', back.servedId);
+      voice
+        .now(Object.values(talk), {
+          onUpdate() {
+            const current = shell.get().modal;
+            if (current?.kind === 'cooked' && current.servedId === back.servedId)
+              shell.set({ modal: { ...current } });
+          },
+        })
+        .catch(error => report(error, 'voice:stove'));
       shell.set({ modal: null });
       world.perform('cook:' + (m.method || 'stew'), {
         target: stove,

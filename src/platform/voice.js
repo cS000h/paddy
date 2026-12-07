@@ -1,4 +1,5 @@
 const storageKey = 'dao.voice.v1';
+const aliasKey = 'dao.voice.alias.v1';
 const capacity = 400;
 
 function browserStorage() {
@@ -9,9 +10,9 @@ function browserStorage() {
   }
 }
 
-function read(storage) {
+function read(storage, key) {
   try {
-    const saved = JSON.parse(storage?.getItem(storageKey) ?? '[]');
+    const saved = JSON.parse(storage?.getItem(key) ?? '[]');
     return new Map(
       Array.isArray(saved)
         ? saved
@@ -37,10 +38,13 @@ export function createVoice({
   timeoutMs = 12_000,
 } = {}) {
   const memory = new Map();
+  // 别名表不跟 VOICE_REV：改提示词不会让已有别名失效；要清掉请用存档面板里的“清掉 AI 写的话”。
+  const aliases = new Map();
+  let aliasCleared = false;
   let cleared = false;
   let broken = false;
   function entries() {
-    return new Map([...(cleared ? [] : read(storage)), ...memory]);
+    return new Map([...(cleared ? [] : read(storage, storageKey)), ...memory]);
   }
   function remember(key, text) {
     const combined = entries();
@@ -57,13 +61,37 @@ export function createVoice({
       broken = true;
     }
   }
+  const aliasEntries = () =>
+    new Map([...(aliasCleared ? [] : read(storage, aliasKey)), ...aliases]);
+  const aliasTaken = (name, text) =>
+    [...aliasEntries()].some(([other, alias]) => other !== name && alias === text);
+  function rememberAlias(name, text) {
+    if (aliasTaken(name, text)) return false;
+    const all = aliasEntries();
+    all.set(name, text);
+    const latest = [...all].slice(-capacity);
+    aliases.clear();
+    for (const entry of latest) aliases.set(...entry);
+    try {
+      storage?.setItem(aliasKey, JSON.stringify(latest));
+      aliasCleared = false;
+    } catch {
+      broken = true;
+    }
+    return true;
+  }
+
   function clear() {
     memory.clear();
+    aliases.clear();
+    aliasCleared = true;
     cleared = true;
-    try {
-      storage?.removeItem(storageKey);
-    } catch {
-      // 浏览器禁存储时，这次打开的页面仍然可以清掉内存里的话。
+    for (const key of [storageKey, aliasKey]) {
+      try {
+        storage?.removeItem(key);
+      } catch {
+        // 浏览器禁存储时，这次打开的页面仍然可以清掉内存里的话。
+      }
     }
   }
 
@@ -103,5 +131,14 @@ export function createVoice({
     });
   }
 
-  return { request, get: key => entries().get(key), remember, clear, storageBroken: () => broken };
+  return {
+    request,
+    get: key => entries().get(key),
+    remember,
+    clear,
+    storageBroken: () => broken,
+    alias: name => aliasEntries().get(name),
+    aliasTaken,
+    rememberAlias,
+  };
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createNarrationVoice } from '../../src/app/voice.js';
+import { createVoice } from '../../src/platform/voice.js';
 import { VOICE_REV } from '../../src/content/voice/prompts.js';
 
 const item = {
@@ -165,4 +166,81 @@ test('缓存句被二次校验退回时显示兜底', () => {
   const transport = { get: () => clean };
   const app = createNarrationVoice({ game, transport, url: '/api/voice' });
   assert.deepEqual(app.line(item), { text: item.fallback, ai: false, speaker: '桂嫂' });
+});
+
+test('即时请求按锅去重，清缓存时在途回包作废，同日最多发三十批', async () => {
+  let day = 1;
+  let calls = 0;
+  let resolve;
+  const app = createNarrationVoice({
+    game: { ask: query => (query === 'clock' ? { day } : { ok: true }) },
+    url: '/api/voice',
+    transport: {
+      get() {},
+      remember: assert.fail,
+      clear() {},
+      request() {
+        calls++;
+        if (calls > 1) return Promise.resolve({ items: [], cache: false });
+        return new Promise(done => {
+          resolve = done;
+        });
+      },
+    },
+  });
+  const pending = app.now([item, item], { onUpdate: assert.fail });
+  await app.now([item]);
+  assert.equal(calls, 1);
+  app.clear();
+  resolve({ items: [{ key: item.key, text: clean }], cache: true });
+  await pending;
+  for (let n = 0; n < 40; n++) await app.now([item]);
+  assert.equal(calls, 30);
+  day++;
+  await app.now([item]);
+  assert.equal(calls, 31);
+});
+
+test('别名独立落盘，重复别名被拒，模拟别名仅当前实例能读，清除同时清空别名', async () => {
+  const store = new Map();
+  const storage = {
+    getItem: key => store.get(key),
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
+  };
+  let mock = false;
+  let text = '暖姜盏';
+  const url = '/api/voice';
+  const transport = createVoice({
+    url,
+    storage,
+    fetch: async (_url, options) => ({
+      ok: true,
+      json: async () => ({
+        mock,
+        items: JSON.parse(options.body).items.map(({ key }) => ({ key, text })),
+      }),
+    }),
+  });
+  const game = { ask: query => (query === 'clock' ? { day: 1 } : { ok: true }) };
+  const app = createNarrationVoice({ game, url, transport });
+  const name = (pot, ordinary) => ({
+    ...item,
+    key: 'dish.1.' + pot + '.alias',
+    genre: 'newDishName',
+    facts: { ordinary },
+  });
+  await app.now([name(1, '烤姜')]);
+  assert.equal(createVoice({ storage }).alias('烤姜'), '暖姜盏');
+  await app.now([name(2, '炖姜')]);
+  assert.equal(app.rejected(), 1);
+  assert.equal(app.alias('炖姜'), undefined);
+  mock = true;
+  text = '热姜盅';
+  await app.now([name(3, '姜汤')]);
+  assert.equal(app.alias('姜汤'), '热姜盅');
+  assert.equal(createVoice({ storage }).alias('姜汤'), undefined);
+  app.clear();
+  assert.equal(app.alias('姜汤'), undefined);
+  assert.equal(createVoice({ storage }).alias('烤姜'), undefined);
 });

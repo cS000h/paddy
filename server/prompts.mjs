@@ -4,7 +4,9 @@ import { NARRATE_BANNED, NARRATE_CLAUSE, NARRATE_LIMITS } from '../src/content/v
 const special = {
   rumorHeadline: '只写风闻头条，末尾不署名。',
   rumorEcho: '只写一条余音，留半句钩子。',
-  newDishName: '只取一个新菜名，含至少一样输入食材或做法的字，避开已有菜名。',
+  newDishName:
+    '只取一个新菜名，含至少一样输入食材或做法的字，避开已有菜名。不要只在普通菜名上加减一两个字。' +
+    '做法字只能用这锅实际的做法。',
 };
 
 export function voiceMessages({ genre, speaker, facts, limit, allowed }) {

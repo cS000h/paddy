@@ -340,3 +340,7 @@
 .kitchen-preview > .festival-label {
   margin: 0.1rem 0 0.35rem;
 }
+
+.sheet .stove-thought {
+  color: var(--ink-2);
+}
