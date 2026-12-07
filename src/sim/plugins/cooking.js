@@ -11,8 +11,8 @@ import { ITEMS } from '../../content/items.js';
 import { registerResidentOptions } from '../resident-options.js';
 import { guiRecipes } from '../gui-recipes.js';
 import { is } from '../../kernel/schema.js';
-import { refuse } from '../../kernel/dispatch.js';
-import { MAPS } from '../../content/maps/index.js';
+import { Refusal, refuse } from '../../kernel/dispatch.js';
+import { atStove, cookReady } from '../cook-ready.js';
 import { QUALITY, TIRED } from '../../content/recipes.js';
 import { cookbook, cookingProgress, playerCookPreview } from '../cookbook.js';
 import { cookedLine } from '../cook-line.js';
@@ -20,7 +20,6 @@ import { fireAt } from '../cook-fire.js';
 import { fill } from '../../content/text.js';
 import { previewMeal } from '../cuisine.js';
 import { validDish, festiveMeal } from '../dish.js';
-import { near } from './people.js';
 import {
   handheld,
   mealLine,
@@ -91,11 +90,9 @@ export const cooking = {
     });
     const home = w => w.kitchens[store.id(w)];
     const preview = (w, input) => previewMeal(w, input, compute, people.who(w), home(w).fires);
-    const atStove = (w, input) => {
-      const p = people.place(w, input.at);
-      const stove = MAPS[p.map].objects.find(([k, x, y]) => k === 'stove' && near(p, { x, y }));
-      if (!stove || !people.atHome(w)) refuse('回檐下灶台边才能做饭');
-    };
+    const stove = (w, input) => atStove(w, input, people);
+    const ready = (w, input, checkOnly = false) =>
+      cookReady(w, input, { people, home, preview, pack }, checkOnly);
     // gate：满院飘香时站在院门口给门外的人盛，灶上的菜够得着（sim/plugins/aroma.js）
     // 先看手上端着的，再看行囊，再看家里灶台和饭桌上的
     const take = ctx.own((w, id, dishId, gate = false) => {
@@ -153,7 +150,8 @@ export const cooking = {
     const RANK = ['burnt', 'raw', 'under', 'over', 'plain', 'good', 'great'];
     commands.register('cook', ({ draft, input, fact }) => {
       const w = draft.world;
-      atStove(w, input);
+      ready(w, input);
+      stove(w, input);
       const id = people.who(w),
         k = home(w),
         p = preview(w, input);
@@ -209,7 +207,7 @@ export const cooking = {
     });
     commands.register('dish.pack', ({ draft, input, fact }) => {
       const w = draft.world;
-      atStove(w, input);
+      stove(w, input);
       const id = people.who(w);
       const d = home(w).dishes.find(d => d.id === input.id);
       if (!d) refuse('灶台上没有这份饭');
@@ -219,7 +217,7 @@ export const cooking = {
     });
     commands.register('dish.carry', ({ draft, input, fact }) => {
       const w = draft.world;
-      atStove(w, input);
+      stove(w, input);
       const id = people.who(w);
       if (!home(w).dishes.some(d => d.id === input.id)) refuse('灶台上没有这份饭');
       table.hold(w, id, fromStove(w, input.id, '灶台上没有这份饭'));
@@ -227,7 +225,7 @@ export const cooking = {
     });
     commands.register('pot.carry', ({ draft, input, fact }) => {
       const w = draft.world;
-      atStove(w, input);
+      stove(w, input);
       const id = people.who(w);
       const dishes = home(w).dishes.filter(d => potOf(d) === input.pot && !handheld(d));
       if (!dishes.length) refuse('灶上没有这一锅');
@@ -242,7 +240,7 @@ export const cooking = {
     });
     commands.register('dish.store', ({ draft, input, fact }) => {
       const w = draft.world;
-      atStove(w, input);
+      stove(w, input);
       const id = people.who(w);
       const whole = table.hands(w, id).some(d => d.id === input.id && d.whole);
       if (!whole && home(w).dishes.length >= 40) refuse('灶台摆满了');
@@ -371,6 +369,15 @@ export const cooking = {
         return playerCookPreview(meal, home(w).known, hidden(w));
       } catch (e) {
         return { ok: false, reason: e.message };
+      }
+    });
+    queries.define('cook.ready', (w, input = {}) => {
+      try {
+        ready(w, input, true);
+        return { ok: true };
+      } catch (e) {
+        if (e instanceof Refusal) return { ok: false, reason: e.message };
+        throw e;
       }
     });
     const practiced = w => home(w).fires > 0 || Object.keys(home(w).known).length > 0;

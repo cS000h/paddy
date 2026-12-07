@@ -82,10 +82,11 @@ export function activityView(m, game, here) {
       ? `${data.coop ? '鸡窝搭好了' : '先用三根柴、两根竹篾搭窝'} · ${data.hens}只鸡 · ${data.eggs}个蛋`
       : '';
   const supper = m.dining ? diningPicks(game, here) : '';
+  const picks = `${supper}${data.options.map(pick).join('')}${!outing && game.ask('hero').map === 'yard' ? fixes(game, here, m.station) : ''}`;
   const sub = m.dining
     ? diningNote(game, here)
-    : coop || (data.weather ? data.weather.name : '挑一件做');
+    : coop || (data.weather ? data.weather.name : picks ? '挑一件做' : '这会儿没什么可做');
   return `${title(m.label || '院里院外', sub)}
-    <div class="picks">${supper}${data.options.map(pick).join('')}${!outing && game.ask('hero').map === 'yard' ? fixes(game, here, m.station) : ''}</div>
+    <div class="picks">${picks || '<p class="aside">眼下没有可以做的事</p>'}</div>
     ${actions(close('算了', false))}`;
 }
