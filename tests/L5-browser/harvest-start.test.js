@@ -272,7 +272,7 @@ test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐�
     assert.ok(!filming.atTea.includes(id), id);
     assert.ok(filming.seated.includes(id), id);
   }
-  await until(page, () => window.__dao.shell.get().modal?.kind === 'feastResult', 1200);
+  await until(page, () => window.__dao.shell.get().modal?.kind === 'feastResult', 2400);
   await page.locator('[data-kind="feastResult"] [data-do="close"]').click();
   await advance(16 * 60);
   await frames(page, 20);

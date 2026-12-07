@@ -760,7 +760,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: #ece5d2 center / 100% 100% no-repeat;
+  background: #ece5d2 url('./images/village-atlas.webp') center / 100% 100% no-repeat;
 }
 
 .sheet .place {

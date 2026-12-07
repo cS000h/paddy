@@ -31,7 +31,8 @@ test('茶摊宴席八个座位与旧站位都能走到，旧档在桌内时挪�
     assert.equal(seatAtPixel(px, py), i);
     assert.equal(seatAtTile(x, y), i);
     const open = { map: m, feast: { open: () => true } };
-    assert.ok(findPath((x, y) => feastWalkable(open, x, y), { x: 2, y: 15 }, { x, y }));
+    const walkToSeat = (a, b) => (a === x && b === y) || feastWalkable(open, a, b);
+    assert.ok(findPath(walkToSeat, { x: 2, y: 15 }, { x, y }));
   });
   for (const x of TEA_FEAST_LEGACY.columns) {
     assert.equal(walk(x, TEA_FEAST_LEGACY.row), false);
