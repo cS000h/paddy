@@ -131,24 +131,12 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     }
   }
 
-  // 茶摊的旧接线留待 #131 去掉。
-  function decorateModal(modal) {
-    if (!url || modal.kind !== 'tea' || !modal.line) return modal;
-    const { headline, tea } = game.ask('narrate.morning');
-    if (!tea || !headline || !modal.line.includes(headline.fallback)) return modal;
-    const current = line(headline);
-    return current.ai
-      ? { ...modal, line: modal.line.replace(headline.fallback, () => current.text), ai: true }
-      : modal;
-  }
-
   return {
     enabled: !!url,
     overnight,
     line,
     alias,
     now,
-    decorateModal,
     rejected: () => rejected,
     stale: () => stale,
     clear() {

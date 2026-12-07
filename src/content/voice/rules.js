@@ -112,4 +112,10 @@ export const FEAST_VOICE_LINES = Object.freeze({
 });
 
 // 这三件事已有同一天的秋社便条；只有尝菜的人或夸菜才给风闻带来新消息。
-export const FEAST_NOTE_ACTS = Object.freeze(['feastLeft', 'feastEmpty', 'feastMissed']);
+export const BANQUET_ACTS = Object.freeze([
+  'feastDish',
+  'feastTasted',
+  'feastLeft',
+  'feastEmpty',
+  'feastMissed',
+]);

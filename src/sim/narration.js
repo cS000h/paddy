@@ -7,7 +7,7 @@ import { RECIPES, FRESH_PREFIX } from '../content/recipes.js';
 import { FEASTS } from '../content/almanac.js';
 import { dateOf, termOf } from '../content/calendar.js';
 import {
-  FEAST_NOTE_ACTS,
+  BANQUET_ACTS,
   FEAST_VOICE_LINES,
   NARRATE_LIMITS,
   NARRATE_LINES,
@@ -80,6 +80,9 @@ function speakerFor(/** @type {Event} */ event, /** @type {Context} */ context) 
 
 function compareChoices(a, b, /** @type {Context} */ context) {
   return (
+    (context.festival
+      ? Number(BANQUET_ACTS.includes(b.event.act)) - Number(BANQUET_ACTS.includes(a.event.act))
+      : 0) ||
     Number(b.mine) - Number(a.mine) ||
     b.familiar - a.familiar ||
     Number(b.first) - Number(a.first) ||
@@ -92,11 +95,11 @@ function compareChoices(a, b, /** @type {Context} */ context) {
 export function selectRumors(/** @type {Event[]} */ events, /** @type {Context} */ context) {
   const choices = events.flatMap(event => {
     if (event.secret) return [];
-    if (context.festival && FEAST_NOTE_ACTS.includes(event.act)) return [];
     const rank = scoreNarration(event, context);
     const speaker = rank && speakerFor(event, context);
     if (context.festival && event.act === 'feastTasted' && !PEOPLE[event.to]?.name) return [];
-    return rank && rank.score >= 15 && speaker ? [{ event, speaker, ...rank }] : [];
+    const banquet = context.festival && BANQUET_ACTS.includes(event.act);
+    return rank && (banquet || rank.score >= 15) && speaker ? [{ event, speaker, ...rank }] : [];
   });
   choices.sort((a, b) => compareChoices(a, b, context));
   const selected = [];

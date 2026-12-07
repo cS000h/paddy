@@ -77,6 +77,7 @@ export const teahouse = {
       const reason = why(w, kind);
       if (reason) refuse(reason);
       let line = '';
+      let heard = {};
       if (kind === 'drink') {
         const [tea, taste] = teaOf(w);
         store.pay(w, -deed.coins, '一碗茶');
@@ -105,12 +106,14 @@ export const teahouse = {
           const usual = isFairDay(w.clock.day + 1)
             ? TEA_TEXT.fairTomorrow
             : core.stable(TEA_GOSSIP, w.clock.day);
-          const gossip = compute.run('tea.gossip', { w }, { value: usual, parts: [] }).value;
-          line = fill(TEA_TEXT.listen, { forecast: weather.view(w).forecast.name, gossip });
+          const g = compute.run('tea.gossip', { w }, { value: usual, parts: [] });
+          const forecast = weather.view(w).forecast.name;
+          line = fill(TEA_TEXT.listen, { forecast, gossip: g.value });
+          heard = { forecast, ...(g.voice ? { voice: g.voice } : {}) };
           core.post(w, { title: '茶摊上听来的', text: line });
         }
       }
-      fact('tea.done', { who: id, kind, line });
+      fact('tea.done', { who: id, kind, line, ...heard });
     });
 
     queries.define('tea', w => ({

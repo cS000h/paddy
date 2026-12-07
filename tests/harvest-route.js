@@ -1,9 +1,10 @@
+import { RUMOR_NOTE_TITLE } from '../src/content/voice/rules.js';
 import { TEA_FEAST_SEATS } from '../src/content/maps/village.js';
 import assert from 'node:assert/strict';
 import { PADDY } from '../src/content/paddy.js';
 import { plainOf } from '../src/content/pantry.js';
 import { bestLog } from '../src/sim/cook-fire.js';
-import { STOVE } from './helpers.js';
+import { near, STOVE } from './helpers.js';
 
 // 浏览器和纯规则用同一条路径，只通过真正的端口走路、做饭、赴宴。
 export async function harvestRoute({ ask, dispatch }) {
@@ -56,8 +57,14 @@ export async function harvestRoute({ ask, dispatch }) {
   await run('travel.to', { to: 'cottage' });
   await run('sleep');
   assert.equal((await ask('clock')).day, 39);
-  const note = (await ask('notes', 39)).find(n => n.title === '秋社');
+  const note = (await ask('notes', 39)).find(n => n.title === RUMOR_NOTE_TITLE);
   assert.match(note?.text, /新米社饭/);
   assert.ok((await ask('heard')).some(x => x.act === 'feastDish'));
+  await run('travel.to', { to: 'tea' });
+  const facts = await run('tea.do', { kind: 'listen', at: near('tea', 'tea') });
+  const heard = facts.find(f => f.type === 'tea.done').data;
+  const { headline } = await ask('narrate.morning');
+  assert.equal(heard.voice, headline.key);
+  assert.ok(heard.line.includes(headline.fallback));
   return note.text;
 }

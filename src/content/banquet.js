@@ -137,9 +137,4 @@ export const BANQUET_LINES = {
   noPortion: '已经吃空了',
   ownDish: '你带的',
   full: '你已经端了三道菜',
-  empty: '昨儿秋社有人空手来坐，也分到了一碗热饭。',
-  missed: '昨儿秋社长桌少了你一席，没尝到你家的菜。',
-  left: '昨儿你端的{dish}还剩着，没见谁动筷。',
-  shared: '昨儿长桌上，你端的{dish}有人尝了。',
-  first: '昨儿长桌上，{dish}最先见了碗底。',
 };

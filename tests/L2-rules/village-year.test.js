@@ -283,12 +283,16 @@ test('一年内没有两个节令占同一天', () => {
   assert.deepEqual(positions.sort(), Object.keys(FEASTS).sort());
 });
 
-test('秋社提前三天提、前一天备，午后六人到齐；插不插手各有次日茶话', () => {
+test('秋社提前三天提、前一天备，午后六人到齐；节令局面与次日茶摊分开', () => {
   const heard = g => {
     must(g, 'sleep');
     if (g.ask('hero').map !== 'tea') must(g, 'travel.to', { to: 'tea', at: null });
     const listened = act(g, 'tea.do', { kind: 'listen', at: { x: 17, y: 11 } });
-    return fact(listened, 'tea.done').line;
+    const result = fact(listened, 'tea.done');
+    const { headline } = g.ask('narrate.morning');
+    assert.equal(headline.facts[0].act, 'feastMissed');
+    assert.ok(result.line.includes(headline.fallback));
+    assert.equal(result.voice, headline.key);
   };
   const cast = new Set();
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
@@ -318,8 +322,8 @@ test('秋社提前三天提、前一天备，午后六人到齐；插不插手�
     const option = g.ask('scene.options', live.a).find(row => !row.reason);
     assert.ok(option);
     act(g, option.command, { ...option.input, at: null });
-    assert.ok(heard(g).includes(FEASTS.qiushe.rumor[0]));
-    assert.ok(heard(skipped).includes(FEASTS.qiushe.rumor[1]));
+    heard(g);
+    heard(skipped);
   }
   assert.equal(cast.size, 2, '两件秋社局面都有机会遇上');
 });

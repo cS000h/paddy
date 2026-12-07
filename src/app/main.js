@@ -182,7 +182,6 @@ function start() {
   };
 
   createPanels({
-    decorateModal: voice.decorateModal,
     voiceLine: voice.line,
     voiceAlias: voice.alias,
     root: document.getElementById('ui'),

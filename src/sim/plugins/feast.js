@@ -40,7 +40,6 @@ export const feast = {
     'opinion',
     'witness',
     'body',
-    'core',
     'compute',
   ],
   writes: ['banquet'],
@@ -58,7 +57,6 @@ export const feast = {
       opinion,
       witness,
       body,
-      core,
       compute,
     } = ctx.services;
     schema.slice('banquet', { initial: emptyBanquet, validate: validBanquet });
@@ -236,23 +234,6 @@ export const feast = {
         const w = s.world;
         if (banquetOn(w.clock.day)) ensure(w);
         else if (w.banquet.day < w.clock.day - 1 && w.banquet.day > 0) w.banquet = emptyBanquet();
-        else if (w.banquet.day === w.clock.day - 1 && w.banquet.result) {
-          const b = w.banquet;
-          const r = b.result;
-          const note = r.favorite
-            ? BANQUET_LINES.shared.replace('{dish}', r.favorite.name)
-            : r.brought
-              ? BANQUET_LINES.left.replace(
-                  '{dish}',
-                  witness
-                    .knows(w, people.who(w))
-                    .findLast(x => x.day === b.day && x.act === 'feastLeft')?.feast?.dish ?? '菜',
-                )
-              : r.emptyHanded
-                ? BANQUET_LINES.empty
-                : BANQUET_LINES.missed;
-          core.post(w, { title: '秋社', text: note });
-        }
       },
       { priority: 88 },
     );
@@ -276,18 +257,6 @@ export const feast = {
           r.value = b.said[to].line;
           r.shared = true;
         }
-      },
-      { priority: 86 },
-    );
-    compute.tap(
-      'tea.gossip',
-      (r, { w }) => {
-        const b = w.banquet;
-        if (b.day !== w.clock.day - 1 || !b.result) return;
-        const first = b.result.firstEmpty;
-        if (first?.by === people.who(w))
-          r.value = BANQUET_LINES.first.replace('{dish}', first.name);
-        else if (b.result.emptyHanded) r.value = BANQUET_LINES.empty;
       },
       { priority: 86 },
     );

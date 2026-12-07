@@ -3,7 +3,7 @@ import { PEOPLE } from '../../content/people.js';
 import { dateOf, termOf } from '../../content/calendar.js';
 import { tierOf } from '../../content/talk.js';
 import { FEASTS } from '../../content/almanac.js';
-import { NARRATE_LINES, RUMOR_NOTE_TITLE } from '../../content/voice/rules.js';
+import { BANQUET_ACTS, NARRATE_LINES, RUMOR_NOTE_TITLE } from '../../content/voice/rules.js';
 import {
   selectRumors,
   selectChronicle,
@@ -182,7 +182,9 @@ export const narrate = {
           n.told[narrationKey(choice)] = w.clock.day;
         n.day = day;
         n.mine = [];
-        n.tea = !festival && (selected[0]?.score ?? 0) >= 40;
+        n.tea = festival
+          ? BANQUET_ACTS.includes(selected[0]?.event.act)
+          : (selected[0]?.score ?? 0) >= 40;
         if (n.news.length) {
           const text = n.news
             .map((row, i) => {
@@ -260,6 +262,16 @@ export const narrate = {
         if (tea && headline) r.value = headline.fallback;
       },
       { priority: 30 },
+    );
+    compute.tap(
+      'tea.gossip',
+      (r, { w }) => {
+        const { headline, tea } = morning(w);
+        // 五十档的回响可能盖过说书句，只在最终整句仍相同时挂标记。
+        // 在规则层判等，面板不用找子串。
+        if (tea && headline && r.value === headline.fallback) r.voice = headline.key;
+      },
+      { priority: 100 },
     );
   },
 };

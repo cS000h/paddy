@@ -49,7 +49,6 @@ export function createPanels({
   actions,
   onPlaylogPanels = () => {},
   here,
-  decorateModal = modal => modal,
   voiceLine = offlineVoiceLine,
   voiceAlias = () => undefined,
   spot = () => null,
@@ -153,7 +152,7 @@ export function createPanels({
     const keep = force && scroller ? scroller.scrollTop : 0;
     try {
       el.modal.className = 'modal ' + placementOf(modal);
-      el.modal.innerHTML = modalView(decorateModal(modal), game, here(), voiceLine, voiceAlias);
+      el.modal.innerHTML = modalView(modal, game, here(), voiceLine, voiceAlias);
       // 同一张纸上换衣、翻页或买东西时，保留纸的位置，只在打开时演入场。
       if (sameKind) el.modal.firstElementChild.style.animation = 'none';
     } catch (error) {
