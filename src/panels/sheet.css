@@ -755,45 +755,12 @@
 
 .atlas {
   position: relative;
-  aspect-ratio: 16 / 10;
+  /* 跟底图同比例，地点的百分比坐标就是图上的位置 */
+  aspect-ratio: 1024 / 686;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background:
-    radial-gradient(ellipse at 30% 20%, rgba(190, 198, 160, 0.55), transparent 60%),
-    radial-gradient(ellipse at 60% 70%, rgba(222, 214, 182, 0.65), transparent 55%), #ece5d2;
-}
-
-.atlas svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.atlas .river {
-  fill: none;
-  stroke: #a9cbd4;
-  stroke-width: 8;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-
-.atlas .hill {
-  fill: #b7c39e;
-}
-
-.atlas .field {
-  fill: #d9d4a8;
-}
-
-.atlas .roads path {
-  fill: none;
-  stroke: #b4996a;
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  background: #ece5d2 center / 100% 100% no-repeat;
 }
 
 .sheet .place {
@@ -854,6 +821,16 @@
 
 .atlas-info h3 {
   margin-top: 4px;
+}
+
+/* 矮屏：底图按比例最高只能这么宽，七处地方都落在可视区里；地名牌收紧一点免得挤在一起 */
+#app.tight .atlas {
+  max-width: 310px;
+}
+#app.narrow.compact .sheet .place {
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.25;
 }
 
 /* —— 矮屏（横着的手机）—— */

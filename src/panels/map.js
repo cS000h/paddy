@@ -1,23 +1,13 @@
-// 全村地图：七个地方画在一张纸上，路连着路；你在哪儿、乡邻此刻在哪儿都标着。
+// 全村地图：七个地方标在一张水墨村子图上；你在哪儿、乡邻此刻在哪儿都标着。
 // 点一个地方，看那儿有什么、要走多久；再点同一个地方（或点“走过去”）就出发。路就是各张地图上的路牌连起来的那些。
-import { MAPS, roads, routeTo } from '../content/maps/index.js';
+import { MAPS, routeTo } from '../content/maps/index.js';
 import { ATLAS } from '../content/maps/atlas.js';
 import { CALENDAR, isFairDay } from '../content/calendar.js';
 import { button, actions, title, para, esc } from './html.js';
 
-// 纸上的山水：一条河从东北流下来，西北是山，院子周围是田。只是画，不能点。
-const SCENERY = `
-  <path class="river" d="M100 18 C 86 26, 78 22, 66 34 S 58 58, 70 76 S 92 96, 100 100" />
-  <path class="hill" d="M4 30 L18 6 L28 22 L38 8 L50 30 Z" />
-  <path class="field" d="M38 66 h20 v10 h-20 Z M30 72 h7 v9 h-7 Z" />`;
-
-// 一条路：近的画直，远的往南弯一点，免得横穿中间的地方
-function road(a, b) {
-  const bend = Math.hypot(b.x - a.x, b.y - a.y) > 50 ? 18 : 0;
-  const cx = (a.x + b.x) / 2;
-  const cy = (a.y + b.y) / 2 + bend;
-  return `<path d="M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}" />`;
-}
+// 底图是 Gemini 画的青绿水墨村子（src/panels/images/），七处地方照图上的房子、竹林、渡口摆。
+// 用 new URL 引入：Vite 会把它打进资源（单文件版内联），Node 里跑测试也不会因为图片报错。
+const BACKDROP = new URL('./images/village-atlas.webp', import.meta.url).href;
 
 // 集场上的小红点：今天赶集写「今日集」，明天赶集写「明日集」
 function place(id, a, { here, picked, folks, fair }) {
@@ -54,10 +44,6 @@ function info(id, hero) {
 export function mapView(m, game) {
   const hero = game.ask('hero');
   const folks = game.ask('residents').filter(r => r.visible);
-  const lines = roads()
-    .filter(([a, b]) => ATLAS[a] && ATLAS[b])
-    .map(([a, b]) => road(ATLAS[a], ATLAS[b]))
-    .join('');
   const day = game.ask('clock').day;
   const fair = isFairDay(day) ? '今日集' : isFairDay(day + 1) ? '明日集' : '';
   const places = Object.entries(ATLAS)
@@ -75,8 +61,7 @@ export function mapView(m, game) {
     : para('点一个地方，看看那儿有什么、走过去要多久。', 'aside');
   return `${title('全村地图', `你在${MAPS[hero.map].name}`)}
     <div class="atlas-wrap">
-      <div class="atlas"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        ${SCENERY}<g class="roads">${lines}</g></svg>${places}</div>
+      <div class="atlas" style="background-image:url('${BACKDROP}')">${places}</div>
       <div class="atlas-info">${side}</div>
     </div>`;
 }
