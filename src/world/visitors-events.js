@@ -57,13 +57,18 @@ const DEBT_MARK = {
 export function createFieldExtras(scene) {
   const walkers = new Map();
   const visitFeast = createFeastVisitors(scene);
+  const visibleWalkers = () => [...walkers.values()].filter(w => w.sprite.visible);
   const ground = createGroundFinds(scene);
   const stir = createStir(scene);
   const traces = createPrizeTraces(scene);
   const fixes = createYardFixes(scene);
   const keepsakes = createKeepsakes(scene);
   const carry = createCarryActors(scene);
-  const chatter = createChatter(scene, () => [...walkers.values()], carry);
+  const chatter = createChatter(
+    scene,
+    () => visibleWalkers().filter(w => !visitFeast.manages(w)),
+    carry,
+  );
   const signs = createSignposts(scene);
   const held = new HeldItem(scene);
   const tableDishes = createTableDishes(scene);
@@ -92,6 +97,7 @@ export function createFieldExtras(scene) {
   }
 
   function destroyWalker(w) {
+    visitFeast.detach(w);
     w.emote?.destroy();
     w.badge?.destroy();
     w.sprite.destroy();
@@ -129,8 +135,8 @@ export function createFieldExtras(scene) {
       }
     }
     const occupied = (v, x, y) =>
-      list.some(o => o.id !== v.id && o.x === x && o.y === y) ||
-      [...walkers.values()].some(o => o.id !== v.id && o.tile.x === x && o.tile.y === y) ||
+      list.some(o => o.id !== v.id && !visitFeast.gone(o.id) && o.x === x && o.y === y) ||
+      visibleWalkers().some(o => o.id !== v.id && o.tile.x === x && o.tile.y === y) ||
       (scene.player.tile.x === x && scene.player.tile.y === y);
     for (const v of list) {
       let w = walkers.get(v.id);
@@ -152,6 +158,7 @@ export function createFieldExtras(scene) {
       } else {
         w.visitor = v;
       }
+      if (visitFeast.attach(w, spot)) continue;
       const movedForFeast = spot !== v;
       const reposition = open ? !w.feastAnchor && movedForFeast : !!w.feastAnchor;
       if (reposition) w.stop();
@@ -213,21 +220,13 @@ export function createFieldExtras(scene) {
     }
   }
 
-  /** 这一格有没有过客站着。 */
-  function visitorAt(x, y) {
-    for (const w of walkers.values()) {
-      if (w.tile.x === x && w.tile.y === y) return w;
-    }
-    return null;
-  }
-
-  /** 点在像素 (wx, wy) 上是不是点中了某位过客。 */
-  function visitorNearPixel(wx, wy) {
-    for (const w of walkers.values()) {
-      if (Math.abs(w.px - wx) < 9 && wy < w.py + 3 && wy > w.py - 28) return w;
-    }
-    return null;
-  }
+  const interactive = w => w.sprite.visible && visitFeast.interactive(w);
+  const visitorAt = (x, y) =>
+    visibleWalkers().find(w => interactive(w) && w.tile.x === x && w.tile.y === y) ?? null;
+  const visitorNearPixel = (x, y) =>
+    visibleWalkers().find(
+      w => interactive(w) && Math.abs(w.px - x) < 9 && y < w.py + 3 && y > w.py - 28,
+    ) ?? null;
 
   /** 这一格有没有待处理的小事。 */
   function eventAt(x, y) {
@@ -247,7 +246,7 @@ export function createFieldExtras(scene) {
   /** 走到过客跟前：转过身来，打开底部对话条。 */
   function interactVisitor(actor) {
     const { shell, platform } = scene.deps;
-    if (!actor.sprite.active) return;
+    if (!actor.sprite.active || !interactive(actor)) return;
     actor.stop();
     actor.feastWait = 2.8;
     actor.face(dirTo(actor.tile, scene.player.tile));
@@ -333,10 +332,13 @@ export function createFieldExtras(scene) {
       } else if (f.type === 'passer.picked') {
         // 过客：气泡里是他的话，旁白、村民插的话一句一句冒在画面上
         needSync = true;
-        for (const note of d.notes || []) scene.deps.shell.toast(note, true);
         const w = walkers.get(d.id);
-        if (w && d.end)
-          showEmote(scene, w, d.end === 'ok' ? 'heart' : d.end === 'bad' ? 'sweat' : 'tea');
+        // 秋社过客用道谢和吃饭演出收尾，避免旧旁白抢在接碗前说他已经吃完。
+        if (!(w && d.end && visitFeast.manages(w))) {
+          for (const note of d.notes || []) scene.deps.shell.toast(note, true);
+          if (w && d.end)
+            showEmote(scene, w, d.end === 'ok' ? 'heart' : d.end === 'bad' ? 'sweat' : 'tea');
+        }
         platform.audio.play(d.end === 'ok' ? 'harvest' : 'talk');
       } else if (
         'day.started action.performed meal.cooked tea.done market.bought time.passed match.cast prize.used gift.given decor.changed display.changed'
@@ -355,7 +357,7 @@ export function createFieldExtras(scene) {
     if (quiet !== wasFeastQuiet) syncEventVisibility((wasFeastQuiet = quiet));
     stir.frame(delta);
     ground.frame(delta);
-    visitFeast(walkers.values(), delta);
+    visitFeast.frame(delta);
     chatter.frame(delta);
     crowd.frame(delta);
     signs.frame();
@@ -378,7 +380,7 @@ export function createFieldExtras(scene) {
 
   return {
     sync,
-    allWalkers: () => [...walkers.values()],
+    allWalkers: visibleWalkers,
     visitorAt,
     visitorNearPixel,
     eventAt,

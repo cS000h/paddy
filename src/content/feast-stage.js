@@ -62,3 +62,14 @@ export const HERO_BITE = Object.freeze({
   praise: ['火候正好真香', '这盘做得地道'],
   plain: ['家常菜挺熨帖', '配饭吃着刚好'],
 });
+
+// 过客演出按秒计时；等候长短由玩家决定，手里有饭后才开始吃。
+export const PASSER_STAGE = Object.freeze({
+  arrive: 0.2,
+  thanks: 1.5,
+  eat: 5.5,
+  biteCycle: 1.1,
+  bite: 0.37,
+  watch: 4.5,
+  gone: 0.15,
+});

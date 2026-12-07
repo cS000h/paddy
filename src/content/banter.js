@@ -14,3 +14,8 @@ export const FEAST_GREET = Object.freeze({
   late: ['来啦，桌边还留着位。', '挪挪凳子，一起坐。'],
   dish: ['你也带了菜，来搁桌上。', '把菜端过来，腾得出地方。'],
 });
+
+export const PASSER_LINES = Object.freeze({
+  arrive: ['好香！这儿正过秋社？', '循着饭香来的，是办秋社吧？'],
+  thanks: ['多谢，我到旁边把饭吃了。', '谢谢这碗饭，我到旁边坐会儿。'],
+});
