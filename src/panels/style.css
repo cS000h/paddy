@@ -782,9 +782,9 @@ button:focus-visible {
 @keyframes band {
   0% {
     opacity: 0;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
   }
-  12%,
+  5%,
   85% {
     opacity: 1;
     letter-spacing: 0.02em;
@@ -1254,7 +1254,9 @@ button:focus-visible {
 /* 打开整幅、正中的小窗（地图、行囊、手记……）时，刚才那句旁白就不说了，免得压在小窗上（G-14 图 17）；
    贴着下沿的对话、钓鱼小窗开着时，旁白挪到上头，别跟小窗叠在一起。 */
 #ui[data-place='side'] .caption.band,
-#ui[data-place='center'] .caption.band {
+#ui[data-place='center'] .caption.band,
+#ui[data-place='side'] .caption.head,
+#ui[data-place='center'] .caption.head {
   display: none;
 }
 #ui[data-place='dialogue'] .caption.band {

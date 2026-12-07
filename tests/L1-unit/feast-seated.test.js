@@ -9,7 +9,8 @@ import {
   Grid,
 } from '../../src/art/index.js';
 import { lookColors } from '../../src/art/people.js';
-import { stripFacingArms } from '../../src/art/feast-seated.js';
+import { coats } from '../../src/art/garments.js';
+import { SHIN_SHADE, stripFacingArms } from '../../src/art/feast-seated.js';
 import { P } from '../../src/art/palette.js';
 
 const PALETTE_VALUES = new Set([0, ...Object.values(P)]);
@@ -136,5 +137,18 @@ test('stripFacingArms 擦除后不残留站姿手臂颜色', () => {
           assert.ok([0, P.ink1].includes(g.get(x, y)), `${look}/${dir} (${x},${y}) 残留非描边色`);
       }
     }
+  }
+});
+
+test('LOOKS 和 coats 的全部裤色在 SHIN_SHADE 里都有更暗一档配色', () => {
+  const pantsList = [
+    ...LOOK_NAMES.map(look => [look, lookColors(look).pants]),
+    ...Object.entries(coats).map(([name, [, , , pants]]) => [`coat:${name}`, pants]),
+  ];
+  for (const [label, pants] of pantsList) {
+    assert.ok(SHIN_SHADE.has(pants), `${label} 的裤色缺少 SHIN_SHADE 映射`);
+    const shade = SHIN_SHADE.get(pants);
+    assert.ok(shade && PALETTE_VALUES.has(shade), `${label} 的小腿配色不在调色板内`);
+    assert.ok(light(shade) < light(pants), `${label} 的小腿配色亮度未比裤色更低`);
   }
 });

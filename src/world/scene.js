@@ -227,9 +227,10 @@ export class VillageScene extends Phaser.Scene {
     this.cursor.setVisible(!!hint).setPosition(t.x * TILE, t.y * TILE);
     if (hint) this.cursor.setTexture(hint.ok ? 'cursor:ok' : 'cursor:no');
   }
-  /** 操控的人头顶在画面上的哪一点（画面坐标，像素）：面板把冒出来的字摆在那儿。 */
+  /** 操控的人或当前说话人在画面上的头顶位置（像素）：面板把冒出来的字摆在那儿。 */
   headOnScreen(actor = this.player) {
-    return pointOnScreen(this, actor.px, actor.py - 30);
+    const who = actor === this.player ? (this.feast?.speaker?.() ?? actor) : actor;
+    return pointOnScreen(this, who.px, who.py - 30);
   }
   act(hold = false) {
     const { game, shell, platform } = this.deps;
