@@ -36,3 +36,13 @@ export function voiceMessages({ genre, speaker, facts, limit, allowed }) {
     },
   ];
 }
+
+export function modelBody(item, model) {
+  return {
+    model,
+    messages: voiceMessages(item),
+    response_format: { type: 'json_object' },
+    thinking: { type: 'disabled' },
+    max_tokens: 512,
+  };
+}
