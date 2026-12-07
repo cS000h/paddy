@@ -1,5 +1,5 @@
 // 宴席坐姿贴图：22×31，坐上木凳后不再借用站姿的举手或挥锄帧。
-// 四个朝向各自重画手臂、坐腿与手边器物，背对镜头的朝向（up）靠手肘与身侧器物分出五种动作。
+// 四个朝向各自重画手臂、坐腿与手边器物，背对镜头的朝向（up）按手与道具高度分出五种动作。
 import { Grid } from './pixel.js';
 import { P } from './palette.js';
 import { personFrame, lookColors } from './people.js';
@@ -8,15 +8,22 @@ const W = 22;
 const H = 31;
 const OX = 3;
 
+export const SEATED_POSES = Object.freeze(['rest', 'bite', 'reach', 'pass', 'raise']);
+
+// 叠层字符色表：
+// - k/l：肤色（k=阴影面 P.k1，l=亮面 P.k0）
+// - i：深墨描边（P.ink1）
+// - h/4：浅竹筷身（h=P.paper1，与桌面对比度不低于 3:1）与 1px 深木筷尖（4=P.t4）
+// - p/v：碗中米饭（p=P.paper0）与青菜点缀（v=P.g5）
+// - w/1/2/5/6：白瓷茶杯与小碗的明暗色阶（w=P.w0, 1=P.w1, 2=P.w2, 5=P.w3, 6=P.w4）
 const FIXED = {
   k: P.k1,
   l: P.k0,
   i: P.ink1,
   4: P.t4,
-  3: P.t3,
-  h: P.h0,
+  h: P.paper1,
   p: P.paper0,
-  r: P.c1,
+  v: P.g5,
   w: P.w0,
   1: P.w1,
   2: P.w2,
@@ -46,24 +53,23 @@ const OVERLAYS = {
       rows: ['...csi', '...csi', '...csi', '...csi', '..sci', 'kksi', 'iii'],
     },
     bite: {
-      x: 10, y: 14,
+      x: 12, y: 14,
       rows: [
-        '..4', '...3l', '....4k', '.....hsi',
-        '.....c4i', '.....csi', '.....ii',
+        '4', '.h', '..hl', '...hki', '...csi', '...csi', '...csi', '...ii',
       ],
     },
     reach: {
       x: 15, y: 17,
-      rows: ['cii', '4csi', '.4li', '.khi', 'i.3', '...4', '....4'],
+      rows: ['cii', 'hcsi', '.hli', '.khi', '..h', '...h', '....4'],
     },
     pass: {
       x: 15, y: 16,
-      rows: ['...prp', 'ci22ww5', '.cc666', '.sski', '.iii'],
+      rows: ['...ppvp', 'ci22ww5', '.cc666', '.sski', '.iii'],
     },
     raise: {
       x: 15, y: 11,
       rows: [
-        '...2p2', '...w15', '...566', '...kki',
+        '...2p2', '...w15', '...566', '....i', '..ikki',
         '.icsi', '.icsi', 'cccsi', '.csi', '..i',
       ],
     },
@@ -71,28 +77,28 @@ const OVERLAYS = {
   up: {
     rest: { x: 15, y: 17, rows: ['csi', 'csi', 'csi', 'si'] },
     bite: {
-      x: 15, y: 12,
-      rows: [
-        '....4', '...h', '.43', '.kki', 'ici',
-        'ccci', 'ccssi', 'csssi', 'iiii',
-      ],
+      // 只在嘴颊高度微展手肘与肩侧小筷，整条手臂不抬过耳朵（y >= 13）。
+      x: 15, y: 13,
+      rows: ['..h', '.kh', 'icci', 'ccssi', 'cssi', 'csii', 'ii'],
     },
     reach: {
-      x: 15, y: 8,
+      // 背对镜头时往上伸过头顶（y = 3..8），露出浅竹色筷身与 1px 筷尖。
+      x: 15, y: 3,
       rows: [
-        '....4', '....4', '....h', '....3', '....4', '...l4',
-        '..ckki', '.icci', 'ccsi', 'cci', 'ii',
+        '..4', '..h', '..h', '..h', '..h', '..h',
+        '.lki', '.cci', 'icci', 'ccsi', 'ccsi', 'csi', 'csi', 'si', 'i',
       ],
     },
     pass: {
       x: 15, y: 15,
-      rows: ['...prp', '.i22ww5', 'ccc666', 'isskki', 'iiiii'],
+      rows: ['...ppvp', '.i22ww5', 'ccc666', 'isskki', 'iiiii'],
     },
     raise: {
-      x: 15, y: 9,
+      // 茶杯举至比头顶还高（y = 2..4），与 reach 筷尖及 bite 低肘明显拉开高度。
+      x: 15, y: 2,
       rows: [
-        '...2p2', '...w15', '...566', '...kki', '..cci',
-        '..cci', '.ccsi', '.csi', 'cci',
+        '..2p2', '..w15', '..566', '.lkki', '.ccsi', '.ccsi',
+        'iccsi', 'ccsi', 'ccsi', 'ccsi', 'ccsi', 'csi', 'csi', 'si',
       ],
     },
   },
@@ -104,21 +110,19 @@ const OVERLAYS = {
     bite: {
       x: 9, y: 14,
       rows: [
-        '.....4', '.....l43', '.....kkih4', '...ccii...4',
+        '.....4', '.....lh', '.....kkih', '...ccii..h',
         'cc.cs', 'icccsi', 'isscii', '.iiisi',
       ],
     },
     reach: {
+      // 压平到约 20° 向前略向下，筷尖停在 y = 21 桌面高度，不戳向小腿。
       x: 9, y: 18,
-      rows: [
-        'ccccsii', 'cccccc4', 'ccssssk4', 'cciiiiikh',
-        '.........3', '..........4', '...........4',
-      ],
+      rows: ['ccccsii', 'cccccch', 'ccsssskhh', 'cciiiiikh4'],
     },
     pass: {
       x: 9, y: 15,
       rows: [
-        '........prp', '.......22ww5', '..iiiii.666',
+        '........ppvp', '.......22ww5', '..iiiii.666',
         'cccccccckk', 'cssssssskki', 'ciiiiiiiii',
       ],
     },
@@ -132,12 +136,12 @@ const OVERLAYS = {
   },
 };
 
-function stripFacingArms(g, C) {
+/** 去掉正面/背面站姿下垂手臂并补齐衣侧描边，供坐姿叠层与 L1 校验复用。 */
+export function stripFacingArms(g, C) {
   const removable = new Set([C.cloth, C.shade, C.trim, P.k1, P.ink1]);
   for (let y = 17; y <= 23; y++)
     for (const x of [4, 5, 6, 15, 16, 17]) if (removable.has(g.get(x, y))) g.set(x, y, 0);
   for (const x of [4, 5, 16, 17]) if (g.get(x, 16) === P.ink1) g.set(x, 16, 0);
-  // 去掉悬垂站姿手臂后，为露出的衣身两侧补上墨线轮廓。
   for (let y = 17; y <= 23; y++) {
     if (g.opaque(7, y) && !g.opaque(6, y)) g.set(6, y, P.ink1);
     if (g.opaque(14, y) && !g.opaque(15, y)) g.set(15, y, P.ink1);
@@ -192,7 +196,7 @@ export function feastSeated(look, dir, pose = 'rest') {
   if (dir === 'left') {
     return new Grid(W, H).blit(feastSeated(look, 'right', pose), 0, 0, { flipX: true });
   }
-  const kind = ['rest', 'bite', 'reach', 'pass', 'raise'].includes(pose) ? pose : 'rest';
+  const kind = SEATED_POSES.includes(pose) ? pose : 'rest';
   const frame = personFrame(look, dir, 'stand');
   const g = new Grid(W, H);
   const maxY = dir === 'up' ? 23 : 24;
