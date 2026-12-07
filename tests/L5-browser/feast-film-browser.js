@@ -98,7 +98,15 @@ export async function checkFeastFilm(t) {
   );
   await dp.mouse.click(oppPt.x, oppPt.y);
   assert.equal(await dp.locator('.feast-bar .feast-slot img.served-dish').count(), 1);
-  await dp.locator('.feast-bar [data-do="feastConfirm"]').click();
+  const confirm = dp.locator('.feast-bar [data-do="feastConfirm"]');
+  await confirm.click();
+  if (
+    await dp.evaluate(() => {
+      const { feastStage, feastPick } = window.__dao.shell.get();
+      return !feastStage && !!feastPick;
+    })
+  )
+    await confirm.click();
   await until(dp, () => window.__dao.game.ask('banquet').sat);
 
   const trace = [];

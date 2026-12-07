@@ -83,10 +83,17 @@ async function sit(page, seat) {
 }
 
 async function startFilm(page, touch = false) {
-  if (touch) {
-    await page.touchscreen.tap(20, 150);
-    await page.locator('[data-id="do"]').tap();
-  } else await page.locator('[data-do="feastConfirm"]').click();
+  if (touch) await page.touchscreen.tap(20, 150);
+  const press = () =>
+    touch ? page.locator('[data-id="do"]').tap() : page.locator('[data-do="feastConfirm"]').click();
+  await press();
+  if (
+    await page.evaluate(() => {
+      const { feastStage, feastPick } = window.__dao.shell.get();
+      return !feastStage && !!feastPick;
+    })
+  )
+    await press();
   await page.waitForFunction(() => window.__dao.shell.get().feastStage);
 }
 

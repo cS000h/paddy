@@ -30,6 +30,18 @@ export function afternoon(burnt = false, empty = false) {
   return g;
 }
 
+export async function confirmFeast(page) {
+  const button = page.locator('.feast-bar [data-do="feastConfirm"]');
+  await button.click();
+  if (
+    await page.evaluate(() => {
+      const { feastStage, feastPick } = window.__dao.shell.get();
+      return !feastStage && !!feastPick;
+    })
+  )
+    await button.click();
+}
+
 export async function checkFeastService({
   p,
   touch,
