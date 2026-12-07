@@ -10,6 +10,7 @@ export function harvestStep({ today, yesterday, minute, paddy, pack, table, dish
   if (today !== 'qiushe')
     return yesterday === 'qiushe' && minute < CALENDAR.morningEnd ? step('news') : null;
   if (banquet.result) return step('sleep');
+  if (minute >= HARVEST_CLOSE) return step('closed');
   if (table.hands.length) return step(banquet.open ? 'serve' : 'wait');
 
   const late = minute > HARVEST_CLOSE - 120 && minute < HARVEST_CLOSE;

@@ -6,27 +6,42 @@ import { captionDuration } from '../shell/words.js';
 const SHORT = 18; // 不超过这么多字，冒在头顶
 
 /** 摆在头顶的位置不出画面：左右留出半个气泡的宽度（气泡放大后要按实际宽度算），上面留出一行。 */
-export function clampTo(root, at, margin = 64) {
+export function clampTo(root, at, margin = 64, minY = 64) {
   return {
     x: Math.max(margin, Math.min(root.clientWidth - margin, at.x)),
-    y: Math.max(64, Math.min(root.clientHeight - 40, at.y)),
+    y: Math.max(minY, Math.min(root.clientHeight - 40, at.y)),
   };
 }
 
 /**
- * 头顶的气泡碰到左上那一块（日期、“下一步”）就让开：往右挪或往下挪，挑挪得少的那边（G-14 图 02、05）。
+ * 头顶的气泡碰到左上那一块（日期、“下一步”）或底部字幕条就让开，且保持不出画面。
  * at 是气泡底边正中，w、h 是气泡的宽高；坐标都是 #ui 里的排版坐标，不经过屏幕换算。
  */
-export function dodge(root, at, w, h) {
+export function dodge(root, at, w, h, layer = null) {
+  let pos = at;
   const box = root.querySelector(':scope > .left');
-  if (!box || !box.offsetWidth) return at;
-  const right = box.offsetLeft + box.offsetWidth + 6;
-  const bottom = box.offsetTop + box.offsetHeight + 6;
-  const top = at.y - h - 6; // 加上小尾巴
-  if (at.x - w / 2 >= right || top >= bottom) return at;
-  const byX = right + w / 2 - at.x;
-  const byY = bottom + h + 6 - at.y;
-  return byX <= byY ? { x: at.x + byX, y: at.y } : { x: at.x, y: at.y + byY };
+  if (box && box.offsetWidth) {
+    const right = box.offsetLeft + box.offsetWidth + 6;
+    const bottom = box.offsetTop + box.offsetHeight + 6;
+    const top = pos.y - h - 6;
+    if (pos.x - w / 2 < right && top < bottom) {
+      const byX = right + w / 2 - pos.x;
+      const byY = bottom + h + 6 - pos.y;
+      pos = byX <= byY ? { x: pos.x + byX, y: pos.y } : { x: pos.x, y: pos.y + byY };
+    }
+  }
+  const band = layer?.querySelector('.caption.band');
+  if (band && band.offsetHeight) {
+    const rb = root.getBoundingClientRect();
+    const br = band.getBoundingClientRect();
+    const bLeft = br.left - rb.left - 6;
+    const bRight = br.right - rb.left + 6;
+    const bTop = br.top - rb.top - 6;
+    const bBottom = br.bottom - rb.top;
+    if (pos.x + w / 2 > bLeft && pos.x - w / 2 < bRight && pos.y > bTop && pos.y - h - 6 < bBottom)
+      pos = { x: pos.x, y: bTop - 6 };
+  }
+  return clampTo(root, pos, Math.ceil(w / 2) + 8, Math.max(44, h + 10));
 }
 
 function make(cls, text) {
@@ -64,7 +79,7 @@ export function createCaptions(root, spot) {
     while (queue.length && !queue[0].keep && now - queue[0].at > STALE_MS) queue.shift();
     const next = queue.shift();
     // 后面还有人排着，就都按寻常话的长短过，快点轮到眼前这件事
-    if (next) show(next.text, next.keep && !queue.length ? KEEP_MS : QUEUED_MS);
+    if (next) show(next.text, next.keep && !queue.length ? KEEP_MS : QUEUED_MS, next.band);
   };
   const wait = () => {
     if (timer) clearTimeout(timer);
@@ -72,16 +87,16 @@ export function createCaptions(root, spot) {
   };
 
   /** 摆出来；之后 hold 毫秒（最多到它说完）里来的话排队：要紧的话等它说完，排着队轮到的寻常话一句一句过。 */
-  function show(text, hold) {
-    const ms = place(text);
+  function show(text, hold, band = false) {
+    const ms = place(text, band);
     shownAt = Date.now();
     if (hold) holdUntil = shownAt + Math.min(ms, hold);
     if (queue.length) wait();
   }
 
-  function place(text) {
+  function place(text, band = false) {
     const head = spot();
-    if (text.length <= SHORT && head) {
+    if (!band && text.length <= SHORT && head) {
       layer.querySelector('.caption.head')?.remove();
       const node = document.createElement('div');
       node.className = 'caption head';
@@ -97,7 +112,13 @@ export function createCaptions(root, spot) {
       layer.append(node);
       // 先放进去量出多宽，再按半个宽度往里收，长一点的话也不出画面
       const w = node.offsetWidth;
-      const at = dodge(root, clampTo(root, head, Math.ceil(w / 2) + 8), w, node.offsetHeight);
+      const at = dodge(
+        root,
+        clampTo(root, head, Math.ceil(w / 2) + 8),
+        w,
+        node.offsetHeight,
+        layer,
+      );
       node.style.left = at.x + 'px';
       node.style.top = at.y + 'px';
       const ms = captionDuration(text, true);
@@ -107,23 +128,42 @@ export function createCaptions(root, spot) {
     layer.querySelector('.caption.band')?.remove();
     const node = make('caption band', text);
     layer.append(node);
+    const activeHead = layer.querySelector('.caption.head');
+    if (activeHead) {
+      const at = dodge(
+        root,
+        { x: parseFloat(activeHead.style.left), y: parseFloat(activeHead.style.top) },
+        activeHead.offsetWidth,
+        activeHead.offsetHeight,
+        layer,
+      );
+      activeHead.style.left = at.x + 'px';
+      activeHead.style.top = at.y + 'px';
+    }
     const ms = captionDuration(text);
     later(node, ms);
     return ms;
   }
 
   return {
-    /** 说一句。keep 为真是要紧的话，说着的时候别的话排队。 */
-    say(text, keep = false) {
+    /** 说一句。keep 为真是要紧的话，说着的时候别的话排队；band 为真时作底栏字幕。 */
+    say(text, keep = false, band = false) {
       if (!text) return;
       const now = Date.now();
       if (now < holdUntil || queue.length) {
-        if (keep || queue.length < QUEUE) queue.push({ text, keep, at: now });
+        if (keep || queue.length < QUEUE) queue.push({ text, keep, band, at: now });
         holdUntil = Math.max(shownAt + MIN_KEEP_MS, Math.min(holdUntil, now + HURRY_MS));
         wait();
         return;
       }
-      show(text, keep ? KEEP_MS : 0);
+      show(text, keep ? KEEP_MS : 0, band);
+    },
+    clear() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      queue.length = 0;
+      holdUntil = 0;
+      layer.querySelectorAll('.caption.head, .caption.band').forEach(node => node.remove());
     },
     /** 一串数的变化，从头顶往上飘。entries: [{text, up, fine}]，up 为 true 是变多了，fine 是收到了极品。 */
     float(entries) {

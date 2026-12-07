@@ -54,6 +54,21 @@ test('过了收桌前两小时才切到空手入席提醒', () => {
     const own = { ...state, ...patch };
     assert.equal(harvestStep({ ...own, minute: HARVEST_CLOSE - 120 }).id, 'harvest.' + id);
     assert.equal(harvestStep({ ...own, minute: HARVEST_CLOSE - 119 }).id, 'harvest.late');
-    assert.equal(harvestStep({ ...own, minute: HARVEST_CLOSE }).id, 'harvest.' + id);
+    assert.equal(harvestStep({ ...own, minute: HARVEST_CLOSE - 1 }).id, 'harvest.late');
   }
 });
+
+for (const [label, hands] of [
+  ['有菜', [{}]],
+  ['没菜', []],
+]) {
+  test('收桌时手上' + label + '，都提示回家休息', () => {
+    const result = harvestStep({
+      ...state,
+      minute: HARVEST_CLOSE,
+      table: { ...state.table, hands },
+      banquet: { open: false },
+    });
+    assert.deepEqual(result, { id: 'harvest.closed', ...HARVEST_STEPS.closed });
+  });
+}

@@ -10,6 +10,7 @@ export const HARVEST_CLOSE = BANQUET.close;
 export const HARVEST_STEPS = Object.freeze({
   news: { text: '翻翻今早的便条，看村口风闻', hint: '在清早便条里看村口风闻' },
   sleep: { text: '回家睡一觉，明早听村里怎么说', hint: '回屋到床边{do}' },
+  closed: { text: '长桌已经收了，回家睡一觉，明早听村里怎么说', hint: '回屋到床边{do}' },
   wait: {
     text: `长桌 ${hm(HARVEST_OPEN)} 摆开，先到樟树下等着`,
     hint: '出院往东，去樟树下的长桌',

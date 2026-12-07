@@ -14,6 +14,7 @@ import {
 import { feastSeated } from '../art/feast-seated.js';
 import { feastBiteOffset, feastDishArt, feastFoodKind } from '../art/feast-food.js';
 import { feastTeaCup, feastTeaCups } from '../art/feast-tea.js';
+import { P } from '../art/palette.js';
 import { objectSprite } from '../art/index.js';
 import {
   TEA_FEAST_CENTER,
@@ -284,31 +285,46 @@ export function createFeastView(scene) {
 
   function clearBite() {
     bite?.image.destroy();
+    bite?.dots.forEach(dot => dot.destroy());
     bite = null;
   }
 
-  function showBite(id, diner, step) {
+  function showBite(id, diner, step, { from = null, arc = null } = {}) {
     clearBite();
-    const from = courses.get(id);
+    const dish = courses.get(id);
     const to = feastCups[diner];
-    if (!from || !to) return;
-    const { kind, burnt } = from;
+    if (!dish || !to) return;
+    const start = from ? { dx: from.x - cx, dy: from.y - cy } : dish;
+    const { kind, burnt } = dish;
     const image = scene.add
-      .image(cx + from.dx, cy + from.dy, 'feast:morsel:' + kind + ':' + burnt)
+      .image(cx + start.dx, cy + start.dy, 'feast:morsel:' + kind + ':' + burnt)
       .setDepth(top + 2);
-    bite = { image, from, to, elapsed: 0, step };
+    const dots =
+      arc === 'persimmon'
+        ? [0.16, 0.32, 0.48, 0.64, 0.8].map(u => {
+            const x = Math.round(cx + start.dx + (to[0] - start.dx) * u);
+            const y = Math.round(cy + start.dy + (to[1] - start.dy) * u - 14 * u * (1 - u) - 2 * u);
+            return scene.add
+              .rectangle(x, y, 2, 2, P.c1)
+              .setDepth(top + 1.9)
+              .setName('feast-arc-persimmon')
+              .setVisible(false);
+          })
+        : [];
+    bite = { image, from: start, to, elapsed: 0, step, lift: from ? 14 : 8, dots };
   }
 
   function moveBite(delta) {
     if (!bite) return;
     bite.elapsed += delta;
-    const { elapsed, step, from, to, image } = bite;
+    const { elapsed, step, from, to, image, lift, dots } = bite;
     if (elapsed >= step * 0.9) return clearBite();
     const t = Math.min(1, elapsed / Math.min(step * 0.55, 240));
     image.setPosition(
       Math.round(cx + from.dx + (to[0] - from.dx) * t),
-      Math.round(cy + from.dy + (to[1] - from.dy) * t - 8 * t * (1 - t) - 2 * t),
+      Math.round(cy + from.dy + (to[1] - from.dy) * t - lift * t * (1 - t) - 2 * t),
     );
+    dots.forEach((dot, i) => dot.setVisible(t >= (i + 1) * 0.16));
   }
 
   return {
@@ -317,6 +333,26 @@ export function createFeastView(scene) {
       return texture(['feast', 'sit', look, dir, pose].join(':'), () =>
         feastSeated(look, dir, pose),
       );
+    },
+    dishPoint(id) {
+      const c = courses.get(id);
+      return c ? { x: cx + c.dx, y: cy + c.dy } : null;
+    },
+    seatPoint(seat) {
+      const cup = feastCups[TEA_FEAST_SEATS[seat]?.cup];
+      return cup ? { x: cx + cup[0], y: cy + cup[1] } : null;
+    },
+    flashDish(id) {
+      const image = courses.get(id)?.image;
+      if (image)
+        scene.tweens.add({
+          targets: image,
+          scaleX: image.scaleX * 1.15,
+          scaleY: image.scaleY * 1.15,
+          duration: 160,
+          yoyo: true,
+          repeat: 1,
+        });
     },
     showBite,
     clearBite,

@@ -202,9 +202,16 @@ export function createPanels({
 
   let lastToast = null;
   function renderToast(state) {
-    if (!state.toast || state.toast === lastToast) return;
+    if (!state.toast) {
+      if (lastToast) {
+        lastToast = null;
+        captions.clear();
+      }
+      return;
+    }
+    if (state.toast === lastToast) return;
     lastToast = state.toast;
-    captions.say(state.toast.text, state.toast.keep);
+    captions.say(state.toast.text, state.toast.keep, state.toast.band);
     // 行囊满了：底下那排格子闪一下，看得出是哪儿满了
     if (/行囊满/.test(state.toast.text)) {
       el.slots.classList.remove('full');

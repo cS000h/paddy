@@ -18,6 +18,7 @@ export function createShellState({ onError = null } = {}) {
     modal: null, // 弹着的东西：null，或 {kind: 'talk' | 'sleep' | 'sign' | 'notes', …}
     hint: null, // 面前这一格能做什么：{text, ok}
     feastPick: null, // 还没确认的宴席选择，不进存档
+    feastStage: false, // 开席放映期间隐藏事件线索提示
     toast: null, // 一句短提示：{text, id, keep}；keep 是要紧的话，说着时别的话排队
     veil: 0, // 0–1，过夜时盖住世界的那层纸
   });
@@ -39,9 +40,9 @@ export function createShellState({ onError = null } = {}) {
     },
     /** 有弹框时世界暂停：不走路、不过时间。 */
     paused: () => state.modal !== null,
-    /** 冒一句话；keep 为真是要紧的（头一回找到、升了本事、头一回出极品），不被下一句盖掉。 */
-    toast(text, keep = false) {
-      api.set({ toast: { text, id: ++toastId, keep: !!keep } });
+    /** 冒一句话；keep 为真是要紧的（头一回找到、升了本事、头一回出极品），band 为真时强制作底栏字幕。 */
+    toast(text, keep = false, band = false) {
+      api.set({ toast: { text, id: ++toastId, keep: !!keep, band: !!band } });
     },
     /** 换到工具栏上的前一件或后一件。 */
     stepTool(by) {

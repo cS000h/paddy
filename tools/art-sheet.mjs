@@ -248,17 +248,18 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
 }
 
 {
-  const looks = ['hero', 'shi'];
+  const looks = ['hero', 'shi', 'hero/feast', 'hero/denim'];
   const dirs = ['down', 'up', 'left', 'right'];
   const poses = ['rest', 'bite', 'reach', 'pass', 'raise'];
   const cellW = 24;
   const cellH = 33;
   const blockW = poses.length * cellW + 4;
   const gap = 8;
-  const plate = new Grid(looks.length * blockW + gap, dirs.length * cellH + 10);
+  const plate = new Grid(looks.length * (blockW + gap) - gap + 6, dirs.length * cellH + 10);
   plate.data.fill(P.paper1);
   looks.forEach((look, li) => {
     const bx = 3 + li * (blockW + gap);
+    if (li > 0) plate.vline(bx - 4, 2, plate.h - 3, P.t2);
     poses.forEach((pose, pi) => {
       const marker = [P.s3, P.c1, P.g5, P.y2, P.w4][pi];
       plate.rect(bx + pi * cellW + 1, 2, cellW - 2, 2, marker);
@@ -273,7 +274,6 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
       });
     });
   });
-  plate.vline(blockW + 2, 2, plate.h - 3, P.t2);
   writeFileSync(path.join(out, 'feast-seated.png'), gridToPng(enlarge(plate, 8)));
 }
 {
