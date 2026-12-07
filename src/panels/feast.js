@@ -56,7 +56,7 @@ export function feastView({ result }, game) {
   const names = diners.map(id => PEOPLE[id].name);
 
   return `<header class="feast-card-head">
-      <h2 id="feast-card-title">秋社散席</h2><span>秋分 · 樟树下</span>
+      <h2 id="feast-card-title">席间小结</h2><span>秋分 · 樟树下</span>
     </header>
     <section class="feast-card-dish">
       ${dishPicture(main)}
@@ -74,10 +74,8 @@ export function feastView({ result }, game) {
         comments.length
           ? `<ul>${comments
               .map(
-                ({
-                  person,
-                  text,
-                }) => `<li><img class="pixel" width="32" height="36" alt="" src="${heroPortraitUrl(person.look)}">
+                ({ person, text }) => `<li><img class="pixel" width="32" height="36" alt=""
+        src="${heroPortraitUrl(person.look)}">
         <b>${esc(person.name)}</b><span>${esc(text)}</span></li>`,
               )
               .join('')}</ul>`

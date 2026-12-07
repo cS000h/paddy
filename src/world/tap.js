@@ -8,7 +8,11 @@ import { feastPropAtPixel, feastWalkable, hiddenTeaTable } from './feast-view.js
 
 export function tapAt(scene, wx, wy) {
   const { shell, platform } = scene.deps;
-  if (scene.feast?.skip() || scene.feast?.pick?.(wx, wy)) return;
+  if (scene.feast?.staging()) {
+    scene.feast.nudge();
+    return;
+  }
+  if (scene.feast?.pick?.(wx, wy)) return;
   if (scene.performer?.active && !shell.paused()) scene.performer.stop();
   if (scene.busy || shell.paused()) return;
   platform.audio.unlock();

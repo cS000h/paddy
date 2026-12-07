@@ -134,8 +134,8 @@ export async function checkFeastService({
   );
   assert.ok(smaller, '同一口公锅按回放真实减量');
   await capture('3b-pot-depleted');
-  if (touch) await tap();
-  await result.waitFor({ timeout: 15000 });
+  if (touch) await p.locator('[data-do="feastSkip"]').click();
+  await result.waitFor({ timeout: 45000 });
   assert.match(await result.locator('.feast-card-name b').textContent(), /社饭/);
   assert.equal(await result.locator('.feast-chip.festive').textContent(), '应景');
   const rule = await p.evaluate(() => window.__dao.game.ask('banquet'));
@@ -172,11 +172,11 @@ export async function checkFeastService({
     await until(
       p,
       () => window.__dao.world.scene().villagers.some(v => v.emote?.texture?.key === 'emote:sweat'),
-      600,
+      1800,
     );
     assert.match(await p.evaluate(() => window.__dao.shell.get().toast?.text), /火跑快了吧/);
     await capture('5-burnt');
-    await tap();
+    await p.locator('[data-do="feastSkip"]').click();
     await result.waitFor();
     assert.match(await result.locator('.feast-card-replies li').textContent(), /火跑快了吧/);
     assert.doesNotMatch(await result.locator('.feast-card-replies').textContent(), /还想吃/);
@@ -186,7 +186,7 @@ export async function checkFeastService({
     await tap();
     await confirm();
     await until(p, () => window.__dao.game.ask('banquet').sat);
-    await tap();
+    await p.locator('[data-do="feastSkip"]').click();
     await result.waitFor();
     assert.match(await result.locator('.feast-card-dish').textContent(), /空手来坐坐/);
     assert.equal(await result.locator('.feast-chip').count(), 0);

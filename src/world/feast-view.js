@@ -83,7 +83,8 @@ export const feastPropAt = (scene, x, y) => (scene.feast?.open() ? propAt(x, y)?
 export const feastPropAtPixel = (scene, px, py) =>
   scene.feast?.open() ? pickFeastProp(feastProps, px, py) : null;
 
-const floorFoot = (x, y) => feastEllipse(x, y - 5, 50, 27);
+// 画面上的桌面（56×34，桌裙到 cy+41）加上人身半宽，脚点进不来。
+const floorFoot = (x, y) => feastEllipse(x, y - 5, 62, 40);
 const oldTableCell = (x, y) =>
   stoneTables.some(([tx, ty]) => (x === tx || x === tx + 1) && y === ty);
 const timber = x => TEA_FEAST_LEGACY.columns.includes(x);

@@ -39,7 +39,7 @@ function baseScenario() {
   ];
   const points = new Map([
     [-1, { x: cx, y: cy - 5 }], // ~54 from seat 1, ~33 from seat 0, ~50 from seat 4
-    [-2, { x: cx + feastPlates[2][0], y: cy + feastPlates[2][1] }], // (217, 148): ~17 from seat 2, ~76 from seat 1
+    [-2, { x: cx + feastPlates[2][0], y: cy + feastPlates[2][1] }], // 离 2 号位约 17px，离 1 号位约 76px
     [10, { x: cx + feastPlates[5][0], y: cy + feastPlates[5][1] }], // (163, 173): ~32 from seat 1
   ]);
   const result = {
@@ -143,7 +143,7 @@ test('近夹远递按距离与最近已坐下者判断，未坐下的人不会�
 
 test('劝菜仅在递菜人即带菜人时出现，否则用 STAGE_PASS 或 STAGE_HERO_GIVEN', () => {
   const input = baseScenario();
-  // shi 坐在 0 号位替 hero 递 gui 带来的 -2？把 dish -2 设在 p0（shi 仅 20px，hero 52px，让 p1 离 hero 67px、离 shi 18px）
+  // 让这盘菜离主角约 67px、离石伯约 18px，只由近处的石伯递菜。
   const p1 = { x: cx + feastPlates[1][0], y: cy + feastPlates[1][1] };
   const film = feastFilm({
     ...input,
@@ -298,7 +298,7 @@ test('见底段落在份数降到 0 后插入；无 firstEmpty 或无 favorite �
   assert.equal(bare.segments.at(-1).line, undefined);
 });
 
-test('7 人坐满每人两口时全程时长落在 11000–15000 之间', () => {
+test('7 人坐满每人两口时全程时长落在 27000–32000 之间', () => {
   let g = newGame(42);
   settle(g);
   while (g.ask('clock').day < 38) must(g, 'sleep');
@@ -339,7 +339,7 @@ test('7 人坐满每人两口时全程时长落在 11000–15000 之间', () => 
     day: satEvent.day,
   });
   assert.ok(
-    film.total >= 11000 && film.total <= 15000,
-    `满席总时长应为 11000–15000ms，实际 ${film.total}`,
+    film.total >= 27000 && film.total <= 32000,
+    `满席总时长应为 27000–32000ms，实际 ${film.total}`,
   );
 });

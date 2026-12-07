@@ -233,7 +233,11 @@ export class VillageScene extends Phaser.Scene {
   }
   act(hold = false) {
     const { game, shell, platform } = this.deps;
-    if (this.feast.skip() || this.feast.confirm?.()) return;
+    if (this.feast.staging()) {
+      this.feast.nudge();
+      return;
+    }
+    if (this.feast.confirm?.()) return;
     // 正在演一件活：按一下就快进（开着小窗时这一下是给小窗的，比如钓鱼时提竿）
     if (this.performer.active) return shell.paused() ? undefined : this.performer.skip();
     if (this.busy || shell.paused()) return;

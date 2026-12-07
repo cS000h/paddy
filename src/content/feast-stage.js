@@ -4,18 +4,19 @@ export const BANQUET_STAGE = Object.freeze({
   // 按圆桌横半径（feastTableSize.rx = 56）及 TEA_FEAST_SEATS 凳心至 feastPlates 盘心实测：
   // 同侧近盘与多数席位到公锅在 17–55px，对桌远盘在 60–100px，取 56px 区分自夹与递菜。
   reach: 56,
-  raise: 1500,
-  biteMin: 450,
-  biteMax: 900,
-  bitesTotal: 9000,
+  raise: 2500,
+  biteMin: 1000,
+  biteMax: 1800,
+  bitesTotal: 22000,
   passExtra: 300,
-  empty: 900,
-  close: 1600,
+  empty: 1400,
+  close: 2600,
   warmupGap: 8000,
 });
 
 export const STAGE_TEXT = Object.freeze({
-  open: '开席了。再按一下可略过。',
+  open: '开席了。',
+  skip: '略过',
   // 出处：《东京梦华录·秋社》记秋社以社糕、社酒相馈，切诸般熟味铺于饭上成“社饭”请客供养（只引习俗，不编原话）。
   toast: '“秋社吃社饭、社糕原是老例，今儿各家凑在一桌，先敬大伙儿一杯！”',
   firstEmpty: '{dish}最先见了底',
