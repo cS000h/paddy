@@ -50,8 +50,8 @@ export function journalView(game, touch, tab, chronicle = '') {
 
 const stepView = (next, touch) =>
   next
-    ? `<b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span>
-      <small>${esc(hintOf(next, touch))}</small>`
+    ? `<b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span>` +
+      `<small>${esc(hintOf(next, touch))}</small>`
     : '';
 
 export function harvestStepView(game, touch) {

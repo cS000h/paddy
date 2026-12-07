@@ -27,7 +27,7 @@ async function halfReaped(page, strip) {
   return page.evaluate(
     ({ left, right, north, south }) => {
       const scene = window.__dao.world.scene();
-      if (innerHeight <= 300) scene.cameras.main.setFollowOffset(0, -36);
+      if (innerHeight <= 300) scene.cameras.main.setFollowOffset(0, -23);
       let now = performance.now();
       for (let i = 0; i < 30; i++) scene.game.step((now += 1000 / 60), 1000 / 60);
       scene.time.paused = true;
@@ -139,6 +139,9 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
         p.locator('[data-step="harvest.' + id + '"]').waitFor({ state: 'attached' });
       await step('reap');
       assert.doesNotMatch(await p.locator('[data-step="harvest.reap"]').textContent(), /锄/);
+      await p.waitForFunction(
+        () => getComputedStyle(document.querySelector('#ui > .left')).opacity === '1',
+      );
       await shot(p, '154-' + device + '-start.png');
       const refused = await placeAndAct(p, {
         x: PADDY.mortar.x + 1,
@@ -149,6 +152,9 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       const captions = p.locator('.captions');
       await captions.getByText(HARVEST_STEPS.reap.text, { exact: true }).waitFor();
       await shot(p, '154-' + device + '-mortar.png');
+      await captions
+        .getByText(HARVEST_STEPS.reap.text, { exact: true })
+        .waitFor({ state: 'hidden' });
       const note = await harvestRoute({
         step,
         reap: async ({ at }, strip) => {
