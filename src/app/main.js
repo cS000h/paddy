@@ -115,7 +115,7 @@ function start() {
   // 存档：每次世界有变化之后稍等一下再存；窗口被切走时立刻存，并记下站在哪儿。
   let warnedSave = false;
   const saveNow = () => {
-    if (!saving) return;
+    if (!saving || !game.ask('growth').origin) return;
     if (!platform.storage.save(game.save()) && !warnedSave) {
       warnedSave = true;
       shell.toast('进度暂时存不进浏览器，请在行囊里打开“进度与玩法”导出备份。');
@@ -169,7 +169,7 @@ function start() {
       shell.set({ modal: null });
       world.millRice(item);
     },
-    ...growthActions({ ...deps, debug, switchSlot, report }),
+    ...growthActions({ ...deps, debug, switchSlot, loadProblem }),
     ...pulseActions(deps),
     ...activityActions(deps),
     ...kitchenActions(deps),

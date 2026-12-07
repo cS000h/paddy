@@ -49,3 +49,24 @@
 .morning-note.harvest-note p {
   white-space: pre-line;
 }
+
+/* 矮屏且够宽：四项排成两列，翻页箭头都在可视区内。 */
+#app.compact:not(.narrow) .items.settle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  align-items: start;
+}
+
+/* 矮屏通用按钮的两侧留白会把箭头挤出 28px 的格子。 */
+#app.compact:not(.narrow) .settle-row .settle-arrow {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+/* 还要滚的时候底边渐隐，看得出下面还有。 */
+#app.compact .settle-body {
+  padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}

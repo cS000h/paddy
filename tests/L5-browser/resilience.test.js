@@ -109,13 +109,14 @@ test('画面出错不定住、一直出错会提醒、听众出错照样存档�
     assert.equal(await page.evaluate(() => window.__dao.game.ask('clock').day), day - 1);
     await page.context().close();
 
-    // —— 两个页面开着同一份进度 ——
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-    const one = await context.newPage();
-    await one.goto(`http://127.0.0.1:${port}/?debug`);
-    await one.waitForFunction(() => window.__dao?.world.scene()?.player);
+    // —— 两个页面开着同一份已落脚的进度 ——
+    const { page: one } = await open(browser, port, { viewport: { width: 1280, height: 720 } });
+    const context = one.context();
     await one.evaluate(() => window.__dao.game.dispatch('clock.advance', { minutes: 10 }));
-    await wait(700);
+    await one.waitForFunction(() => {
+      const raw = localStorage.getItem('dao.save.v1');
+      return raw && JSON.parse(raw).state.revision === window.__dao.game.revision();
+    });
     const two = await context.newPage();
     await two.goto(`http://127.0.0.1:${port}/?debug`);
     await two.waitForFunction(() => window.__dao?.world.scene()?.player);
