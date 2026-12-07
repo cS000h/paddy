@@ -46,7 +46,7 @@ test('离线二十条每组，合规、兜底和两种越界分母可复算', as
   const dir = await mkdtemp(path.join(tmpdir(), 'dao-voice-eval-'));
   try {
     const out = path.join(dir, 'result.json');
-    await main(['--mock', '--out', out]);
+    await main(['--mock', '--out', out], { log() {}, progress() {} });
     const { results } = JSON.parse(await readFile(out, 'utf8'));
     assert.deepEqual(
       results.map(r => [r.total, r.observed, r.compliant, r.fallback, r.leaked]),
