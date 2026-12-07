@@ -1,4 +1,5 @@
 // 几种小而简单的小窗：水边、回屋歇息、清早的便条、路牌和门口的话、确认、出错、别的页面在玩、菜单。
+import { NAP_LINES } from '../content/body.js';
 import { ITEMS } from '../content/items.js';
 import { RUMOR_NOTE_TITLE } from '../content/voice/rules.js';
 import { rumorBlock } from './rumor.js';
@@ -33,7 +34,7 @@ export function sleepView(modal, game) {
   return `${title('回屋歇息', `${clock.period} ${clock.clock}`)}${para('今天就到这儿吗？' + note)}
     ${actions(
       close('再待一会儿', false),
-      button('napHour', napLabel('歇一个时辰', nap.hour), { disabled: !nap.hour.ok }),
+      button('napHour', napLabel(NAP_LINES.hourLabel, nap.hour), { disabled: !nap.hour.ok }),
       button('napDusk', napLabel('躺到傍晚', nap.dusk), { disabled: !nap.dusk.ok }),
       button('sleep', '睡到天亮', { main: true }),
     )}`;

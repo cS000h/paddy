@@ -34,6 +34,10 @@ export const DRINKS = Object.freeze({
   },
   flask: { amount: 25, line: '你拔开竹筒的塞子，仰头喝了几口。水带着竹子的清气。' },
 });
+export const ENERGY_LINES = Object.freeze({
+  tired: '太累了，吃口米糕、去樟树下喝碗茶，或回屋歇个晌。',
+});
+
 export const FLASK_REFILL = '顺手把竹筒水壶也灌满了。';
 
 /** @type {[number, string][]} */
@@ -93,24 +97,24 @@ export const LEDGER_LABELS = Object.freeze({
   stuffed: '撑',
 });
 
-// 白天歇晌（上床三选一里的后两样）：只走时辰、回体力，不过天。数照 Astra 回执：两个钟头回 24，
-// 比长凳（三个钟头 16）划算，但不至于天天非睡不可。
+// 白天歇晌只走时辰、回体力，不过天。短档留出时间做事，长档的恢复有上限。
 //   from–to   这段钟点里才躺得下（11:00 起、16:00 前；早了精神正足，晚了就该直接睡）
-//   hour      「歇一个时辰」躺多久；dusk 「躺到傍晚」躺到几点
+//   hour      「歇一个钟头」躺多久；dusk 「躺到傍晚」躺到几点
 //   perHour   每躺一个钟头回多少体力，一回最多 max；mood 歇完心情加多少
 // 两样共用一天一回；醒来会误了约就不让躺（visits 插件接 rest.keep 管道）。
 export const NAP = Object.freeze({
   from: 11 * 60,
   to: 16 * 60,
-  hour: 120,
+  hour: 60,
   dusk: 17 * 60,
-  perHour: 12,
+  perHour: 18,
   max: 24,
   mood: 1,
 });
 
 export const NAP_LINES = Object.freeze({
-  hour: '合眼歇了一个时辰，醒来窗纸上的日影挪了一截，身上松快多了。',
+  hourLabel: '歇一个钟头',
+  hour: '合眼歇了一个钟头，醒来窗纸上的日影挪了一截，身上松快多了。',
   dusk: '一觉躺到日头偏西，院里的鸡都回窝了，人倒是缓过劲来。',
   early: '天还早，精神头正足，躺下也睡不着。',
   late: '这个时辰再躺，干脆睡到天亮吧。',
