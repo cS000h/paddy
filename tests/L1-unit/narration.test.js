@@ -280,3 +280,58 @@ test('新菜别名拒绝普通名近似及无新米时的新品暗示', () => {
   assert.equal(check('炭烤豆子', '豆子', '炭烤新豆子').reason, 'dish_name');
   assert.equal(check('炭烤豆子', '豆子', '新豆小盏', true).ok, true);
 });
+
+test('品鉴跳过长短用料名，并按实际档位限制夸火候的词', () => {
+  const item = {
+    genre: 'dishCritique',
+    limit: 30,
+    allowed: ['苦瓜', '白玉苦瓜', '姜', '花生'],
+    facts: { 火候: QUALITY.plain.name },
+  };
+  for (const line of ['白玉苦瓜清爽可口', '生姜味足', '花生香浓', '正好下饭']) {
+    assert.equal(narrate.check(item, line).ok, true, line);
+  }
+  for (const line of ['里头还生', '这手艺真拿手', '火候恰好']) {
+    assert.equal(narrate.check(item, line).reason, 'critique_conflict');
+  }
+  for (const quality of ['great', 'good']) {
+    const named = { ...item, facts: { 火候: QUALITY[quality].name } };
+    assert.equal(narrate.check(named, '这手艺真拿手').ok, true);
+  }
+});
+
+test('添料可以说搁，不能写成换料', () => {
+  const item = {
+    genre: 'stoveThought',
+    limit: 20,
+    allowed: ['豆子'],
+    facts: { direction: 'add', word: '豆子' },
+  };
+  assert.equal(narrate.check(item, '要不搁把豆子进去').ok, true);
+  assert.equal(narrate.check(item, '要不把豆子换成新的').reason, 'thought_wrong_direction');
+});
+
+test('别名只用本锅做法字，拒绝普通名的双向子序列', () => {
+  const cases = [
+    ['炭烤萝卜', '萝卜', '炭火慢煨萝卜', false],
+    ['炭烤芋头', '芋头', '炭火慢烘芋', false],
+    ['炭烤白菜', '白菜', '炭烤嫩白菜', false],
+    ['炭烤白菜', '白菜', '烤白菜', false],
+    ['炭烤姜', '姜', '炭烤姜片', false],
+    ['炭烤萝卜', '萝卜', '萝卜小盏', true],
+    ['炭烤萝卜', '萝卜', '烤萝卜盏', true],
+  ];
+  for (const [ordinary, ingredient, text, ok] of cases) {
+    const item = {
+      genre: 'newDishName',
+      limit: 6,
+      allowed: [ordinary, ingredient, '烤'],
+      facts: { ordinary, ingredients: [ingredient], method: '烤', fresh: false },
+    };
+    assert.deepEqual(
+      narrate.check(item, text),
+      ok ? { ok: true } : { ok: false, reason: 'dish_name' },
+      text,
+    );
+  }
+});

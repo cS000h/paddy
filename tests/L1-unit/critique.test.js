@@ -166,6 +166,7 @@ test('品鉴只给中文火候和滋味，七档均不泄露内部代码', () =>
       用料: ['姜'],
       做法: '炖',
       火候: name,
+      火候说法: QUALITY[quality].line,
       滋味: '滋味不错',
       头一回: '头一回做这道菜',
     });
@@ -174,10 +175,25 @@ test('品鉴只给中文火候和滋味，七档均不泄露内部代码', () =>
 
 test('单主料不换掉原料，有添菜机会时优先添菜', () => {
   for (let seed = 0; seed < 32; seed++) {
-    const chosen = stoveTalk(meal, { ...context, seed }).thought;
+    const options = { ...context, seed, hidden: ['姜茶'] };
+    const chosen = stoveTalk(meal, options).thought;
     assert.equal(chosen.facts.direction, 'add');
     assert.ok(['米', '鸡蛋'].includes(chosen.facts.word));
-    const noAddition = stoveTalk(meal, { ...context, seed, stocked: ['soy'] }).thought;
+    const noAddition = stoveTalk(meal, { ...options, stocked: ['soy'] }).thought;
     assert.equal(noAddition.facts.direction, 'spice');
   }
+});
+
+test('先在全部方向里找菜谱，再按添料、调料、换做法、换食材挑', () => {
+  const roast = { ...meal, method: 'roast', base: '炭烤姜' };
+  const method = stoveTalk(roast, { ...context, stocked: ['egg'] }).thought;
+  assert.deepEqual(method.facts, { direction: 'method', word: '炖' });
+
+  const fish = { ...meal, ingredients: ['fish'], base: '鱼汤' };
+  const addition = stoveTalk(fish, { ...context, stocked: ['ginger'] }).thought;
+  assert.deepEqual(addition.facts, { direction: 'add', word: '姜' });
+
+  const withoutRecipes = { ...context, stocked: ['egg', 'soy'], hidden: ['姜茶'] };
+  const fallback = stoveTalk(roast, withoutRecipes).thought;
+  assert.deepEqual(fallback.facts, { direction: 'add', word: '鸡蛋' });
 });

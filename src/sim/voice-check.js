@@ -7,7 +7,12 @@ import { FEASTS } from '../content/almanac.js';
 import { TERM_NAMES } from '../content/calendar.js';
 import { NARRATE_BANNED, NARRATE_CLAUSE, NARRATE_LIMITS } from '../content/voice/rules.js';
 
-import { CRITIQUE_CONFLICTS, STOVE_ACTIONS, THOUGHT_CUES } from '../content/voice/stove.js';
+import {
+  CRITIQUE_CONFLICTS,
+  STOVE_ACTIONS,
+  THOUGHT_AVOID,
+  THOUGHT_CUES,
+} from '../content/voice/stove.js';
 
 export const knownVoiceEntities = [
   ...Object.entries(PEOPLE)
@@ -62,13 +67,30 @@ const stoveWords = [
 ];
 const recipeNames = new Set(RECIPES.map(([name]) => name));
 const qualityCodes = new Map(Object.entries(QUALITY).map(([code, { name }]) => [name, code]));
+function isSubsequence(short, long) {
+  const letters = [...short];
+  let index = 0;
+  for (const char of long) {
+    if (char === letters[index]) index++;
+  }
+  return index === letters.length;
+}
+
+function stripWords(text, words) {
+  return words
+    .sort((a, b) => b.length - a.length)
+    .reduce((line, word) => line.replaceAll(word, ''), text);
+}
+
 const GENRE_CHECKS = {
   dishCritique(item, text) {
     const quality = qualityCodes.get(item.facts?.火候);
     if (!quality) return { ok: false, reason: 'invalid_item' };
+    const withoutNames = stripWords(text, [...item.allowed]);
     for (const { words, allow, except = [] } of Object.values(CRITIQUE_CONFLICTS)) {
       if (allow.includes(quality)) continue;
-      const checked = except.reduce((line, word) => line.replaceAll(word, ''), text);
+      // 例外词也按长度排，避免先去掉「姜」把「生姜」拆成「生」。
+      const checked = except.length ? stripWords(text, [...item.allowed, ...except]) : withoutNames;
       const word = words.find(word => checked.includes(word));
       if (word) return { ok: false, reason: 'critique_conflict', word };
     }
@@ -86,6 +108,8 @@ const GENRE_CHECKS = {
     )
       return { ok: false, reason: 'invalid_item' };
     if (!text.includes(word)) return { ok: false, reason: 'thought_missing_word' };
+    if (THOUGHT_AVOID[direction].some(word => text.includes(word)))
+      return { ok: false, reason: 'thought_wrong_direction' };
     if (!THOUGHT_CUES[direction].some(cue => text.includes(cue)))
       return { ok: false, reason: 'thought_missing_cue' };
     return { ok: true };
@@ -99,8 +123,9 @@ const GENRE_CHECKS = {
       typeof ordinary === 'string' &&
       /^[\p{Script=Han}]{1,6}$/u.test(text) &&
       !text.includes('〇') &&
-      !text.includes(ordinary) &&
-      !ordinary.includes(text) &&
+      !isSubsequence(ordinary, text) &&
+      !isSubsequence(text, ordinary) &&
+      ![...STOVE_ACTIONS].some(char => char !== method && text.includes(char)) &&
       (fresh === true || !text.includes('新')) &&
       !recipeNames.has(text) &&
       [...text].some(char => clues.includes(char));

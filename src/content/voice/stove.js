@@ -16,19 +16,22 @@ export const CRITIQUE_CONFLICTS = {
   raw: {
     words: ['生', '没熟', '欠熟', '不熟'],
     allow: ['under', 'raw'],
-    except: ['生火', '生香'],
+    except: ['生火', '生香', '生姜'],
   },
-  praise: { words: ['恰好', '正好', '拿手', '到位'], allow: ['great', 'good', 'plain'] },
+  praise: { words: ['恰好', '拿手', '到位'], allow: ['great', 'good'] },
   unmodeled: { words: ['不新鲜', '削皮', '馊', '变味', '发霉'], allow: [] },
 };
 
 // 建议用词跟着规则给出的方向走。
 export const THOUGHT_CUES = {
   swap: ['换'],
-  add: ['添', '加', '放'],
-  spice: ['加', '放', '添'],
+  add: ['添', '加', '放', '搁'],
+  spice: ['加', '放', '添', '搁'],
   method: ['改', '换', '试'],
 };
+
+// 添料和加调料不能说成换料。
+export const THOUGHT_AVOID = { swap: [], add: ['换'], spice: ['换'], method: [] };
 
 export const THOUGHT_LINES = {
   swap: ['要不换成{word}试试', '换一样{word}进去呢'],
@@ -38,5 +41,5 @@ export const THOUGHT_LINES = {
 };
 
 export const METHOD_WORDS = { fry: '炒', stew: '炖', roast: '烤', mix: '拌' };
-export const STOVE_ACTIONS = '炒炖烤拌煮蒸煎炸焖烧熬卤煨汆爆烩煲烙焯烫煸炝';
+export const STOVE_ACTIONS = '炒炖烤拌煮蒸煎炸焖烧熬卤煨汆爆烩煲烙烘焯烫煸炝';
 export const ALIAS_MARKS = { open: '（', close: '）' };

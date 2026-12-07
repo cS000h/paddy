@@ -48,12 +48,11 @@ function direction(dish, known, hidden, stocked, salt) {
       if (ITEMS[id].kind === 'spice' && id !== 'salt' && !spices.includes(id))
         add('spice', ITEMS[id].name, ingredients, method, [...spices, id]);
   }
+  const named = variants.filter(row => row.named);
+  const candidates = named.length ? named : variants;
   for (const kind of ['add', 'spice', 'method', 'swap']) {
-    const byKind = variants.filter(row => row.kind === kind);
-    if (!byKind.length) continue;
-    const named = byKind.filter(row => row.named);
-    const options = named.length ? named : byKind;
-    return options[salt % options.length];
+    const options = candidates.filter(row => row.kind === kind);
+    if (options.length) return options[salt % options.length];
   }
 }
 
@@ -81,6 +80,7 @@ export function stoveTalk(dish, { speaker, known, hidden, stocked, seed, fits })
     用料: ingredients,
     做法: method,
     火候: QUALITY[dish.quality].name,
+    火候说法: QUALITY[dish.quality].line,
     滋味: FLAVOR_WORDS[dish.flavor] ?? FLAVOR_WORDS[1],
     ...(fits ? { 应景: '正合今天的节令' } : {}),
     ...(dish.fresh ? { 新米: '用了今年的新米' } : {}),
