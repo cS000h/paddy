@@ -129,15 +129,16 @@ function factOf(/** @type {Event} */ event, player) {
   const thing = event.feast?.dish ?? (event.thing && (ITEMS[event.thing]?.name ?? event.thing));
   const favorite = person(event.feast?.favorite);
   const dish = event.feast?.dish;
-  const fresh = dish?.startsWith(FRESH_PREFIX);
-  const recipe = fresh ? freshRecipe(dish) : RECIPES.find(([name]) => name === dish);
+  const fresh = freshRecipe(dish);
+  const recipe = fresh ?? RECIPES.find(([name]) => name === dish);
   const partIds = recipe?.[2] ?? [];
   const recorded = event.thing && ITEMS[event.thing];
   // 配方写的是类别。只有见闻点明实际用了同类食材，才允许说它的原名。
   const parts = partIds
     .map(id => (recorded?.kin === id ? recorded.name : ITEMS[id]?.name))
     .filter(name => name && [...name].length >= 2);
-  if (fresh && !parts.includes(FRESH_PREFIX)) parts.unshift(FRESH_PREFIX);
+  if ((fresh || isFreshPorridge(dish)) && !parts.includes(FRESH_PREFIX))
+    parts.unshift(FRESH_PREFIX);
   return {
     act: event.act,
     day: event.day,
@@ -152,10 +153,9 @@ function factOf(/** @type {Event} */ event, player) {
   };
 }
 
-const freshRecipe = name =>
-  name?.startsWith(FRESH_PREFIX)
-    ? RECIPES.find(([base]) => base === name.slice(FRESH_PREFIX.length))
-    : undefined;
+const freshRecipe = name => RECIPES.find(([base]) => name?.endsWith(FRESH_PREFIX + base));
+
+const isFreshPorridge = name => name?.endsWith(FRESH_PREFIX + '粥') === true;
 
 const factNames = (fact, freshBase = freshRecipe(fact.thing)?.[0]) =>
   [
@@ -198,10 +198,10 @@ export function makeNarrationItem(/** @type {Event} */ event, speaker, genre, pl
   };
   const templates = FEAST_VOICE_LINES[event.act]?.[genre === 'chronicleLine' ? 'book' : 'rumor'];
   const names = [...(templates ?? []), NARRATE_LINES[event.act] ?? '昨儿有件事'];
-  // 兜底须和既有回放一致，沿用旧实体表；候选模型句才查扩展表。
-  const fallbackAllowed = event.feast?.dish?.startsWith(FRESH_PREFIX)
-    ? factNames({ ...fact, parts: [] }, '')
-    : allowed;
+  // 新米及去掉前缀的菜名只供模型校验，兜底沿用旧实体表，免得改变回放里的选句。
+  const dish = event.feast?.dish;
+  const fallbackAllowed =
+    freshRecipe(dish) || isFreshPorridge(dish) ? factNames({ ...fact, parts: [] }, '') : allowed;
   const fallbackItem = { ...item, allowed: fallbackAllowed };
   const catalog = [...knownVoiceEntities, ...fallbackAllowed];
   for (const template of names) {

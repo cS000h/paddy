@@ -202,15 +202,22 @@ test('秋社菜话允许见闻里的节令、节气和配料，规则兜底沿�
     assert.deepEqual(narrate.check(item, line), { ok: true });
   assert.equal(item.fallback, '桂嫂尝了你的社饭，说好');
 
-  const fresh = makeNarrationItem(
-    { ...feast, feast: { dish: '新米社饭' } },
-    'aman',
-    'rumorHeadline',
-    'hero',
-  );
-  assert.deepEqual(fresh.facts[0].parts, ['新米', '猪肉']);
-  assert.deepEqual(checkNarration(fresh, '新米蒸的社饭香'), { ok: true });
-  assert.equal(fresh.fallback, '桂嫂尝了你的新米社饭，说好');
+  for (const dish of ['新米社饭', '拿手新米社饭']) {
+    const fresh = makeNarrationItem({ ...feast, feast: { dish } }, 'aman', 'rumorHeadline', 'hero');
+    assert.deepEqual(fresh.facts[0].parts, ['新米', '猪肉']);
+    assert.deepEqual(checkNarration(fresh, '新米蒸的社饭香'), { ok: true });
+    assert.equal(fresh.fallback, `桂嫂尝了你的${dish}，说好`);
+  }
+  for (const dish of ['新米粥', '拿手新米粥']) {
+    const porridge = makeNarrationItem(
+      { ...feast, feast: { dish } },
+      'aman',
+      'rumorHeadline',
+      'hero',
+    );
+    assert.deepEqual(porridge.facts[0].parts, ['新米']);
+    assert.deepEqual(checkNarration(porridge, '新米熬的粥香'), { ok: true });
+  }
 });
 
 test('下厨时，新米菜保留原菜名与新米粥的特例', () => {
