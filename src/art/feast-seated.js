@@ -94,11 +94,11 @@ const OVERLAYS = {
       rows: ['...ppvp', '.i22ww5', 'ccc666', 'isskki', 'iiiii'],
     },
     raise: {
-      // 茶杯举至比头顶还高（y = 2..4），与 reach 筷尖及 bite 低肘明显拉开高度。
-      x: 15, y: 2,
+      // 屈肘外折抬腕持杯，上臂自肩部（y = 17）外展接前臂上举，比例匀称并与 bite/reach 分明。
+      x: 15, y: 5,
       rows: [
-        '..2p2', '..w15', '..566', '.lkki', '.ccsi', '.ccsi',
-        'iccsi', 'ccsi', 'ccsi', 'ccsi', 'ccsi', 'csi', 'csi', 'si',
+        '...2p2', '...w15', '...566', '..ilki', '..icsi', '..icsi',
+        '..icsi', '..icsi', '..icsi', '.iccsi', 'icccsi', 'ccssii', 'iiiii',
       ],
     },
   },
@@ -157,21 +157,34 @@ function stripSideArm(g) {
   }
 }
 
+const SHIN_SHADE = new Map([
+  [P.ink2, P.r3],
+  [P.ink3, P.ink2],
+  [P.u1, P.u2],
+  [P.t3, P.t4],
+]);
+
 function drawLegs(g, dir, C) {
   if (dir === 'up') {
     for (let x = 6; x <= 15; x++) if (g.opaque(x, 23)) g.set(x, 24, P.ink1);
     return;
   }
   if (dir === 'down') {
-    for (const [lx, sx] of [
-      [8, 7],
-      [12, 12],
+    // 正面坐姿：双膝向外撑宽前伸（y = 24..25），膝下暗色小腿收窄垂落并留出凳面间隙。
+    const shin = SHIN_SHADE.get(C.pants) ?? C.pants;
+    g.hline(10, 11, 24, P.ink1);
+    for (const [kx, cx] of [
+      [6, 7],
+      [13, 13],
     ]) {
-      g.rect(lx, 24, 2, 5, C.pants).rect(sx, 29, 3, 1, C.shoe);
-      g.vline(lx - 1, 24, 28, P.ink1).vline(lx + 2, 24, 28, P.ink1);
-      g.set(sx - 1, 29, P.ink1)
-        .set(sx + 3, 29, P.ink1)
-        .hline(sx, sx + 2, 30, P.ink1);
+      g.rect(kx, 24, 3, 2, C.pants)
+        .vline(kx - 1, 24, 25, P.ink1)
+        .vline(kx + 3, 24, 25, P.ink1)
+        .rect(cx, 26, 2, 2, shin)
+        .rect(cx, 28, 2, 1, C.shoe)
+        .vline(cx - 1, 26, 28, P.ink1)
+        .vline(cx + 2, 26, 28, P.ink1)
+        .hline(cx, cx + 1, 29, P.ink1);
     }
     return;
   }
