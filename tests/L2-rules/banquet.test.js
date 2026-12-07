@@ -1,8 +1,10 @@
+import { RUMOR_NOTE_TITLE } from '../../src/content/voice/rules.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame } from '../../src/port/game.js';
 import {
+  BANQUET,
   BANQUET_COMMON,
   BANQUET_GIVEN,
   BANQUET_GIVEN_NEXT,
@@ -357,11 +359,24 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
 });
 
 function eve(g, kind) {
-  if (kind === 'brought' || kind === 'dropped') {
+  if (['brought', 'dropped', 'left'].includes(kind)) {
     const d = meal(g, ['newRice', 'pork', 'ginger'], 1);
     go(g, 'tea');
     time(g, 720);
     must(g, 'feast.put', { id: d.id, at });
+  }
+  if (kind === 'left') {
+    const saved = structuredClone(g.save());
+    // 村里菜够分，焦了的那盘留下来，走实际散席和见闻记录。
+    for (const dish of saved.state.world.banquet.dishes) {
+      if (dish.by === 'hero') {
+        Object.assign(dish, { quality: 'burnt', fits: false, fresh: false, flavor: 1 });
+      } else {
+        dish.left = dish.portions = BANQUET.housePortions;
+        dish.fulls = Array(dish.portions).fill(8);
+      }
+    }
+    g = createGame({ saved, debug: true });
   }
   if (kind === 'empty') {
     go(g, 'tea');
@@ -370,35 +385,54 @@ function eve(g, kind) {
   if (kind === 'brought' || kind === 'empty') must(g, 'feast.sit', { at });
   if (kind === 'absent') time(g, 730);
   must(g, 'sleep');
-  const note = g.ask('notes', 39).find(n => n.title === '秋社')?.text;
+  const notes = g.ask('notes', 39);
+  assert.ok(!notes.some(n => n.title === '秋社'));
+  const note = notes.find(n => n.title === RUMOR_NOTE_TITLE)?.text;
+  const { headline } = g.ask('narrate.morning');
+  assert.ok(headline && headline.speaker !== 'hero');
+  assert.ok(note.includes(headline.fallback));
+  const said = g.save().state.world.banquet.said;
+  for (const [id, reply] of Object.entries(said)) {
+    const villager = g.ask('residents').find(p => p.id === id);
+    if (g.ask('hero').map !== villager.map) go(g, villager.map);
+    assert.equal(g.ask('resident.greeting', id), reply.line);
+  }
   if (g.ask('hero').map !== 'tea') go(g, 'tea');
   const out = g.dispatch('tea.do', { kind: 'listen', at: tea });
   assert.ok(out.ok, out.reason);
+  const { line, voice, forecast } = out.facts.find(f => f.type === 'tea.done').data;
+  assert.ok(line.includes(headline.fallback));
+  assert.equal(voice, headline.key);
+  assert.ok(forecast);
   return {
     note,
-    tea: out.facts.find(f => f.type === 'tea.done').data.line,
+    headline,
+    tea: line,
     seen: heard(g),
     last: g.save().state.world.banquet.result,
   };
 }
 
-test('同一开局四种走法：带菜、空手、缺席、只端不坐；次日便条、茶摊和见闻不同', () => {
+test('秋社次日统一由说书人出风闻和茶话，同桌招呼照旧', () => {
   const start = day38(42);
   const a = eve(reopen(start), 'brought');
   const b = eve(reopen(start), 'empty');
   const c = eve(reopen(start), 'absent');
   const d = eve(reopen(start), 'dropped');
+  const left = eve(reopen(start), 'left');
   assert.equal(a.seen[0].act, 'feastDish');
   assert.equal(a.seen[0].feast.eater, a.seen[0].to);
   assert.equal(a.seen[0].feast.favorite, a.last.favorite.by);
   assert.match(a.note, /新米社饭/);
-  assert.match(a.tea, /最先见了碗底/);
+  assert.equal(a.headline.facts[0].act, 'feastDish');
+  assert.equal(left.headline.facts[0].act, 'feastLeft');
+  assert.equal(b.headline.facts[0].act, 'feastEmpty');
+  assert.equal(c.headline.facts[0].act, 'feastMissed');
   assert.equal(b.seen[0].act, 'feastEmpty');
   assert.match(b.note, /空手/);
   assert.match(b.tea, /空手/);
   assert.equal(c.seen[0].act, 'feastMissed');
-  assert.match(c.note, /少了你一席/);
-  assert.match(c.tea, /冷清/);
+
   assert.ok(c.last.meals.shi.length > 0);
   assert.equal(c.last.reactions.length, 0);
   assert.equal(d.last.playerSeat, -1);

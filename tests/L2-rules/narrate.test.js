@@ -1,3 +1,5 @@
+import { FEASTS } from '../../src/content/almanac.js';
+import { AROMA_RUMOR } from '../../src/content/aroma.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -6,7 +8,7 @@ import { RUMOR_NOTE_TITLE } from '../../src/content/voice/rules.js';
 import { createGame } from '../../src/port/game.js';
 import { createSim, PLUGINS } from '../../src/sim/index.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
-import { bestFire, dine, must, newGame, stocked, STOVE } from '../helpers.js';
+import { bestFire, dine, must, near, newGame, stocked, STOVE } from '../helpers.js';
 
 const sleepTo = (g, day) => {
   while (g.ask('clock').day < day) must(g, 'sleep');
@@ -36,7 +38,7 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   assert.deepEqual(resumed.ask('narrate.requests'), g.ask('narrate.requests'));
 });
 
-test('四十天的批量请求与重构前一致，包含头条、余音与村志', () => {
+test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
   const game = newGame(6);
   const requests = [];
   for (let day = 1; day <= 40; day++) {
@@ -47,9 +49,9 @@ test('四十天的批量请求与重构前一致，包含头条、余音与村�
     if (day === 36) must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
     must(game, 'sleep');
   }
-  // 来自重构前的同种子与命令序列，锁定每天的条目顺序和全部字段。
+  // #149 把秋社缺席见闻放进次日头条；其余条目顺序和字段仍由回放锁定。
   const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
-  assert.equal(digest, 'df7b84164156e73b758b9a090297a3b55e1e9c99dbe2d54990e9d635ad50ea28');
+  assert.equal(digest, 'dc91dce40fdbf1ed0f3b92f852e9addb7897d2213849ed4f534491d26774b70b');
 });
 
 test('插件启动时拒绝重复登记叙事来源', () => {
@@ -70,13 +72,13 @@ test('秋社带菜入席和未赴宴分别沿用实际见闻', () => {
   const absent = newGame(42);
   sleepTo(absent, 39);
   const morning = absent.ask('narrate.morning');
-  assert.ok([morning.headline, morning.echo].every(item => item?.facts[0].act !== 'feastMissed'));
-  assert.equal(absent.ask('notes', 39).filter(note => note.title === '秋社').length, 1);
+  assert.equal(morning.headline.facts[0].act, 'feastMissed');
+  assert.equal(absent.ask('notes', 39).filter(note => note.title === '秋社').length, 0);
   assert.ok(
     absent
       .ask('notes', 39)
       .filter(note => note.title === RUMOR_NOTE_TITLE)
-      .every(note => !/没去秋社|少了你一席/.test(note.text)),
+      .some(note => note.text.includes(morning.headline.fallback)),
   );
   const missed = absent.ask('narrate.book')[0];
   assert.equal(missed.facts[0].act, 'feastMissed');
@@ -186,4 +188,43 @@ test('出锅叙事经端口重建，校验与别名展示不会写进存档或�
   assert.equal(save.version, 56);
   dine(game, cooked.ids);
   assert.equal(game.ask('narrate.check', critique, critique.fallback).reason, 'stale');
+});
+
+const listen = game => {
+  must(game, 'travel.to', { to: 'tea' });
+  const result = game.dispatch('tea.do', { kind: 'listen', at: near('tea', 'tea') });
+  assert.ok(result.ok, result.reason);
+  return result.facts.find(f => f.type === 'tea.done').data;
+};
+
+test('中秋过后保留节令茶话，没有说书标记', () => {
+  const game = newGame(42);
+  sleepTo(game, 36);
+  const { last } = game.save().state.world.almanac;
+  assert.equal(last.id, 'zhongqiu');
+  const tea = listen(game);
+  assert.ok(tea.line.includes(FEASTS.zhongqiu.rumor[last.good ? 0 : 1]));
+  assert.equal(Object.hasOwn(tea, 'voice'), false);
+});
+
+test('普通日子的灶香回响盖过说书句时不挂说书标记', () => {
+  const game = newGame(42);
+  sleepTo(game, 36);
+  must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
+  must(game, 'sleep');
+  const { tea: tells, headline } = game.ask('narrate.morning');
+  assert.ok(tells && headline);
+  const saved = structuredClone(game.save());
+  saved.state.world.aroma.echo = {
+    day: 36,
+    how: 'share',
+    who: [],
+    got: [],
+    back: [],
+    rumor: 'good',
+  };
+  const tea = listen(createGame({ saved, debug: true }));
+  assert.ok(tea.line.includes(AROMA_RUMOR.good));
+  assert.equal(Object.hasOwn(tea, 'voice'), false);
+  assert.ok(!tea.line.includes(headline.fallback));
 });

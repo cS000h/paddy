@@ -2,7 +2,9 @@ import { voiceHtml } from './rumor.js';
 // 柜台（杂货铺、茶点摊、路南的摊子）和樟树下的茶桌。
 import { TEA_DEEDS } from '../content/market.js';
 import { ITEMS } from '../content/items.js';
-import { signed } from '../content/text.js';
+import { TEA_TEXT } from '../content/life-text.js';
+import { offlineVoiceLine } from '../shell/voice.js';
+import { fill, signed } from '../content/text.js';
 import { takeKind, kindOf } from '../content/pantry.js';
 import { button, actions, close, title, para, itemRow, itemList, esc } from './html.js';
 
@@ -159,7 +161,21 @@ function deedNote(deed) {
   return [head, effects.join('，')].filter(Boolean).join(' · ');
 }
 
-export function teaView(m, game) {
+function teaStory(m, game, voiceLine) {
+  if (m.voice && m.forecast) {
+    const { headline } = game.ask('narrate.morning');
+    if (headline?.key === m.voice) {
+      const line = voiceLine(headline);
+      if (line.text) {
+        const [before, after] = TEA_TEXT.listen.split('{gossip}');
+        return esc(fill(before, { forecast: m.forecast })) + voiceHtml(line) + esc(after);
+      }
+    }
+  }
+  return voiceHtml({ text: m.line || '树荫落在桌上。坐一会儿，听听村里的事。' });
+}
+
+export function teaView(m, game, _here, voiceLine = offlineVoiceLine) {
   const t = game.ask('tea');
   const [tea, taste] = t.tea;
   const rows = t.options.map(({ kind, reason }) => {
@@ -171,7 +187,7 @@ export function teaView(m, game) {
     });
   });
   return `${title('樟树下坐坐', taste)}
-    <p>${voiceHtml({ text: m.line || '树荫落在桌上。坐一会儿，听听村里的事。', ai: m.ai })}</p>
+    <p>${teaStory(m, game, voiceLine)}</p>
     ${itemList(rows, '')}
     ${actions(close('起身', false))}`;
 }

@@ -1,3 +1,4 @@
+import { teaView } from '../../src/panels/market.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CHRONICLE_TEXT } from '../../src/content/chronicle.js';
@@ -123,4 +124,31 @@ test('村志统计只在打开时取，同一天切换分支后更新，旧档�
   assert.equal(completeReads, 2);
   book = [];
   assert.match(render(), new RegExp(CHRONICLE_TEXT.empty));
+});
+
+test('茶摊按当前头条键换句，保留天气、标识和转义，旧键退回原句', () => {
+  const headline = { key: 'news.38.1', fallback: '昨天的规则风闻' };
+  const game = {
+    ask: name => (name === 'tea' ? { tea: ['茶', '清'], options: [] } : { headline }),
+  };
+  const modal = { line: '<原话>', forecast: '<晴>', voice: headline.key };
+  const online = item => {
+    assert.equal(item, headline);
+    return { text: '<模型话>', ai: true };
+  };
+  const model = teaView(modal, game, null, online);
+  assert.match(model, /明天可能&lt;晴&gt;。.*&lt;模型话&gt;.*AI 生成/);
+  assert.doesNotMatch(model, /<模型话>|<晴>|原话/);
+  const offline = teaView(modal, game);
+  assert.match(offline, /昨天的规则风闻/);
+  assert.doesNotMatch(offline, /voice-label/);
+  for (const voice of [undefined, 'old.key']) {
+    const fallback = teaView({ ...modal, voice, ai: true }, game, null, assert.fail);
+    assert.match(fallback, /&lt;原话&gt;/);
+    assert.doesNotMatch(fallback, /voice-label/);
+  }
+  assert.match(
+    teaView(modal, game, null, () => ({ text: '' })),
+    /&lt;原话&gt;/,
+  );
 });

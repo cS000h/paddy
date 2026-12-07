@@ -61,11 +61,13 @@ export function marketActions({ shell, run, here, world }) {
     },
     teaDo({ kind }) {
       const r = run('tea.do', { kind, at: here() });
-      if (r.ok) world.perform('sip');
-      if (r.ok)
-        shell.set({
-          modal: { ...shell.get().modal, line: r.facts.find(f => f.type === 'tea.done').data.line },
-        });
+      if (!r.ok) return;
+      world.perform('sip');
+      const { line, voice, forecast } = r.facts.find(f => f.type === 'tea.done').data;
+      const { voice: _voice, forecast: _forecast, ...modal } = shell.get().modal;
+      shell.set({
+        modal: { ...modal, line, ...(voice ? { voice } : {}), ...(forecast ? { forecast } : {}) },
+      });
     },
   };
 }

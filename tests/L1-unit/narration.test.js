@@ -54,16 +54,17 @@ test('秋社只按见闻说菜，长菜名整个省去，保留人物和真实�
   assert.match(line({ act: 'feastLeft' }), /还剩/);
   assert.match(line({ act: 'feastEmpty' }, 'chronicleLine', 'hero'), /^我空手/);
   assert.equal(line({ act: 'feastMissed' }, 'chronicleLine', 'hero'), '我没去秋社');
-  assert.deepEqual(
-    selectRumors(
-      [negative('feastLeft'), negative('feastEmpty'), negative('feastMissed')],
-      context({ festival: true }),
-    ),
-    [],
-  );
-  function negative(act) {
-    return { ...ready, act };
+  for (const act of ['feastLeft', 'feastEmpty', 'feastMissed']) {
+    const feast = { ...ready, act };
+    const ordinary = event(9, { who: 'hero', to: 'shi', knows: ['hero', 'shi', 'aman'] });
+    const [headline] = selectRumors([ordinary, feast], context({ festival: true }));
+    assert.equal(headline.event.act, act);
+    assert.equal(headline.speaker, 'aman');
   }
+  const unheard = { ...ready, act: 'feastMissed', to: null, knows: ['hero'] };
+  assert.deepEqual(selectRumors([unheard], context({ festival: true })), []);
+  const tasted = { ...ready, act: 'feastTasted', to: null };
+  assert.deepEqual(selectRumors([tasted], context({ festival: true })), []);
 });
 
 test('只挑昨天的事，略过闲聊，四天内同人同事不重说', () => {

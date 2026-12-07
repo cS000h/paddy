@@ -61,8 +61,6 @@ test('网关迟回时过夜先结束，收到以后只缓存通过二次校验�
   assert.equal(calls, 1);
   assert.deepEqual(app.line(item), { text: clean, ai: true, speaker: '桂嫂' });
   assert.equal(app.line({ ...item, facts: [{ act: 'dish' }] }).ai, false);
-  assert.equal(app.decorateModal({ kind: 'tea', line: item.fallback }).line, clean);
-  assert.equal(app.decorateModal({ kind: 'tea', line: '另有一件事' }).ai, undefined);
 });
 
 test('模拟句在当前页面可用，标注 AI 写且新实例读不到', async () => {

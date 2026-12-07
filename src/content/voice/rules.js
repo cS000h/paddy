@@ -111,5 +111,11 @@ export const FEAST_VOICE_LINES = Object.freeze({
   },
 });
 
-// 这三件事已有同一天的秋社便条；只有尝菜的人或夸菜才给风闻带来新消息。
-export const FEAST_NOTE_ACTS = Object.freeze(['feastLeft', 'feastEmpty', 'feastMissed']);
+// 宴席节令后第一天，这些宴席事件一定排在风闻头条。
+export const BANQUET_ACTS = Object.freeze([
+  'feastDish',
+  'feastTasted',
+  'feastLeft',
+  'feastEmpty',
+  'feastMissed',
+]);
