@@ -111,7 +111,7 @@ export function createChatter(scene, strangers) {
     frame(delta) {
       const dt = delta / 1000;
       clock += dt;
-      if (scene.map.indoor || scene.busy || scene.deps.shell.paused()) {
+      if (scene.map.indoor || scene.busy || scene.deps.shell.paused() || scene.feast?.quiet?.()) {
         reply = null;
         return;
       }

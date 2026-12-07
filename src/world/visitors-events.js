@@ -66,10 +66,14 @@ export function createFieldExtras(scene) {
   const held = new HeldItem(scene);
   const tableDishes = createTableDishes(scene);
   const crowd = createFairCrowd(scene);
-  let eventMark = null;
-  let eventRing = null;
-  let eventTween = null;
+  let eventMark = null,
+    eventRing = null,
+    eventTween = null,
+    wasFeastQuiet = false;
   const eventSpark = [];
+  const syncEventVisibility = quiet => {
+    for (const node of [eventRing, eventMark, ...eventSpark]) node?.setVisible(!quiet);
+  };
 
   function clearEvent() {
     eventTween?.stop();
@@ -202,6 +206,8 @@ export function createFieldExtras(scene) {
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
+      wasFeastQuiet = !!scene.feast?.quiet?.();
+      if (wasFeastQuiet) syncEventVisibility(true);
     }
   }
 
@@ -331,19 +337,9 @@ export function createFieldExtras(scene) {
           showEmote(scene, w, d.end === 'ok' ? 'heart' : d.end === 'bad' ? 'sweat' : 'tea');
         platform.audio.play(d.end === 'ok' ? 'harvest' : 'talk');
       } else if (
-        [
-          'day.started',
-          'action.performed',
-          'meal.cooked',
-          'tea.done',
-          'market.bought',
-          'time.passed',
-          'match.cast',
-          'prize.used',
-          'gift.given',
-          'decor.changed',
-          'display.changed',
-        ].includes(f.type)
+        'day.started action.performed meal.cooked tea.done market.bought time.passed match.cast prize.used gift.given decor.changed display.changed'
+          .split(' ')
+          .includes(f.type)
       ) {
         needSync = true;
       }
@@ -353,6 +349,8 @@ export function createFieldExtras(scene) {
 
   /** 每一帧：有动静的地方晃一晃，地上的野货闪一闪、踩上去就捡。 */
   function frame(delta) {
+    const quiet = !!scene.feast?.quiet?.();
+    if (quiet !== wasFeastQuiet) syncEventVisibility((wasFeastQuiet = quiet));
     stir.frame(delta);
     ground.frame(delta);
     visitFeast(walkers.values(), delta);

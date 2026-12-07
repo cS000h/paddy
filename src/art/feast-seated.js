@@ -157,11 +157,21 @@ function stripSideArm(g) {
   }
 }
 
-const SHIN_SHADE = new Map([
-  [P.ink2, P.r3],
+/** 正面坐姿小腿深一阶配色，覆盖 LOOKS 与 garments.js coats 的全部裤色。 */
+export const SHIN_SHADE = new Map([
   [P.ink3, P.ink2],
+  [P.ink2, P.r3],
+  [P.ink1, P.ink0],
   [P.u1, P.u2],
+  [P.u2, P.ink1],
+  [P.t2, P.t3],
   [P.t3, P.t4],
+  [P.r2, P.r3],
+  [P.r3, P.r4],
+  [P.i2, P.i3],
+  [P.i3, P.ink1],
+  [P.n3, P.ink1],
+  [P.p2, P.p3],
 ]);
 
 function drawLegs(g, dir, C) {
