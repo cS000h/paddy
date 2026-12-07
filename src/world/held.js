@@ -44,7 +44,59 @@ export class HeldItem {
     this.scene = scene;
     this.key = null;
     this.look = null;
+    this.carrying = false;
+    this.body = scene.add
+      .image(0, 0, '__DEFAULT')
+      .setOrigin(0.5, 30 / 32)
+      .setVisible(false);
+    this.hands = scene.add
+      .image(0, 0, '__DEFAULT')
+      .setOrigin(0.5, 30 / 32)
+      .setVisible(false);
     this.sprite = scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setVisible(false);
+    // 人物的位置和走路帧都更新后，再把器皿与手贴回同一帧。
+    this.draw = () => scene.guard(() => this.frame());
+    scene.events.on('postupdate', this.draw);
+  }
+
+  carry(player) {
+    const scene = this.scene;
+    const sprite = player.sprite;
+    const pose = art.POSES[Number(sprite.frame.name) % art.POSES.length] ?? 'stand';
+    const key = ['carry', player.look, player.dir, pose].join(':');
+    if (!scene.textures.exists(key + ':body')) {
+      const { body, hands } = art.carryFrame(player.look, player.dir, pose);
+      scene.textures.addCanvas(key + ':body', gridToCanvas(body));
+      scene.textures.addCanvas(key + ':hands', gridToCanvas(hands));
+    }
+    this.carrying = true;
+    sprite.setAlpha(0);
+    this.body
+      .setTexture(key + ':body')
+      .setPosition(sprite.x, sprite.y)
+      .setDepth(player.py)
+      .setVisible(true);
+    this.hands
+      .setTexture(key + ':hands')
+      .setPosition(sprite.x, sprite.y)
+      .setDepth(player.py + 0.5)
+      .setVisible(player.dir !== 'up');
+    const { x, y } = art.carryWareOffset(player.dir, pose, this.sprite.width);
+    this.sprite
+      .setScale(1)
+      .setOrigin(0, 0)
+      .setPosition(sprite.x - 8 + x, sprite.y - 30 + y)
+      .setDepth(player.py + (player.dir === 'up' ? -0.25 : 0.25))
+      .setVisible(true);
+  }
+
+  clearCarry(player) {
+    if (!this.carrying) return;
+    this.carrying = false;
+    if (!this.scene.performer.active) player.sprite.setAlpha(1);
+    this.body.setVisible(false);
+    this.hands.setVisible(false);
+    this.sprite.setOrigin(0.5, 1);
   }
 
   /** 每一帧调用：照底栏选中的那一格换图，摆到人手上。 */
@@ -78,6 +130,8 @@ export class HeldItem {
       }
     }
     const busy = this.scene.performer.active || player.pose || !player.sprite.visible;
+    if (ware && this.look && !busy) return this.carry(player);
+    this.clearCarry(player);
     if (!this.look || busy) return this.sprite.setVisible(false);
     const s = player.sprite;
     // 走路时手跟着一上一下
@@ -102,6 +156,10 @@ export class HeldItem {
   }
 
   destroy() {
+    this.scene.events.off('postupdate', this.draw);
+    this.clearCarry(this.scene.player);
+    this.body.destroy();
+    this.hands.destroy();
     this.sprite.destroy();
   }
 }

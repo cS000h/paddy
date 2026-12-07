@@ -135,7 +135,7 @@ function torso(g, L, x0, x1, drop) {
 }
 
 // 正面和背面
-function facing(g, L, pose, back) {
+function facing(g, L, pose, back, arms) {
   const drop = pose === 'strike' ? 1 : 0;
   const top = 5 + drop;
   legs(g, L, pose, [5, 9], drop);
@@ -161,20 +161,22 @@ function facing(g, L, pose, back) {
     g.rect(x, from, 2, to - from + 1, L.cloth).vline(x + (x < 8 ? 0 : 1), from, to, L.shade);
     g.rect(x, hand, 2, 1, P.k1);
   };
-  if (pose === 'raise') {
-    arm(2, 13, 18, 12);
-    arm(12, 13, 18, 12);
-  } else if (pose === 'strike') {
-    g.line(3, 18 + drop, 6, 23 + drop, L.cloth).line(2, 18 + drop, 5, 23 + drop, L.shade);
-    g.line(12, 18 + drop, 9, 23 + drop, L.cloth).line(13, 18 + drop, 10, 23 + drop, L.shade);
-    if (!back) g.rect(6, 24 + drop, 4, 1, P.k1);
-  } else if (pose === 'ready') {
-    arm(3, 18, 20, 21);
-    arm(11, 18, 20, 21);
-  } else {
-    const swing = pose === 'walkA' ? [-1, 1] : pose === 'walkB' ? [1, -1] : [0, 0];
-    arm(2, 17, 21 + swing[0], 22 + swing[0]);
-    arm(12, 17, 21 + swing[1], 22 + swing[1]);
+  if (arms) {
+    if (pose === 'raise') {
+      arm(2, 13, 18, 12);
+      arm(12, 13, 18, 12);
+    } else if (pose === 'strike') {
+      g.line(3, 18 + drop, 6, 23 + drop, L.cloth).line(2, 18 + drop, 5, 23 + drop, L.shade);
+      g.line(12, 18 + drop, 9, 23 + drop, L.cloth).line(13, 18 + drop, 10, 23 + drop, L.shade);
+      if (!back) g.rect(6, 24 + drop, 4, 1, P.k1);
+    } else if (pose === 'ready') {
+      arm(3, 18, 20, 21);
+      arm(11, 18, 20, 21);
+    } else {
+      const swing = pose === 'walkA' ? [-1, 1] : pose === 'walkB' ? [1, -1] : [0, 0];
+      arm(2, 17, 21 + swing[0], 22 + swing[0]);
+      arm(12, 17, 21 + swing[1], 22 + swing[1]);
+    }
   }
   head(g, L, top, HEAD, !back);
   if (back) {
@@ -202,7 +204,7 @@ function facing(g, L, pose, back) {
 }
 
 // 侧面（朝右；朝左是它的镜像）
-function side(g, L, pose) {
+function side(g, L, pose, arms) {
   const drop = pose === 'strike' ? 1 : 0;
   const top = 5 + drop;
   if (pose === 'walkA' || pose === 'walkB') {
@@ -217,16 +219,18 @@ function side(g, L, pose) {
     g.rect(8, 20 + drop, 3, 5, P.i1)
       .set(9, 21 + drop, P.l0)
       .set(10, 23 + drop, P.l0);
-  if (pose === 'raise') {
-    g.line(8, 18, 11, 13, L.shade).line(9, 18, 12, 13, L.cloth).rect(11, 11, 2, 2, P.k1);
-  } else if (pose === 'strike') {
-    g.rect(9, 19 + drop, 5, 2, L.cloth)
-      .hline(9, 13, 20 + drop, L.shade)
-      .rect(13, 19 + drop, 2, 2, P.k1);
-  } else {
-    const swing = pose === 'ready' ? 3 : pose === 'walkA' ? 2 : pose === 'walkB' ? -2 : 0;
-    g.line(7, 18, 7 + swing, 22, L.shade).line(8, 18, 8 + swing, 22, L.shade);
-    g.rect(7 + swing, 23, 2, 1, P.k1);
+  if (arms) {
+    if (pose === 'raise') {
+      g.line(8, 18, 11, 13, L.shade).line(9, 18, 12, 13, L.cloth).rect(11, 11, 2, 2, P.k1);
+    } else if (pose === 'strike') {
+      g.rect(9, 19 + drop, 5, 2, L.cloth)
+        .hline(9, 13, 20 + drop, L.shade)
+        .rect(13, 19 + drop, 2, 2, P.k1);
+    } else {
+      const swing = pose === 'ready' ? 3 : pose === 'walkA' ? 2 : pose === 'walkB' ? -2 : 0;
+      g.line(7, 18, 7 + swing, 22, L.shade).line(8, 18, 8 + swing, 22, L.shade);
+      g.rect(7 + swing, 23, 2, 1, P.k1);
+    }
   }
   SIDE_HEAD.forEach(([x0, x1], row) => {
     g.hline(x0, x1, top + row, L.hair);
@@ -246,13 +250,13 @@ function side(g, L, pose) {
 }
 
 /** 画一帧。 */
-export function personFrame(look, dir, pose) {
+export function personFrame(look, dir, pose, arms = true) {
   const [base, coat, style, length, hat] = look.split('/');
   const L = LOOKS[base];
   if (!L) throw new Error('没有这个外观：' + look);
   const g = new Grid(FRAME_W, FRAME_H);
-  if (dir === 'down' || dir === 'up') facing(g, L, pose, dir === 'up');
-  else side(g, L, pose);
+  if (dir === 'down' || dir === 'up') facing(g, L, pose, dir === 'up', arms);
+  else side(g, L, pose, arms);
   g.outline(P.ink1);
   const view = dir === 'left' ? 'right' : dir;
   const dressed = coat && coat !== 'plain' ? clothed(g, coat, view, pose) : g;

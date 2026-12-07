@@ -276,4 +276,23 @@ writeFileSync(path.join(out, 'items.png'), gridToPng(enlarge(icons, 5)));
   plate.vline(blockW + 2, 2, plate.h - 3, P.t2);
   writeFileSync(path.join(out, 'feast-seated.png'), gridToPng(enlarge(plate, 8)));
 }
+{
+  const sample = new Grid(6 * 24, 4 * 34);
+  sample.data.fill(P.paper1);
+  for (const [group, ware] of ['bowl_held', 'wok_held'].entries()) {
+    const dish = art.wareArt(ware).grid;
+    for (const [row, dir] of art.DIRS.entries()) {
+      for (const [col, pose] of art.CARRY_POSES.entries()) {
+        const x = (group * 3 + col) * 24 + 4;
+        const y = row * 34;
+        const { body, hands } = art.carryFrame('hero', dir, pose);
+        const offset = art.carryWareOffset(dir, pose, dish.w);
+        if (dir === 'up') sample.blit(dish, x + offset.x, y + offset.y);
+        sample.blit(body, x, y);
+        if (dir !== 'up') sample.blit(dish, x + offset.x, y + offset.y).blit(hands, x, y);
+      }
+    }
+  }
+  writeFileSync(path.join(out, 'carry.png'), gridToPng(enlarge(sample, 6)));
+}
 console.log('写好了：', out);

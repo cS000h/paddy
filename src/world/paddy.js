@@ -1,4 +1,7 @@
-import { PADDY } from '../content/paddy.js';
+import { REAP_LINE } from '../content/harvest-steps.js';
+import { fill } from '../content/text.js';
+import { harvestStepFor } from '../shell/harvest-steps.js';
+import { PADDY, RICE_VARIETIES } from '../content/paddy.js';
 import {
   PADDY_WATERS,
   PADDY_CROPS,
@@ -96,6 +99,43 @@ export function paddyHint(scene, t) {
   return { text: reason || verb, verb, ok: !reason };
 }
 
+// 画面记住还没割到的格子。离开场景后只按规则里的稻茬重画。
+const visuals = new WeakMap();
+const cellKey = (x, y) => x + ':' + y;
+const REAP_MS = 1200;
+
+function reapStrip(scene, strip, target, finish) {
+  const visual = visuals.get(scene);
+  if (!visual) return finish();
+  const cells = visual.cells
+    .filter(c => paddyStrip(c.x, c.y) === strip)
+    .sort((a, b) => Math.abs(a.y - target.y) - Math.abs(b.y - target.y) || a.x - b.x);
+  scene.player.stop();
+  scene.busy = true;
+  scene.player.setPose('raise');
+  cells.forEach(({ x, y }, i) => {
+    scene.time.delayedCall(((i + 1) * REAP_MS) / cells.length, () =>
+      scene.guard(() => {
+        visual.left.delete(cellKey(x, y));
+        visual.refresh();
+        if (i % 4 === 0) scene.player.setPose('strike');
+        if (i % 4 === 2) scene.player.setPose('raise');
+        scene.effects?.straw?.(x * TILE + 8, y * TILE + 10);
+      }),
+    );
+  });
+  scene.time.delayedCall(REAP_MS, () =>
+    scene.guard(() => {
+      visual.left.clear();
+      visual.refresh();
+      scene.player.setPose(null);
+      scene.busy = false;
+      scene.hintKey = '';
+      finish();
+    }),
+  );
+}
+
 export function doPaddy(scene, t, item = null) {
   const { game, shell, platform } = scene.deps;
   const q = game.ask('paddy', scene.at(), t);
@@ -113,13 +153,35 @@ export function doPaddy(scene, t, item = null) {
     if (ready.length > 1) return shell.set({ modal: { kind: 'paddyMill', options: ready } });
     item = ready[0]?.item ?? q.poundItem ?? q.pound[0].item;
   }
+  const visual = visuals.get(scene);
+  const strip = paddyStrip(t.x, t.y);
+  if (t.mode === 'reap' && visual) {
+    for (const c of visual.cells)
+      if (paddyStrip(c.x, c.y) === strip) visual.left.add(cellKey(c.x, c.y));
+  }
   const out = scene.send('paddy.' + t.mode, t, item ? { item } : {});
-  if (!out.ok) return out;
+  if (!out.ok) {
+    if (t.mode === 'reap') visual?.left.clear();
+    const missing =
+      (t.mode === 'thresh' && !q.sheaves.japonica && !q.sheaves.glutinous) ||
+      (t.mode === 'pound' && q.poundItem === null);
+    const next = missing ? harvestStepFor(game) : null;
+    if (next) scene.time.delayedCall(950, () => scene.guard(() => shell.toast(next.text)));
+    return out;
+  }
   const event = out.facts.find(
     f =>
       f.type === { reap: 'paddy.reaped', thresh: 'paddy.threshed', pound: 'paddy.pounded' }[t.mode],
   );
   const d = event?.data;
+  if (t.mode === 'reap' && d) {
+    platform.audio.play('harvest');
+    reapStrip(scene, d.strip, t, () => {
+      const n = game.ask('paddy').strips.filter(s => !s.cutBy).length;
+      shell.toast(fill(REAP_LINE, { variety: RICE_VARIETIES[d.variety].name, n }), true);
+    });
+    return out;
+  }
   scene.performer.play('paddy:' + t.mode, {
     target: { x: t.x, y: t.y },
     then: () => {
@@ -186,6 +248,7 @@ export function setupPaddy(scene) {
       .setDepth((bucket.y + 1) * TILE - 2 + i / 10),
   );
   let last = '';
+  const left = new Set();
   const refresh = () => {
     const q = scene.deps.game.ask('paddy');
     const count = q.sheaves.japonica + q.sheaves.glutinous;
@@ -195,13 +258,20 @@ export function setupPaddy(scene) {
       gate.look = look;
       if (scene.season !== null) scene.dress(gate);
     }
-    const key = [q.stage, q.level, q.dryDays, q.flooded, ...q.strips.map(s => s.cutBy), count].join(
-      ':',
-    );
+    const key = [
+      q.stage,
+      q.level,
+      q.dryDays,
+      q.flooded,
+      ...q.strips.map(s => s.cutBy),
+      count,
+      left.size,
+    ].join(':');
     if (key === last) return;
     last = key;
     for (const c of cells) {
-      const { water, crop, variant: v } = paddyLook(q, c.x, c.y);
+      const { water, crop: current, variant: v } = paddyLook(q, c.x, c.y);
+      const crop = left.has(cellKey(c.x, c.y)) ? 'ripe' : current;
       c.ground.setTexture(groundKey(water, v));
       c.plant.setVisible(!!crop);
       if (crop) {
@@ -211,6 +281,11 @@ export function setupPaddy(scene) {
     }
     bundles.forEach((sprite, i) => sprite.setVisible(i < count));
   };
+  visuals.set(scene, { cells, left, refresh });
   refresh();
-  return scene.deps.game.onCommit(() => refresh());
+  const off = scene.deps.game.onCommit(refresh);
+  return () => {
+    off();
+    visuals.delete(scene);
+  };
 }

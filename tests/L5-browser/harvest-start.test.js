@@ -2,10 +2,51 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { launch, root, serve } from './browser.js';
+import { launch, root, serve, shot } from './browser.js';
 import { KEY } from '../../src/platform/storage.js';
 import { PLAYLOG_KEY } from '../../src/platform/playlog.js';
 import { harvestRoute } from '../harvest-route.js';
+import { PADDY } from '../../src/content/paddy.js';
+import { HARVEST_STEPS } from '../../src/content/harvest-steps.js';
+
+async function placeAndAct(page, at) {
+  return page.evaluate(({ x, y, dir }) => {
+    const scene = window.__dao.world.scene();
+    const player = scene.player;
+    player.stop();
+    player.px = x * 16 + 8;
+    player.py = y * 16 + 13;
+    player.face(dir);
+    player.sync();
+    scene.cameras.main.centerOn(player.px, player.py);
+    return scene.act();
+  }, at);
+}
+
+async function halfReaped(page, strip) {
+  return page.evaluate(
+    ({ left, right, north, south }) => {
+      const scene = window.__dao.world.scene();
+      if (innerHeight <= 300) scene.cameras.main.setFollowOffset(0, -36);
+      let now = performance.now();
+      for (let i = 0; i < 30; i++) scene.game.step((now += 1000 / 60), 1000 / 60);
+      scene.time.paused = true;
+      const cells = scene.children.list.filter(
+        ({ x, y, texture }) =>
+          x >= left * 16 &&
+          x <= right * 16 &&
+          y >= north * 16 &&
+          y <= south * 16 &&
+          texture?.key?.startsWith('paddy:crop:'),
+      );
+      return {
+        ripe: cells.filter(s => s.texture.key.startsWith('paddy:crop:ripe:')).length,
+        stubble: cells.filter(s => s.texture.key.startsWith('paddy:crop:stubble:')).length,
+      };
+    },
+    { ...strip, north: PADDY.north, south: PADDY.south },
+  );
+}
 
 test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直达后完整走到次日', async t => {
   const browser = await launch();
@@ -22,7 +63,7 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
   t.after(() => server.close());
   for (const touch of [false, true]) {
     const context = await browser.newContext({
-      viewport: touch ? { width: 690, height: 340 } : { width: 1280, height: 750 },
+      viewport: touch ? { width: 640, height: 300 } : { width: 1280, height: 750 },
       hasTouch: touch,
       acceptDownloads: true,
     });
@@ -93,7 +134,43 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       );
       const originalAfterSwitch = await p.evaluate(key => localStorage.getItem(key), KEY);
       await morning.locator('[data-do="close"]').click();
+      const device = touch ? 'phone' : 'desktop';
+      const step = id =>
+        p.locator('[data-step="harvest.' + id + '"]').waitFor({ state: 'attached' });
+      await step('reap');
+      assert.doesNotMatch(await p.locator('[data-step="harvest.reap"]').textContent(), /锄/);
+      await shot(p, '154-' + device + '-start.png');
+      const refused = await placeAndAct(p, {
+        x: PADDY.mortar.x + 1,
+        y: PADDY.mortar.y,
+        dir: 'left',
+      });
+      assert.equal(refused?.ok, false);
+      const captions = p.locator('.captions');
+      await captions.getByText(HARVEST_STEPS.reap.text, { exact: true }).waitFor();
+      await shot(p, '154-' + device + '-mortar.png');
       const note = await harvestRoute({
+        step,
+        reap: async ({ at }, strip) => {
+          const out = await placeAndAct(p, at);
+          assert.equal(out?.ok, true);
+          const { ripe, stubble } = await halfReaped(p, strip);
+          assert.ok(stubble > 0 && stubble < ripe, JSON.stringify({ ripe, stubble }));
+          await shot(p, '154-' + device + '-reaping.png');
+          await p.evaluate(() => {
+            window.__dao.world.scene().time.paused = false;
+          });
+          await p.waitForFunction(() => !window.__dao.world.scene().busy);
+          await step('thresh');
+          await p.waitForFunction(() =>
+            Array.from(document.querySelectorAll('.caption.band')).some(
+              el =>
+                el.textContent.startsWith('割完一垄') &&
+                Number(getComputedStyle(el).opacity) >= 0.95,
+            ),
+          );
+          await shot(p, '154-' + device + '-sheaf.png');
+        },
         ask: (name, ...args) =>
           p.evaluate(([name, args]) => window.__dao.game.ask(name, ...args), [name, args]),
         dispatch: (type, input) =>
