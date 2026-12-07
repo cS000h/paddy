@@ -11,6 +11,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
 };
 
 export async function serveStatic(req, res, folder, pathname) {
