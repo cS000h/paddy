@@ -1,6 +1,5 @@
 import { Grid } from './pixel.js';
 import { P, SHADOW } from './palette.js';
-import { personFrame } from './people.js';
 import { wareArt } from './ware.js';
 
 export function feastTablePart(part) {
@@ -199,44 +198,6 @@ export function feastSteam(frame) {
     g.wash(x + frame, y - frame * 2, P.paper0, a);
     g.wash(x + frame + 1, y - frame * 2 + 1, P.w0, a * 0.65);
     g.wash(17 - x - frame, y - frame, P.paper0, a * 0.7);
-  }
-  return g;
-}
-
-export function feastSeated(look, dir, pose) {
-  const frame = personFrame(
-    look,
-    dir,
-    pose === 'bite' ? 'raise' : pose === 'reach' ? 'strike' : 'stand',
-  );
-  const g = new Grid(22, 31);
-  for (let y = 0; y <= (dir === 'up' ? 23 : 24); y++)
-    for (let x = 0; x < frame.w; x++) {
-      const c = frame.get(x, y);
-      if (c) g.set(x + 3, y, c);
-    }
-  const cuff = frame.get(8, 25) || P.e4;
-  if (dir === 'left' || dir === 'right') {
-    // 大腿搭在凳面上，膝盖前送，鞋跟落在凳腿前。
-    const toe = dir === 'left' ? 5 : 15;
-    g.hline(Math.min(toe, 10), Math.max(toe + 2, 12), 24, P.ink1)
-      .rect(toe, 25, 3, 3, cuff)
-      .rect(toe, 28, 3, 2, P.ink1);
-  } else if (dir === 'up') {
-    // 背对镜头时，腿在凳面与桌子的另一侧；镜头只看得到落在凳面上的衣摆。
-    g.hline(7, 14, 24, P.ink1);
-  } else {
-    g.rect(6, 24, 3, 4, cuff)
-      .rect(13, 24, 3, 4, cuff)
-      .hline(5, 8, 29, P.ink1)
-      .hline(13, 16, 29, P.ink1);
-  }
-  if (pose !== 'rest') {
-    const chop = pose === 'reach' ? 4 : 2;
-    if (dir === 'right') g.line(16, 19, 16 + chop, 17, P.h0);
-    if (dir === 'left') g.line(5, 19, 5 - chop, 17, P.h0);
-    if (dir === 'down') g.line(13, 18, 17, 18 + chop, P.h0);
-    if (dir === 'up') g.line(15, 17, 17, 15 - chop, P.h0);
   }
   return g;
 }
