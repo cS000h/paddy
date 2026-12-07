@@ -34,11 +34,25 @@ function stampPlugin() {
   };
 }
 
+// 平台构建时填入网关地址；不设时产物与默认构建一致。
+export function voiceGatewayPlugin(value = process.env.VOICE_GATEWAY) {
+  return {
+    name: 'voice-gateway',
+    transformIndexHtml(html) {
+      if (!value) return html;
+      if (/["<>\s]/u.test(value)) throw new Error('VOICE_GATEWAY 的值不合法');
+      const meta = 'name="voice-gateway" content=""';
+      if (!html.includes(meta)) throw new Error('index.html 的 voice-gateway meta 已变更');
+      return html.replace(meta, () => `name="voice-gateway" content="${value}"`);
+    },
+  };
+}
+
 // 浏览器优先。base 用相对路径，这样 dist/ 放到任何静态站点的子目录里都能跑
 // （GitHub Pages 的 /paddy/ 也是子目录，不用另配）。
 export default defineConfig({
   base: './',
-  plugins: [stampPlugin()],
+  plugins: [stampPlugin(), voiceGatewayPlugin()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 2500 },

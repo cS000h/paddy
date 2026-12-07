@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "description": "《稻》：中式田园像素生活 RPG（开发中）",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

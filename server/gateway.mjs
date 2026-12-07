@@ -164,7 +164,12 @@ export function createGateway({
     }
     if (req.method === 'GET') return send(res, 200, { mode: config.mode, model: config.model });
     if (req.method !== 'POST') return send(res, 405, { reason: 'method' });
-    if (!budget.allow(req.socket.remoteAddress)) return send(res, 429, { reason: 'rate_limit' });
+    // 仅在可信反向代理后开启。该头可伪造，只用于公平分配每分钟批数；当日额度仍是总闸。
+    const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+      .split(',')[0]
+      .trim();
+    const ip = env.VOICE_TRUST_PROXY === '1' && forwarded ? forwarded : req.socket.remoteAddress;
+    if (!budget.allow(ip)) return send(res, 429, { reason: 'rate_limit' });
     if (Number(req.headers['content-length']) > maxBody) {
       req.resume();
       return send(res, 413, { reason: 'body_size' });
