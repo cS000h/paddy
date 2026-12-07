@@ -232,7 +232,10 @@ function mockSamples() {
   }));
 }
 
-export async function main(argv = process.argv.slice(2)) {
+export async function main(
+  argv = process.argv.slice(2),
+  { log = console.log, progress = s => process.stderr.write(s) } = {},
+) {
   const options = Object.fromEntries(
     ['gateway', 'n', 'arm', 'out', 'days'].map(key => [key, { type: 'string' }]),
   );
@@ -285,7 +288,7 @@ export async function main(argv = process.argv.slice(2)) {
       : (items, arm) =>
           paced(items, transport, done => {
             if (done % 30 === 0 || done === items.length)
-              process.stderr.write(arm + ' ' + done + '/' + items.length + '\n');
+              progress(arm + ' ' + done + '/' + items.length + '\n');
           });
   const results = await evaluate(
     shuffled(source).slice(0, n),
@@ -304,7 +307,7 @@ export async function main(argv = process.argv.slice(2)) {
   await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify(report, null, 2) + '\n');
   await writeFile(out.replace(/\.json$/, '.md'), md);
-  console.log(md);
+  log(md);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
