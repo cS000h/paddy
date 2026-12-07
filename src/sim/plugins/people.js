@@ -8,6 +8,7 @@
 // 'action.cost' 计算管道（饿了、渴了、有本事、吃了什么，都在那里加减），并发出 action.performed。
 // 一觉能歇回多少，经过 'sleep.restore' 计算管道（睡得晚、空着肚子，都在那里扣）。
 import { is, check } from '../../kernel/schema.js';
+import { ENERGY_LINES } from '../../content/body.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { PEOPLE, HERO, ON_MAP } from '../../content/people.js';
 import { ENERGY_MAX } from '../../content/items.js';
@@ -112,7 +113,7 @@ export const people = {
     const spend = ctx.own((w, s, id, fact) => {
       const p = me(w);
       const q = quote(w, id, s);
-      if (p.energy < q.value) refuse('太累了，回屋歇一歇吧');
+      if (p.energy < q.value) refuse(ENERGY_LINES.tired);
       p.energy -= q.value;
       const spec = ACTIONS[id];
       const extra = reasons(q).map(x => x.label + sign(x.delta));

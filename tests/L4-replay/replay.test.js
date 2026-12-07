@@ -121,11 +121,11 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
     assert.ok(game.dispatch('sleep').ok);
   }
   const actual = fingerprint(JSON.stringify(game.save()));
-  assert.equal(actual, '606f12ad', '水田管水回放指纹应保持固定：' + actual);
+  assert.equal(actual, '33097f91', '水田管水回放指纹应保持固定：' + actual);
 });
 
 // #149 锁住秋社次日的存档，避免旧便条被后续清早覆盖后，长回放看不出差别。
-const GOLDEN_FEAST = { atTable: 'fd31a8df', atDawn: '85c73fb7', after: '2b573676' };
+const GOLDEN_FEAST = { atTable: '4fe34614', atDawn: '48d9ab22', after: '417b5f2c' };
 
 test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，两次存档相同', () => {
   const run = () => {

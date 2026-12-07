@@ -16,6 +16,7 @@ import { TEMPERS, ATTRS } from '../../src/content/traits.js';
 import { WHY } from '../../src/content/opinion.js';
 import { ITEMS } from '../../src/content/items.js';
 import { ON_MAP } from '../../src/content/people.js';
+import { QIUSHE_DOING } from '../../src/content/qiushe-day.js';
 import { feastOn } from '../../src/sim/plugins/almanac.js';
 
 const SHEET = { reason: 'keeper', keepsake: 'sickle', family: 'poor', friend: 'gui' };
@@ -313,7 +314,7 @@ test('秋社提前三天提、前一天备，午后六人到齐；节令局面�
     wait(g, 10);
     const gathered = g.ask('residents').filter(p => p.place === 'tea');
     assert.deepEqual(gathered.map(p => p.id).sort(), [...ON_MAP].sort());
-    assert.ok(gathered.every(p => p.doing.startsWith('秋社')));
+    for (const resident of gathered) assert.equal(resident.doing, QIUSHE_DOING[resident.id].feast);
     const live = g.ask('scenes').find(e => SCENES[e.id].feast === 'qiushe');
     assert.ok(live?.now);
     cast.add(live.id);

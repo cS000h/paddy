@@ -3,6 +3,7 @@
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { dateOf, isFairDay } from '../../content/calendar.js';
+import { BODY } from '../../content/body.js';
 import { TEAS, TEA_DEEDS } from '../../content/market.js';
 import { ROUTINE_DAY } from '../../content/people.js';
 import { CHESS_TEXT, TEA_GOSSIP, TEA_TEXT } from '../../content/life-text.js';
@@ -54,8 +55,10 @@ export const teahouse = {
       if (!KINDS.includes(kind)) return '茶摊没有这件事';
       const id = people.who(w);
       if (kind === 'drink') {
-        const flaskFull = !pack.flask.has(w, id) || pack.flask.left(w, id) >= 3;
-        return body.get(w, id).thirst >= 95 && flaskFull ? '不渴，喝不下了' : null;
+        const flaskFull = !pack.flask.has(w, id) || pack.flask.left(w, id) >= BODY.flaskSips;
+        const rested = people.me(w).energy >= TEA_DEEDS.drink.tiredBelow;
+        const hydrated = body.get(w, id).thirst >= BODY.notThirsty;
+        return hydrated && flaskFull && rested ? TEA_TEXT.full : null;
       }
       if (w.teaDays[id][kind] === w.clock.day) return '今天已经做过了';
       if (w.clock.minute >= ROUTINE_DAY.home) return '茶客已经散了，明天再来';
@@ -82,10 +85,12 @@ export const teahouse = {
         const [tea, taste] = teaOf(w);
         store.pay(w, -deed.coins, '一碗茶');
         body.drink(w, id, deed.water, '喝茶');
-        body.mood(w, id, deed.mood, '坐下喝碗茶');
+        body.mood(w, id, deed.mood, TEA_TEXT.rest);
+        people.restore(w, id, deed.energy, TEA_TEXT.rest);
         pack.flask.fill(w, id);
         line = fill(TEA_TEXT.drink, { tea, taste });
         fact('water.drunk', { who: id, source: 'tea', line });
+        clock.elapse(w, deed.minutes, fact);
       } else {
         w.teaDays[id][kind] = w.clock.day;
         people.spend(w, draft, kind === 'hawk' ? 'hawk' : 'teaChat', fact);
