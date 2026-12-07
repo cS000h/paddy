@@ -3,7 +3,7 @@
 // 这一锅的节拍由世界的种子和这户第几回烧火（fires）定，所以面板先问到的和出锅时判的是同一份。
 import { ITEMS, seasonal, inSeason, kindOf, plainOf } from '../content/pantry.js';
 import { FINE_HEAT } from '../content/quality.js';
-import { METHODS, QUALITY, HEAT, CUTS, POT, FLAVOR } from '../content/recipes.js';
+import { METHODS, QUALITY, HEAT, CUTS, POT, FLAVOR, FRESH_PREFIX } from '../content/recipes.js';
 import { BUFFS, buffUses } from '../content/body.js';
 import { dateOf } from '../content/calendar.js';
 import { dishName } from './cuisine-name.js';
@@ -120,7 +120,7 @@ export function previewMeal(w, input, compute, who, fires = 0) {
   r.beats = verdict?.beats || null;
   r.quality = q;
   const pot = r.full * counts.full;
-  const label = r.fresh ? (r.base === '白粥' ? '新米粥' : '新米' + r.base) : r.base;
+  const label = r.fresh ? (r.base === '白粥' ? '新米粥' : FRESH_PREFIX + r.base) : r.base;
   r.name = (twist ? twist.prefix : QUALITY[q].prefix) + label;
   if (twist) {
     r.twist = twist.id;

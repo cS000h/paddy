@@ -1,6 +1,11 @@
 import { refuse } from '../../kernel/dispatch.js';
 import { FEASTS } from '../../content/almanac.js';
-import { BANQUET, BANQUET_LINES } from '../../content/banquet.js';
+import {
+  BANQUET,
+  BANQUET_GIVEN,
+  BANQUET_GIVEN_NEXT,
+  BANQUET_LINES,
+} from '../../content/banquet.js';
 import { TEA_FEAST_DEFAULT } from '../../content/maps/village.js';
 import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { potOf } from '../../content/table.js';
@@ -119,12 +124,34 @@ export const feast = {
       const player = people.who(w);
       b.seats = guestSeats(player, seat);
       b.sat = seat >= 0;
-      b.result = eatBanquet(w, b, player, seat, opinion, choices);
+      const { result, tastes, responses } = eatBanquet(w, b, player, seat, opinion, choices);
+      b.result = result;
       b.done = true;
       for (const t of b.result.reactions) {
         if (t.kind === 'praise' || !Object.hasOwn(b.said, t.by) || b.said[t.by].kind === 'plain')
           b.said[t.by] = { name: t.name, kind: t.kind, why: t.why, line: t.line };
         if (t.why) opinion.note(w, t.by, player, t.why, undefined, b.day);
+      }
+      const to = choices?.give?.to;
+      const offered = to && result.meals[to][0];
+      let given;
+      if (offered) {
+        const { id, name } = offered;
+        b.said[to] = {
+          kind: 'plain',
+          name,
+          why: null,
+          line: BANQUET_GIVEN_NEXT[to].replace('{dish}', name),
+        };
+        given = {
+          id,
+          by: to,
+          name,
+          kind: 'plain',
+          reason: 'given',
+          line: BANQUET_GIVEN[to].replace('{dish}', name),
+          given: true,
+        };
       }
       if (b.sat) {
         b.result.eaten.forEach((c, i) => {
@@ -135,28 +162,11 @@ export const feast = {
           body.mood(w, player, BANQUET.festiveMood, '秋社吃得应景');
       }
       spread(w, b, player);
-      const to = choices?.give?.to;
-      const offered = to && b.result.meals[to][0];
       if (offered) opinion.note(w, to, player, BANQUET.giftOpinion, undefined, b.day);
-      // 让菜的当场反应只随事实发出，不进入宴席结果或次日传话。
-      const shared = offered
-        ? {
-            reactions: [
-              ...b.result.reactions,
-              {
-                id: offered.id,
-                by: to,
-                name: offered.name,
-                kind: 'plain',
-                line: BANQUET_LINES.thanks,
-                given: true,
-              },
-            ],
-          }
-        : {};
       emit(b.sat ? 'feast.sat' : 'feast.settled', {
-        ...b.result,
-        ...shared,
+        ...result,
+        reactions: given ? [...responses, given] : responses,
+        tastes,
         who: player,
         day: b.day,
         guests: b.seats.length,

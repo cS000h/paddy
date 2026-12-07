@@ -104,17 +104,37 @@ export function banquetScore(dish, guest, player, opinion, jitter) {
   );
 }
 
+const goodHeat = dish => dish.quality === 'great' || dish.quality === 'good';
+
+export function banquetReason(dish, guest) {
+  if (dish.quality === 'raw' || dish.quality === 'burnt') return 'bad';
+  if (PEOPLE[guest].favorite === dish.base) return 'favorite';
+  if (dish.fresh) return 'fresh';
+  if (dish.fits) return 'fits';
+  return goodHeat(dish) ? 'praise' : 'plain';
+}
+
+const tastingKind = (dish, reason) =>
+  reason === 'bad' ? 'bad' : goodHeat(dish) ? 'praise' : 'plain';
+
 export function tasting(dish, guest) {
-  const good = dish.quality === 'great' || dish.quality === 'good';
-  const bad = dish.quality === 'raw' || dish.quality === 'burnt';
-  const kind = good ? 'praise' : bad ? 'bad' : 'plain';
-  const why = good ? (dish.fits || dish.fresh ? 'feasted' : 'tasted') : bad ? 'cool' : null;
+  const reason = banquetReason(dish, guest);
+  const kind = tastingKind(dish, reason);
+  const why =
+    kind === 'praise'
+      ? dish.fits || dish.fresh
+        ? 'feasted'
+        : 'tasted'
+      : kind === 'bad'
+        ? 'cool'
+        : null;
   return {
     by: guest,
     name: dish.name,
     kind,
     why,
-    line: BANQUET_SAY[guest][kind].replace('{dish}', dish.name),
+    line: BANQUET_SAY[guest][reason].replace('{dish}', dish.name),
+    reason,
   };
 }
 
@@ -145,6 +165,8 @@ export function eatBanquet(w, table, player, playerSeat, opinion, choices) {
     .sort((a, b) => Number(b.fits) - Number(a.fits));
   const meals = Object.fromEntries(seats.map(({ id }) => [id, []]));
   const reactions = [];
+  const responses = [];
+  const tastes = [];
   const eaten = [];
   let firstEmpty = null;
   let favorite = null;
@@ -166,8 +188,15 @@ export function eatBanquet(w, table, player, playerSeat, opinion, choices) {
       if (!pick) continue;
       const { dish, score } = pick;
       meals[id].push(take(dish));
-      if (dish.by !== player) continue;
-      const reaction = tasting(dish, id);
+      if (dish.by !== player) {
+        const reason = banquetReason(dish, id);
+        tastes.push({ by: id, id: dish.id, kind: tastingKind(dish, reason), reason });
+        continue;
+      }
+      const response = tasting(dish, id);
+      const { reason, ...reaction } = response;
+      tastes.push({ by: id, id: dish.id, kind: reaction.kind, reason });
+      responses.push(response);
       reactions.push(reaction);
       if (!favorite || score > favorite.score) favorite = { ...reaction, score };
     }
@@ -182,13 +211,17 @@ export function eatBanquet(w, table, player, playerSeat, opinion, choices) {
   }
   const brought = dishes.filter(d => d.by === player).length;
   return {
-    meals,
-    eaten,
-    reactions,
-    firstEmpty,
-    favorite,
-    brought,
-    emptyHanded: playerSeat >= 0 && !brought,
-    playerSeat,
+    result: {
+      meals,
+      eaten,
+      reactions,
+      firstEmpty,
+      favorite,
+      brought,
+      emptyHanded: playerSeat >= 0 && !brought,
+      playerSeat,
+    },
+    tastes,
+    responses,
   };
 }
