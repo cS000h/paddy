@@ -275,7 +275,7 @@ export function createFeast(scene) {
     const player = scene.player;
     const here = player.tile;
     const path = findPath(
-      (x, y) => feastWalkable(scene, x, y) && !tileOccupied(scene, x, y),
+      (x, y) => same(seat, { x, y }) || (feastWalkable(scene, x, y) && !tileOccupied(scene, x, y)),
       here,
       seat,
     );

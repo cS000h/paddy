@@ -104,6 +104,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     const { at, picks, give } = current;
     if (!picks.length && !give && !current.warned) {
       current.warned = true;
+      shell.set({ toast: null });
       shell.toast(words.confirmEmpty);
       return true;
     }

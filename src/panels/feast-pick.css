@@ -76,6 +76,13 @@
   bottom: 70px;
 }
 
+#app:has(.feast-bar:not([hidden])) .caption.band {
+  bottom: calc(136px + var(--safe-b));
+}
+#app.compact:has(.feast-bar:not([hidden])) .caption.band {
+  bottom: calc(114px + var(--safe-b));
+}
+
 #app.narrow .feast-bar {
   gap: 5px;
   padding-inline: 5px;

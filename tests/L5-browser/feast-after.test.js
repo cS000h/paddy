@@ -12,6 +12,7 @@ import { afternoon } from './feast-service.js';
 const layout = [
   { mode: 'desktop', width: 1280, height: 800 },
   { mode: 'phone', width: 844, height: 390, hasTouch: true },
+  { mode: 'tight', width: 640, height: 300, hasTouch: true },
 ];
 
 async function boot(page, url, save) {
@@ -61,7 +62,7 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
   Object.assign(save.state.world.people.hero, { x: seat.x, y: seat.y, dir: seat.dir });
   const results = [];
 
-  for (const { mode, width, height, hasTouch } of layout) {
+  viewport: for (const { mode, width, height, hasTouch } of layout) {
     const ctx = await browser.newContext({ viewport: { width, height }, hasTouch });
     const page = await ctx.newPage();
     const errors = [];
@@ -90,20 +91,24 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
       await frames(page, 16);
     };
 
-    await start();
-    assert.equal((await reading(page)).text, words.guide);
-    assert.equal((await reading(page)).keep, true);
-    assert.deepEqual(await page.locator('.feast-slot-empty').allTextContents(), [
-      words.emptySlot,
-      words.emptySlot,
-    ]);
-    await capture('guide');
-    await confirm();
-    assert.equal((await reading(page)).text, words.confirmEmpty);
-    assert.equal(await page.evaluate(() => window.__dao.shell.get().feastStage), false);
-    await capture('confirm-empty');
-    await confirm();
-    await page.waitForFunction(() => window.__dao.shell.get().feastStage);
+    if (mode !== 'tight') {
+      await start();
+      assert.equal((await reading(page)).text, words.guide);
+      assert.equal((await reading(page)).keep, true);
+      assert.deepEqual(await page.locator('.feast-slot-empty').allTextContents(), [
+        words.emptySlot,
+        words.emptySlot,
+      ]);
+      await page.locator('.caption.band').filter({ hasText: words.guide }).waitFor();
+      await capture('guide');
+      await confirm();
+      assert.equal((await reading(page)).text, words.confirmEmpty);
+      assert.equal(await page.evaluate(() => window.__dao.shell.get().feastStage), false);
+      await page.locator('.caption.band').filter({ hasText: words.confirmEmpty }).waitFor();
+      await capture('confirm-empty');
+      await confirm();
+      await page.waitForFunction(() => window.__dao.shell.get().feastStage);
+    }
     await boot(page, url, save);
 
     await hit(seat.px, seat.py);
@@ -151,7 +156,19 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
           ),
           true,
         );
+        const band = page.locator('.caption.band').filter({ hasText: /^轮到你了/ });
+        const skip = page.locator('[data-do="feastSkip"]');
+        await band.waitFor();
+        const b = await band.boundingBox();
+        const k = await skip.boundingBox();
+        assert.ok(b && k && b.y > height / 2, '轮到你夹的字幕必须在底部');
+        assert.ok(b.y >= k.y + k.height, '底部字幕和右上略过按钮不重叠');
         await capture('your-turn');
+        if (mode === 'tight') {
+          assert.deepEqual(errors, []);
+          await ctx.close();
+          continue viewport;
+        }
         if (!hasTouch) await page.keyboard.press('Space');
         await page.waitForFunction(
           at => (window.__dao.world.scene().feast.stageProgress()?.elapsed ?? at) > at,
@@ -177,9 +194,7 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
     await page.waitForFunction(
       () => {
         const s = window.__dao.world.scene();
-        return s.villagers.some(
-          v => s.feast.seated(v) && /:(?:raise|bite)$/.test(v.sprite.texture.key),
-        );
+        return s.villagers.some(v => s.feast.seated(v) && /:raise$/.test(v.sprite.texture.key));
       },
       null,
       { timeout: 10000 },
