@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { launch, root, serve, shot } from './browser.js';
+import { frames, launch, onScreen, root, serve, shot, until } from './browser.js';
+import { afternoon } from './feast-service.js';
+import { must } from '../helpers.js';
+import { BANQUET_COMMON } from '../../src/content/banquet.js';
+import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
+import { QIUSHE_PLAN } from '../../src/content/qiushe-day.js';
 import { KEY } from '../../src/platform/storage.js';
 import { PLAYLOG_KEY } from '../../src/platform/playlog.js';
 import { harvestRoute } from '../harvest-route.js';
@@ -204,4 +209,86 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       await context.close();
     }
   }
+});
+
+test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐在桌边', async t => {
+  const browser = await launch();
+  if (!browser) return t.skip('本机没有可用的 Chrome');
+  t.after(() => browser.close());
+  const out = '.cache/155-departure-browser';
+  const built = spawnSync(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
+    { cwd: root, encoding: 'utf8' },
+  );
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const server = await serve(path.join(root, out));
+  t.after(() => server.close());
+
+  const game = afternoon(false, true);
+  const chair = TEA_FEAST_SEATS[1];
+  must(game, 'person.place', { x: chair.x, y: chair.y, dir: chair.dir });
+  must(game, 'clock.advance', { minutes: 14 * 60 - game.ask('clock').minute });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.addInitScript(
+    ([key, save]) => localStorage.setItem(key, save),
+    [KEY + '.qiushe', JSON.stringify(game.save())],
+  );
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?debug#qiushe');
+  await page.waitForFunction(() => window.__dao?.world.scene()?.map?.id === 'tea');
+  await frames(page, 12);
+  const point = await onScreen(page, chair.x, chair.y);
+  await page.mouse.click(point.x, point.y);
+  await page.locator('.feast-bar [data-do="feastConfirm"]').click();
+  const actors = () =>
+    page.evaluate(() => {
+      const { game, shell, world } = window.__dao;
+      const scene = world.scene();
+      return {
+        playing: shell.get().feastStage,
+        minute: game.ask('clock').minute,
+        seated: scene.villagers.filter(v => scene.feast.seated(v)).map(v => v.id),
+        present: scene.villagers.filter(v => v.present).map(v => v.id),
+        atTea: game
+          .ask('residents')
+          .filter(p => p.map === 'tea' && p.visible)
+          .map(p => p.id),
+      };
+    });
+  const advance = async minute => {
+    const value = await page.evaluate(until => {
+      const game = window.__dao.game;
+      const minutes = until - game.ask('clock').minute;
+      return game.dispatch('clock.advance', { minutes });
+    }, minute);
+    assert.equal(value.ok, true, value.detail || value.reason);
+  };
+
+  // 把走时推过离席点，验证放映中的座位会保持到收尾。
+  await advance(15 * 60);
+  const filming = await actors();
+  assert.equal(filming.playing, true);
+  for (const id of QIUSHE_PLAN.workers) {
+    assert.ok(!filming.atTea.includes(id), id);
+    assert.ok(filming.seated.includes(id), id);
+  }
+  await until(page, () => window.__dao.shell.get().modal?.kind === 'feastResult', 1200);
+  await page.locator('[data-kind="feastResult"] [data-do="close"]').click();
+  await advance(16 * 60);
+  await frames(page, 20);
+  const dusk = await actors();
+  assert.equal(dusk.minute, 16 * 60);
+  for (const id of QIUSHE_PLAN.workers) {
+    assert.ok(!dusk.seated.includes(id), id);
+    assert.ok(!dusk.present.includes(id), id);
+  }
+  for (const id of BANQUET_COMMON.qiushe.cooks) {
+    assert.ok(dusk.seated.includes(id), id);
+    assert.ok(dusk.present.includes(id), id);
+  }
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await shot(page, '155-1600.png');
+  assert.deepEqual(errors, []);
 });
