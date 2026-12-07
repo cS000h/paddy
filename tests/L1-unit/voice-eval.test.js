@@ -95,3 +95,12 @@ test('真实 HTTP 协议的 mock 网关可评测二十条，省略条目回退',
     await new Promise(resolve => gateway.close(resolve));
   }
 });
+
+test('超过八秒只计入大于八千毫秒的请求，包括超时', async () => {
+  const times = [7999, 8000, 8001, 12000, undefined];
+  const samples = times.map((_, i) => ({ ...sample, id: 'timing.' + i }));
+  const [report] = await evaluate(samples, ['known'], async () =>
+    times.map((ms, i) => (i === 3 ? { ms, reason: 'timeout' } : { ms, text: sample.fallback })),
+  );
+  assert.equal(report.over8s, 2);
+});

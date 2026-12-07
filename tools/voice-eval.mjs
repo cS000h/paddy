@@ -91,6 +91,7 @@ function summarize(rows) {
     gameDays: new Set(rows.map(row => row.game + '.' + row.day)).size,
     avgChars: mean(observed.map(row => [...row.text.replace(/[\s\p{P}]/gu, '')].length)),
     avgMs: mean(rows.map(row => row.ms).filter(Number.isFinite)),
+    over8s: rows.filter(row => Number.isFinite(row.ms) && row.ms > 8_000).length,
     reasons,
   };
 }
@@ -177,8 +178,9 @@ export function markdown({ mode, model, results, simulatedDays }) {
         '越界 / 总请求',
         '平均字数',
         '平均毫秒',
+        '超过 8 秒（>8s）',
       ]),
-      row(Array(8).fill('---')),
+      row(Array(9).fill('---')),
       row([
         r.total,
         r.observed,
@@ -188,6 +190,7 @@ export function markdown({ mode, model, results, simulatedDays }) {
         rate(r.leaked, r.total),
         num(r.avgChars),
         num(r.avgMs),
+        r.over8s,
       ]),
       '',
       '拒绝原因 ' +

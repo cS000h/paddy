@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { voiceMessages } from '../server/prompts.mjs';
+import { modelBody } from '../server/prompts.mjs';
 
 async function request(url, options, extract) {
   const start = performance.now();
@@ -64,16 +64,7 @@ export function deepseekTransport(env = process.env) {
     send(item) {
       return request(
         endpoint,
-        post(
-          {
-            model,
-            messages: voiceMessages(item),
-            response_format: { type: 'json_object' },
-            thinking: { type: 'disabled' },
-            max_tokens: 512,
-          },
-          { Authorization: 'Bearer ' + key },
-        ),
+        post(modelBody(item, model), { Authorization: 'Bearer ' + key }),
         value => {
           const content = value?.choices?.[0]?.message?.content;
           if (typeof content !== 'string') return { reason: 'no_candidate' };

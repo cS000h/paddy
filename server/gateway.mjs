@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NARRATE_LIMITS } from '../src/content/voice/rules.js';
 import { checkNarration } from '../src/sim/voice-check.js';
-import { voiceMessages } from './prompts.mjs';
+import { modelBody } from './prompts.mjs';
 import { serveStatic } from './voice-static.mjs';
 
 const route = '/api/voice';
@@ -99,13 +99,7 @@ async function writeModel(item, config, fetchImpl, signal) {
       Authorization: 'Bearer ' + config.key,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model: config.model,
-      messages: voiceMessages(item),
-      response_format: { type: 'json_object' },
-      thinking: { type: 'disabled' },
-      max_tokens: 512,
-    }),
+    body: JSON.stringify(modelBody(item, config.model)),
     signal,
   });
   if (!response.ok) return null;
