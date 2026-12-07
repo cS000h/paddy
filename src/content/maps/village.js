@@ -150,6 +150,17 @@ export const TEA_FEAST_SEATS = [
 export const TEA_FEAST_DEFAULT = 1;
 export const TEA_FEAST_CENTER = { x: 196, y: 165 };
 
+// 摆在茶点摊北边的空地，绕开长桌和南边进出茶摊的路。
+export const TEA_PASSER_SEATS = [
+  { x: 19, y: 8, dir: 'down' },
+  { x: 21, y: 8, dir: 'down' },
+];
+export const TEA_PASSER_WATCH = [
+  { x: 20, y: 6, dir: 'down' },
+  { x: 22, y: 7, dir: 'left' },
+];
+export const TEA_PASSER_ROAD = { x: 14, y: 19 };
+
 // 旧长桌只保留原地图碰撞，兼顾已有存档；不再用它推算规则席位。
 export const TEA_FEAST_LEGACY = { row: 9, columns: [11, 12, 13, 14] };
 const { row: legacyRow, columns: feastColumns } = TEA_FEAST_LEGACY;

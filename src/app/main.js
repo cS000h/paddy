@@ -71,9 +71,12 @@ function start() {
   const seed = platform.seed();
   let loadProblem = '';
   let saving = true;
+  let restored = false;
   let saveTimer = 0;
   try {
-    game = createGame({ saved: platform.storage.load(), seed, debug, onError });
+    const saved = platform.storage.load();
+    game = createGame({ saved, seed, debug, onError });
+    restored = !!saved;
   } catch (error) {
     console.warn('存档读不了，已保护原档：', error);
     loadProblem = '原来的进度暂时读不了，已停止自动覆盖。请先导出浏览器原档留作备份。';
@@ -97,6 +100,7 @@ function start() {
     platform,
     report,
     map: MAPS[game.ask('hero').map],
+    restored: restored && !harvestArrival,
   });
 
   const here = () => world.heroAt() || undefined;
