@@ -20,7 +20,8 @@ async function run(t, config = {}) {
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   const url = 'http://127.0.0.1:' + server.address().port + '/api/voice';
-  const post = items => fetch(url, { method: 'POST', body: JSON.stringify({ items }) });
+  const post = (items, headers) =>
+    fetch(url, { method: 'POST', headers, body: JSON.stringify({ items }) });
   return { url, post };
 }
 
@@ -56,6 +57,25 @@ test('网关校验批量协议、来源、尺寸和次数', async t => {
   assert.equal((await post([{ ...item, facts: { long: '字'.repeat(12_000) } }])).status, 413);
   for (let i = 0; i < 22; i++) assert.equal((await post([item])).status, 200);
   assert.equal((await post([item])).status, 429);
+});
+
+test('只在可信反向代理后按转发的首个来客地址分别限流', async t => {
+  const trusted = await run(t, {
+    env: { VOICE_MODE: 'mock', VOICE_TRUST_PROXY: '1' },
+    now: () => 0,
+  });
+  const direct = await run(t, { env: { VOICE_MODE: 'mock' }, now: () => 0 });
+  const first = { 'x-forwarded-for': '1.1.1.1, 10.0.0.1' };
+  for (let i = 0; i < 30; i++) {
+    assert.equal((await trusted.post([item], first)).status, 200);
+    assert.equal((await direct.post([item])).status, 200);
+  }
+  assert.equal((await trusted.post([item], first)).status, 429);
+  assert.equal(
+    (await trusted.post([item], { 'x-forwarded-for': '2.2.2.2, 10.0.0.1' })).status,
+    200,
+  );
+  assert.equal((await direct.post([item], { 'x-forwarded-for': '3.3.3.3' })).status, 429);
 });
 
 test('真网关模式保留合格文字，超时、超限和关闭有兜底', async t => {
