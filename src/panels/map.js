@@ -5,10 +5,6 @@ import { ATLAS } from '../content/maps/atlas.js';
 import { CALENDAR, isFairDay } from '../content/calendar.js';
 import { button, actions, title, para, esc } from './html.js';
 
-// 底图是 Gemini 画的青绿水墨村子（src/panels/images/），七处地方照图上的房子、竹林、渡口摆。
-// 用 new URL 引入：Vite 会把它打进资源（单文件版内联），Node 里跑测试也不会因为图片报错。
-const BACKDROP = new URL('./images/village-atlas.webp', import.meta.url).href;
-
 // 集场上的小红点：今天赶集写「今日集」，明天赶集写「明日集」
 function place(id, a, { here, picked, folks, fair }) {
   const cls = ['place', here && 'here', picked && 'picked'].filter(Boolean).join(' ');
@@ -61,7 +57,7 @@ export function mapView(m, game) {
     : para('点一个地方，看看那儿有什么、走过去要多久。', 'aside');
   return `${title('全村地图', `你在${MAPS[hero.map].name}`)}
     <div class="atlas-wrap">
-      <div class="atlas" style="background-image:url('${BACKDROP}')">${places}</div>
+      <div class="atlas">${places}</div>
       <div class="atlas-info">${side}</div>
     </div>`;
 }
