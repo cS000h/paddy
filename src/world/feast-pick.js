@@ -162,6 +162,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
       scene.player.stop();
       scene.busy = true;
       scene.cursor.setVisible(false);
+      shell.set({ toast: null });
       onChange();
       paint();
     },

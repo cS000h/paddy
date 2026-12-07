@@ -11,17 +11,26 @@ import {
 import { BANQUET_COMMON } from '../content/banquet.js';
 
 export function feastBites(result, guests, hero) {
-  const rounds = Math.max(result.eaten.length, ...guests.map(id => result.meals[id]?.length || 0));
-  const reactions = [...result.reactions];
+  const rounds = Math.max(
+    result.eaten?.length || 0,
+    ...guests.map(id => result.meals?.[id]?.length || 0),
+  );
+  const reactions = [...(result.reactions || [])];
   return Array.from({ length: rounds }, (_, round) =>
-    [...guests.map(id => [id, result.meals[id]?.[round]]), [hero, result.eaten[round]]]
+    [...guests.map(id => [id, result.meals?.[id]?.[round]]), [hero, result.eaten?.[round]]]
       .filter(([, meal]) => meal)
       .map(([who, meal]) => {
         const i = reactions.findIndex(
           r =>
             r.by === who && (r.given ? r.id === meal.id : meal.by === hero && r.name === meal.name),
         );
-        return { who, id: meal.id, reaction: i < 0 ? null : reactions.splice(i, 1)[0] };
+        return {
+          who,
+          id: meal.id,
+          reaction: i < 0 ? null : reactions.splice(i, 1)[0],
+          round,
+          fits: meal.fits,
+        };
       }),
   ).flat();
 }
@@ -46,31 +55,7 @@ function heroReason(dish, fits) {
   return 'plain';
 }
 
-function roundEntries(result, guests, hero) {
-  const rounds = Math.max(
-    result.eaten?.length || 0,
-    ...guests.map(id => result.meals?.[id]?.length || 0),
-  );
-  const reactions = [...(result.reactions || [])];
-  const entries = [];
-  for (let round = 0; round < rounds; round++) {
-    for (const [who, meal] of [
-      ...guests.map(id => [id, result.meals?.[id]?.[round]]),
-      [hero, result.eaten?.[round]],
-    ]) {
-      if (!meal) continue;
-      const i = reactions.findIndex(
-        r =>
-          r.by === who && (r.given ? r.id === meal.id : meal.by === hero && r.name === meal.name),
-      );
-      const reaction = i < 0 ? null : reactions.splice(i, 1)[0];
-      entries.push({ round, who, id: meal.id, meal, reaction });
-    }
-  }
-  return entries;
-}
-
-/** 根据宴席事实与当前落座排布，生成确定性的席间放映时间轴 `{ total, segments }`。 */
+/** 根据宴席事实与当前落座排布，生成确定性的席间放映时间轴 `{ total, segments, bites }`。 */
 export function feastFilm({
   result,
   tastes = [],
@@ -91,10 +76,10 @@ export function feastFilm({
     ...new Set([...seated.map(s => s.id), ...Object.keys(result.meals || {})]),
   ].filter(id => id !== hero);
   const feed = reactions ? { ...result, reactions } : result;
-  const entries = roundEntries(feed, guests, hero);
+  const bites = feastBites(feed, guests, hero);
   const step = Math.round(
     clamp(
-      BANQUET_STAGE.bitesTotal / Math.max(1, entries.length),
+      BANQUET_STAGE.bitesTotal / Math.max(1, bites.length),
       BANQUET_STAGE.biteMin,
       BANQUET_STAGE.biteMax,
     ),
@@ -123,8 +108,8 @@ export function feastFilm({
   let firstInRound = new Map();
   let emptyInserted = false;
 
-  for (const entry of entries) {
-    const { round, who, id, meal, reaction } = entry;
+  for (const entry of bites) {
+    const { round, who, id, fits, reaction } = entry;
     if (round !== lastRound) {
       lastRound = round;
       firstInRound = new Map();
@@ -172,7 +157,7 @@ export function feastFilm({
     let passSpeaker;
 
     if (who === hero) {
-      const reason = heroReason(dish, meal.fits ?? dish?.fits);
+      const reason = heroReason(dish, fits ?? dish?.fits);
       if (reason) {
         mark = reason === 'plain' ? 'note' : REASON_MARKS[reason];
         const idx = Math.abs(day + Number(id || 0)) % 2;
@@ -253,5 +238,5 @@ export function feastFilm({
   });
   time += BANQUET_STAGE.close;
 
-  return { total: time, segments };
+  return { total: time, segments, bites };
 }

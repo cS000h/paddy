@@ -487,6 +487,7 @@ test('席前暖场、开席举杯→逐口→见底→收尾、近夹远递、�
           .sort();
         return { modal: !!modal, band, head, heroPose, vPoses, morsels, dots, dishes };
       });
+      assert.ok(!snap.head.includes('动静'), '放映期间不应冒出事件线索气泡');
       if (snap.heroPose.endsWith(':raise') && !trace.includes('raise')) trace.push('raise');
       if (snap.morsels > 0) {
         sawMorsel = true;

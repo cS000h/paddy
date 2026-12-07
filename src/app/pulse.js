@@ -13,16 +13,22 @@ export function pulseActions({ shell, run, here }) {
 
 export function pulseNotices(game, shell) {
   let hinted = '';
-  game.onCommit(() => {
+  const check = () => {
     const ev = game.ask('events').active;
     if (!ev) {
       hinted = '';
       return;
     }
+    const { feastPick, feastStage } = shell.get();
+    if (feastPick || feastStage) return;
     const key = `${ev.id}:${ev.day}`;
     if (key !== hinted) {
       hinted = key;
       shell.toast(ev.hint);
     }
+  };
+  game.onCommit(check);
+  shell.subscribe(state => {
+    if (!state.feastPick && !state.feastStage) check();
   });
 }

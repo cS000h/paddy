@@ -4,7 +4,7 @@ import { STAGE_TEXT } from '../content/feast-stage.js';
 import { findPath, TILE } from './logic.js';
 import { frameOf } from './textures.js';
 import { tileOccupied } from './target.js';
-import { feastBites, feastFilm, feastPortions } from './feast-film.js';
+import { feastFilm, feastPortions } from './feast-film.js';
 import { feastPickCamera } from './feast-pick-camera.js';
 import { createFeastStage } from './feast-stage.js';
 import { createFeastWarmup } from './feast-warmup.js';
@@ -132,7 +132,7 @@ export function createFeast(scene) {
     scenery.clearBite();
     scene.busy = false;
     scene.hintKey = '';
-    shell.set({ toast: null });
+    shell.set({ toast: null, feastStage: false });
     scenery.render(!!session?.open, feastPortions(last.dishes, last.bites, last.bites.length));
     updateActors(session ?? { seats: [] });
     scene.updateHint();
@@ -168,11 +168,9 @@ export function createFeast(scene) {
     picker.close();
     sync();
     const r = fact.data;
-    const guestIds = session.seats.map(s => s.id).filter(id => id !== r.who);
-    const bites = feastBites({ ...r, reactions: r.reactions ?? [] }, guestIds, r.who);
     const brought = session.dishes.filter(d => d.by === r.who).map(d => d.name);
     const seated = session.seats.map(s => ({ ...s, ...TEA_FEAST_SEATS[s.seat] }));
-    playing = { bites, brought, result: r, dishes: session.dishes, count: 0 };
+    playing = { bites: [], brought, result: r, dishes: session.dishes, count: 0 };
     draw(0);
     const film = feastFilm({
       result: r,
@@ -184,6 +182,7 @@ export function createFeast(scene) {
       hero: r.who,
       day: r.day,
     });
+    playing.bites = film.bites;
     stage = createFeastStage(scene, scenery, film, {
       hero: r.who,
       seats: seated,
@@ -193,6 +192,7 @@ export function createFeast(scene) {
     stageCamera.open();
     scene.player.stop();
     scene.busy = true;
+    shell.set({ toast: null, feastStage: true });
     shell.toast(STAGE_TEXT.open, false, true);
     scene.updateHint();
     stage.frame(0);
@@ -275,7 +275,10 @@ export function createFeast(scene) {
     speaker: () => stage?.speaker?.() ?? null,
     destroy() {
       offCancel();
-      if (stage || playing) stageCamera.close();
+      if (stage || playing) {
+        stageCamera.close();
+        shell.set({ feastStage: false });
+      }
       stage = null;
       playing = null;
       warmup.destroy();

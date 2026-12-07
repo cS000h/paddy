@@ -93,6 +93,10 @@ test('同一输入产生完全一致的 segments 与 total', () => {
   const a = feastFilm(input);
   const b = feastFilm(input);
   assert.deepEqual(a, b);
+  assert.deepEqual(
+    a.bites.map(x => [x.who, x.id]),
+    a.segments.filter(s => s.kind === 'bite').map(s => [s.who, s.id]),
+  );
   assert.equal(a.segments[0].kind, 'raise');
   assert.equal(a.segments[0].line, STAGE_TEXT.toast);
   assert.equal(a.segments.at(-1).kind, 'close');

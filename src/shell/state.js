@@ -18,6 +18,7 @@ export function createShellState({ onError = null } = {}) {
     modal: null, // 弹着的东西：null，或 {kind: 'talk' | 'sleep' | 'sign' | 'notes', …}
     hint: null, // 面前这一格能做什么：{text, ok}
     feastPick: null, // 还没确认的宴席选择，不进存档
+    feastStage: false, // 开席放映期间隐藏事件线索提示
     toast: null, // 一句短提示：{text, id, keep}；keep 是要紧的话，说着时别的话排队
     veil: 0, // 0–1，过夜时盖住世界的那层纸
   });
