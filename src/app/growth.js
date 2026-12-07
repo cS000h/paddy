@@ -1,3 +1,4 @@
+import { createGame } from '../port/game.js';
 import { createHarvestSave } from '../port/harvest-start.js';
 import { validatedProgress } from './saves.js';
 import { REASONS } from '../content/settle.js';
@@ -6,7 +7,31 @@ import { FIRST_SHEET, rollSheet, cycleSheet } from '../shell/settle.js';
 // 正式玩时落脚单随机抽一户；调试和测试（网址带 ?debug）时开局固定是同一户，结果才对得上
 const firstSheet = debug => (debug ? { ...FIRST_SHEET } : rollSheet(Math.random));
 
-export function growthActions({ game, shell, run, platform, switchSlot, report, debug = false }) {
+function emptyHarvestSlot(storage) {
+  let preview;
+  try {
+    const saved = storage.load();
+    if (!saved) return false;
+    preview = createGame({ saved });
+    return !preview.ask('growth').origin;
+  } catch {
+    // 读档出错时不覆盖原档，切进原槽后会显示已有的坏档提示。
+    return false;
+  } finally {
+    preview?.stop();
+  }
+}
+
+export function growthActions({
+  game,
+  shell,
+  run,
+  platform,
+  switchSlot,
+  report,
+  loadProblem,
+  debug = false,
+}) {
   const edit = patch => shell.set({ modal: { ...shell.get().modal, ...patch } });
   return {
     book() {
@@ -70,7 +95,12 @@ export function growthActions({ game, shell, run, platform, switchSlot, report, 
       const modal = shell.get().modal;
       if (modal?.kind !== 'origin') return;
       const storage = platform.storageFor('qiushe');
-      if (storage.raw()) return switchSlot('qiushe');
+      const inHarvest = platform.startMode === 'qiushe';
+      if (inHarvest && loadProblem) return;
+      if (storage.raw() !== null) {
+        const emptySlot = inHarvest ? !game.ask('growth').origin : emptyHarvestSlot(storage);
+        if (!emptySlot) return switchSlot('qiushe');
+      }
       try {
         const ready = validatedProgress(
           createHarvestSave({ source: game.save(), sheet: modal.sheet, debug }),
