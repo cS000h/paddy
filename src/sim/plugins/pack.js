@@ -128,13 +128,23 @@ export const pack = {
       count(w, id, item) + (people.atHome(w, id, at) ? store.count(w, item) : 0);
     const has = (w, id, item, n = 1) => reach(w, id, item) >= n;
 
-    /** 用掉 n 份：先用身上的，不够的从家里补（人得在院里）。 */
-    function use(w, id, item, n = 1, why = null) {
+    /** 检查够不够用 n 份：先看身上的，不够看家里（人在院里时）。够则返回 null，不够返回拒绝理由。 */
+    function canUse(w, id, item, n = 1, at = null) {
       const mine = Math.min(n, count(w, id, item));
       const rest = n - mine;
       const name = ITEMS[item]?.name || '东西';
-      if (rest > 0 && !people.atHome(w, id)) refuse(`身上没带${name}。家里有的话，回小屋的橱柜拿`);
-      if (rest > 0 && store.count(w, item) < rest) refuse(`${name}不够了`);
+      if (rest > 0 && !people.atHome(w, id, at))
+        return `身上没带${name}。家里有的话，回小屋的橱柜拿`;
+      if (rest > 0 && store.count(w, item) < rest) return `${name}不够了`;
+      return null;
+    }
+
+    /** 用掉 n 份：先用身上的，不够的从家里补（人得在院里）。 */
+    function use(w, id, item, n = 1, why = null) {
+      const err = canUse(w, id, item, n);
+      if (err) refuse(err);
+      const mine = Math.min(n, count(w, id, item));
+      const rest = n - mine;
       if (mine) take(w, id, item, mine, why);
       if (rest) store.take(w, item, rest, why);
     }
@@ -321,6 +331,7 @@ export const pack = {
         take,
         reach,
         has,
+        canUse,
         use,
         receive,
         deliver,
