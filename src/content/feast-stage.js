@@ -12,6 +12,7 @@ export const BANQUET_STAGE = Object.freeze({
   empty: 1400,
   close: 2600,
   warmupGap: 8000,
+  heroWait: 6000,
 });
 
 export const STAGE_TEXT = Object.freeze({
@@ -20,6 +21,7 @@ export const STAGE_TEXT = Object.freeze({
   // 出处：《东京梦华录·秋社》记秋社以社糕、社酒相馈，切诸般熟味铺于饭上成“社饭”请客供养（只引习俗，不编原话）。
   toast: '“秋社吃社饭、社糕原是老例，今儿各家凑在一桌，先敬大伙儿一杯！”',
   firstEmpty: '{dish}最先见了底',
+  yourTurn: '轮到你了：点{dish}夹一筷',
 });
 
 export const STAGE_PASS = Object.freeze({

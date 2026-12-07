@@ -36,6 +36,7 @@ import { activityActions } from './activities.js';
 import { kitchenActions } from './kitchen.js';
 import { readingActions } from './reading.js';
 import { travelActions } from './travel.js';
+import { feastAfterFlow } from './feast-after.js';
 import { playtestLog } from './playlog.js';
 
 const platform = createWebPlatform(document.getElementById('app'));
@@ -144,7 +145,9 @@ function start() {
   const url = document.querySelector('meta[name="voice-gateway"]')?.getAttribute('content')?.trim();
   const voice = createNarrationVoice({ game, url });
   const deps = { game, shell, platform, run, here, world, voice, report };
+  const feastAfter = feastAfterFlow(deps, intents);
   const actions = {
+    ...feastAfter.actions,
     ...saveActions({
       ...deps,
       loadProblem,
@@ -278,7 +281,7 @@ function start() {
     try {
       if (document.visibilityState !== 'visible') return;
       playlog.active(seconds);
-      if (shell.paused() || game.ask('clock').stopped) return;
+      if (shell.paused() || game.ask('clock').stopped || feastAfter.frame(now)) return;
       carried += seconds / CALENDAR.realSecondsPerGameMinute;
       if (carried >= CALENDAR.tickMinutes) {
         carried -= CALENDAR.tickMinutes;

@@ -119,7 +119,23 @@ export const BANQUET_GIVEN_NEXT = {
   yun: '“昨儿那口{dish}我还记着。你来后山时，我给你沏碗茶。”',
 };
 
+export const BANQUET_AFTER = Object.freeze({
+  leaveAt: 15 * 60,
+  stepMinutes: 10,
+  stepMs: 250,
+  chatterMin: 3000,
+  chatterSpread: 3001,
+  poseMs: 1200,
+});
+
 export const BANQUET_LINES = {
+  guide: '点桌上的菜挑一两道；点邻座的碗，能把菜夹给他。挑好了按『动筷』。',
+  emptySlot: '点桌上的菜',
+  confirmEmpty: '还没挑菜。直接动筷就由乡邻替你夹，再按一次『动筷』开席。',
+  afterTitle: '饭后',
+  after: '席吃完了，乡邻边喝茶边聊，申时起陆续散席，戌时收桌。',
+  linger: '坐着听到散席',
+  walkAway: '起身走走',
   when: '秋社午后才摆长桌',
   where: '走到樟树下的长桌边',
   closed: '长桌已经收了',

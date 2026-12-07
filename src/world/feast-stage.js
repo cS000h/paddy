@@ -1,16 +1,21 @@
 // 开席放映播放器：按 feastFilm 时间轴推进举杯、近夹远递、碰筷、见底与收尾。
-import { BANQUET_STAGE } from '../content/feast-stage.js';
+import { BANQUET_STAGE, STAGE_TEXT } from '../content/feast-stage.js';
 import { showEmote } from './emotes.js';
+import { feastPickMarks } from './feast-pick-marks.js';
 
 export function createFeastStage(scene, scenery, film, hooks = {}) {
   const { shell } = scene.deps;
   const hero = hooks.hero;
   const seats = hooks.seats || [];
+  const dishes = hooks.dishes || [];
+  const marks = feastPickMarks(scene);
   const onPortions = hooks.onPortions || (() => {});
   const onDone = hooks.onDone || (() => {});
   const seatOf = new Map(seats.map(s => [s.id, s]));
 
   let elapsed = 0;
+  let waiting = null;
+  let waited = -1;
   let finished = false;
   let entered = -1;
   let raiseToastFired = false;
@@ -86,15 +91,46 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
     return true;
   }
 
+  function nudge() {
+    if (!waiting) return false;
+    waiting = null;
+    marks.clear();
+    shell.set({ toast: null });
+    return true;
+  }
+
   return {
+    nudge,
+    clear: marks.clear,
+    progress: () => ({ elapsed, waiting: waiting && { ...waiting } }),
     frame(delta) {
       if (finished) return;
-      elapsed += delta;
-      for (let i = entered + 1; i < film.segments.length; i++) {
-        if (elapsed < film.segments[i].at) break;
-        entered = i;
-        enter(i, film.segments[i]);
+      if (waiting) {
+        waiting.since += delta;
+        if (waiting.since >= BANQUET_STAGE.heroWait) nudge();
+        return;
       }
+      const next = elapsed + delta;
+      for (let i = entered + 1; i < film.segments.length; i++) {
+        const seg = film.segments[i];
+        if (next < seg.at) break;
+        if (seg.kind === 'bite' && seg.who === hero && waited < i) {
+          elapsed = seg.at;
+          waited = i;
+          waiting = { since: 0, idx: i };
+          speakerId = null;
+          scenery.clearBite();
+          const mark = scenery.pickSpots().find(spot => spot.id === seg.id);
+          if (mark) marks.plate(seg.id, mark.image, false);
+          else scenery.flashDish?.(seg.id);
+          const dish = dishes.find(d => d.id === seg.id);
+          if (dish) shell.toast(STAGE_TEXT.yourTurn.replace('{dish}', dish.name), true, true);
+          return;
+        }
+        entered = i;
+        enter(i, seg);
+      }
+      elapsed = next;
       const idx = activeIndex();
       if (idx >= 0) {
         const seg = film.segments[idx];
@@ -117,7 +153,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       if (elapsed >= film.total) finish();
     },
     pose(id) {
-      if (finished) return 'rest';
+      if (finished || waiting || entered < activeIndex()) return 'rest';
       const idx = activeIndex();
       if (idx < 0) return 'rest';
       const seg = film.segments[idx];
@@ -138,6 +174,8 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
     },
     skip() {
       if (finished) return false;
+      waiting = null;
+      marks.clear();
       elapsed = film.total;
       entered = film.segments.length - 1;
       for (const s of seats) {

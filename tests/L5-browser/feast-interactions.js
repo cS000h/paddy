@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { BANQUET_LINES } from '../../src/content/banquet.js';
 import { createGame } from '../../src/port/game.js';
 import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, STOVE } from '../helpers.js';
@@ -109,10 +110,20 @@ export async function checkFeastInteractions(t) {
     const stamp = p.locator('[data-id="do"]');
     const confirm = async () => {
       await bar.waitFor();
-      if (touch) {
-        assert.equal(await stamp.textContent(), '动筷');
-        await stamp.tap();
-      } else await bar.locator('[data-do="feastConfirm"]').click();
+      const press = async () => {
+        if (touch) {
+          assert.equal(await stamp.textContent(), '动筷');
+          await stamp.tap();
+        } else await bar.locator('[data-do="feastConfirm"]').click();
+      };
+      await press();
+      if (
+        await p.evaluate(() => {
+          const { feastStage, feastPick } = window.__dao.shell.get();
+          return !feastStage && !!feastPick;
+        })
+      )
+        await press();
     };
     const result = p.getByRole('dialog', { name: '席间小结' });
     results.push(
@@ -182,7 +193,10 @@ export async function checkFeastInteractions(t) {
     assert.equal(await p.locator('.feast-tag:visible').count(), 0);
     const emptySlots = bar.locator('.feast-slot-empty');
     const giftTag = bar.locator('.feast-bar-gift');
-    assert.equal(await emptySlots.locator('img[alt="空筷位"]').count(), 2);
+    assert.deepEqual(await emptySlots.allTextContents(), [
+      BANQUET_LINES.emptySlot,
+      BANQUET_LINES.emptySlot,
+    ]);
     assert.equal(await giftTag.isVisible(), false);
     await capture('10-initial');
     const starting = await p.evaluate(() => {

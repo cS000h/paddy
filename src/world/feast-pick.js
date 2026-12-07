@@ -95,13 +95,19 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     current = null;
     scene.busy = false;
     scene.hintKey = '';
-    shell.set({ feastPick: null });
+    shell.set({ feastPick: null, toast: null });
     onChange();
     return true;
   }
   function confirm() {
     if (!current || shell.paused()) return false;
     const { at, picks, give } = current;
+    if (!picks.length && !give && !current.warned) {
+      current.warned = true;
+      shell.set({ toast: null });
+      shell.toast(words.confirmEmpty);
+      return true;
+    }
     const out = game.dispatch('feast.sit', {
       at,
       ...(picks.length ? { picks } : {}),
@@ -112,6 +118,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     return true;
   }
   function pickDish(id, dish) {
+    current.warned = false;
     const { picks, give } = current;
     current.focus = id;
     if (!dish?.left) scene.refuse(words.noPortion);
@@ -121,6 +128,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     }
   }
   function passDish(actor, dish) {
+    current.warned = false;
     if (current.give?.to === actor.id) current.give = null;
     else if (!current.give && eligible(dish)) {
       current.give = { to: actor.id, id: dish.id };
@@ -162,7 +170,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
       scene.player.stop();
       scene.busy = true;
       scene.cursor.setVisible(false);
-      shell.set({ toast: null });
+      shell.toast(words.guide, true, true);
       onChange();
       paint();
     },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { frames, launch, onScreen, root, serve, shot, until } from './browser.js';
-import { afternoon } from './feast-service.js';
+import { afternoon, confirmFeast } from './feast-service.js';
 import { must, newGame } from '../helpers.js';
 import { BANQUET_COMMON } from '../../src/content/banquet.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
@@ -239,7 +239,7 @@ test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐�
   await frames(page, 12);
   const point = await onScreen(page, chair.x, chair.y);
   await page.mouse.click(point.x, point.y);
-  await page.locator('.feast-bar [data-do="feastConfirm"]').click();
+  await confirmFeast(page);
   const actors = () =>
     page.evaluate(() => {
       const { game, shell, world } = window.__dao;
