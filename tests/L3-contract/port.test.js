@@ -129,6 +129,7 @@ const QUERIES = [
   'clock',
   'cook.fire',
   'cook.preview',
+  'cook.ready',
   'drink.why',
   'farm.detail',
   'farm.plots',

@@ -939,6 +939,12 @@
   grid-template-columns: 1fr;
 }
 
+/* 又窄又矮时仍左图右文，地图按宽度缩小，所有地点都在可视区里 */
+#app.narrow.compact .atlas-wrap {
+  grid-template-columns: 1.55fr 1fr;
+  gap: 10px;
+}
+
 /* 人物三层面板与随机事件样式 */
 .stat-grid {
   display: grid;
