@@ -1,3 +1,6 @@
+// 竖持手机时画面转了 90 度，浏览器仍按物理屏幕方向处理触摸平移，容易划不动面板。
+// 旋转态把指尖位移换回画面坐标后再滚动。钓鱼和掷圈靠按住、松手操作，由各自控件接收。
+
 const DRAG_PX = 8;
 const SAMPLE_MS = 100;
 const FRAME_MS = 1000 / 60;
@@ -34,13 +37,26 @@ export function rotatedScroll(root, view) {
   }
 
   function glide(el, field, speed) {
-    const frame = () => {
+    const vertical = field === 'scrollTop';
+    let position = el[field];
+    let previous;
+    const frame = now => {
       inertia = 0;
       if (!view.size().rotated || !el.isConnected || Math.abs(speed) < MIN_SPEED) return;
-      const before = el[field];
-      el[field] -= speed;
-      if (el[field] === before) return;
-      speed *= 0.95;
+      if (previous !== undefined) {
+        const dt = now - previous;
+        const scale = dt / FRAME_MS;
+        const limit = vertical
+          ? el.scrollHeight - el.clientHeight
+          : el.scrollWidth - el.clientWidth;
+        // 保留不足一像素的位移，避免高刷屏上浏览器取整后提前停住。
+        const next = position - speed * scale;
+        position = Math.max(0, Math.min(limit, next));
+        el[field] = position;
+        if (position === 0 || position === limit) return;
+        speed *= 0.95 ** scale;
+      }
+      previous = now;
       inertia = requestAnimationFrame(frame);
     };
     inertia = requestAnimationFrame(frame);
@@ -99,14 +115,17 @@ export function rotatedScroll(root, view) {
     drag = null;
     if (!el) return;
 
-    // 抬手会紧跟一个 click，拦这一次就够，后续点按照常。
+    // 松手后的点击可能延迟派发，拦到点击到达或下一次按下为止。
     const swallow = click => {
       if (!view.size().rotated) return;
       click.preventDefault();
       click.stopPropagation();
     };
     root.addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => root.removeEventListener('click', swallow, true), 0);
+    root.addEventListener('pointerdown', () => root.removeEventListener('click', swallow, true), {
+      capture: true,
+      once: true,
+    });
 
     const last = samples.at(-1);
     const cutoff = event.timeStamp - SAMPLE_MS;

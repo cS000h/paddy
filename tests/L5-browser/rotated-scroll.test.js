@@ -65,7 +65,86 @@ async function longPanel(panel) {
   });
 }
 
-test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常', async () => {
+async function inertiaByRefreshRate(page) {
+  return page.evaluate(async () => {
+    const { rotatedScroll } = await import('/src/platform/rotated-scroll.js');
+    const scroller = document.createElement('div');
+    scroller.style.cssText = 'height: 100px; overflow-y: auto';
+    const content = document.createElement('div');
+    content.style.height = '3000px';
+    scroller.append(content);
+    document.body.append(scroller);
+
+    const request = window.requestAnimationFrame;
+    const cancel = window.cancelAnimationFrame;
+    const callbacks = new Map();
+    let id = 0;
+    window.requestAnimationFrame = callback => {
+      callbacks.set(++id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = id => callbacks.delete(id);
+    const pointer = (type, x, timeStamp) => {
+      const event = new PointerEvent(type, {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: x,
+      });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      content.dispatchEvent(event);
+    };
+    try {
+      rotatedScroll(scroller, {
+        size: () => ({ rotated: true }),
+        toLocalDelta: (dx, dy) => ({ x: dy, y: -dx }),
+        onChange() {},
+      });
+      return [60, 90, 120].map(hz => {
+        scroller.scrollTop = 0;
+        pointer('pointerdown', 0, 0);
+        pointer('pointermove', 10, 100);
+        pointer('pointerup', 10, 100);
+        const before = scroller.scrollTop;
+        for (let frame = 0; frame <= (hz * 3) / 10; frame++) {
+          const pending = [...callbacks.values()];
+          callbacks.clear();
+          for (const callback of pending) callback(100 + (1000 * frame) / hz);
+        }
+        return scroller.scrollTop - before;
+      });
+    } finally {
+      window.requestAnimationFrame = request;
+      window.cancelAnimationFrame = cancel;
+      scroller.remove();
+    }
+  });
+}
+
+async function delayedReleaseClick(button) {
+  return button.evaluate(async el => {
+    const pointer = (type, clientX) => {
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: 'touch',
+          clientX,
+        }),
+      );
+    };
+    pointer('pointerdown', 0);
+    pointer('pointermove', 12);
+    pointer('pointerup', 12);
+    // 真机可能在松手后的另一轮任务里才送来点击。
+    await new Promise(resolve => setTimeout(resolve, 40));
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    el.dispatchEvent(click);
+    return click.defaultPrevented;
+  });
+}
+
+test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常', async t => {
   const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
   const browser = await launch();
@@ -74,6 +153,13 @@ test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常',
     const port = server.httpServer.address().port;
     const { page, errors } = await withSavedGame(browser, port);
     assert.equal(await page.evaluate(rotated), true);
+    await t.test('60、90、120Hz 的三百毫秒惯性距离接近', async () => {
+      const [standard, ...high] = await inertiaByRefreshRate(page);
+      assert.ok(standard > 15, '低速惯性应累积亚像素位移');
+      for (const offset of high) {
+        assert.ok(Math.abs(offset - standard) <= 2, `惯性距离：${standard} / ${offset}`);
+      }
+    });
     const cdp = await page.context().newCDPSession(page);
     const sheet = await openStove(page);
     await longPanel(sheet);
@@ -117,6 +203,7 @@ test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常',
       [true],
     );
     assert.equal(await page.evaluate(() => window.__dao.shell.get().modal?.kind), 'kitchen');
+    assert.equal(await delayedReleaseClick(recipes), true, '定时器之后送出的点击仍应被拦截');
     await recipes.tap();
     await page.locator('[data-kind="recipes"]').waitFor();
     await page.locator('[data-do="backKitchen"]').tap();
