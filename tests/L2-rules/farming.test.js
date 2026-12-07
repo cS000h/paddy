@@ -1,5 +1,6 @@
 // L2 规则：种田。一律通过端口发命令。
 import { createGame } from '../../src/port/game.js';
+import { ENERGY_LINES } from '../../src/content/body.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -189,7 +190,7 @@ test('体力用完就干不动了，睡一觉恢复；睡得太晚回不满', ()
   assert.ok(g.ask('hero').energy < cost());
   assert.equal(
     refused(g, 'farm.till', { x: 17, y: 25, at: { x: 17, y: 25, dir: 'down' } }),
-    '太累了，回屋歇一歇吧',
+    ENERGY_LINES.tired,
   );
   must(g, 'sleep');
   assert.equal(g.ask('hero').energy, 100);

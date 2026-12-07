@@ -1,3 +1,6 @@
+// 每天同一对人最多三轮 key，接话时交换说话人和听话人，合计最多六个 key。
+export const BANTER_ROUNDS = Object.freeze([0, 2, 4]);
+
 // 同一天同一段对话的许可事实和兜底句留给后续润色。
 export const BANTER_KEYS = Object.freeze({
   banter: (day, a, b, n) => ['banter', day, a, b, n].join('.'),

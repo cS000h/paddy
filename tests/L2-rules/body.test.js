@@ -297,7 +297,7 @@ test('天黑以后早早睡下，醒来心情好；自家人之外的人没有�
   assert.deepEqual(Object.keys(g.save().state.world.packs), ['hero']);
 });
 
-test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一个时辰或躺到傍晚，回体力不过天', () => {
+test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一个钟头或躺到傍晚，回体力不过天', () => {
   // 存档里把力气改成 40，好看出回了多少
   const tired = () => {
     const saved = JSON.parse(JSON.stringify(newGame().save()));
@@ -315,7 +315,7 @@ test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一�
   assert.equal(g.ask('nap').why, NAP_LINES.early);
   wait(g, 11 * 60 - g.ask('clock').minute);
   const ask = g.ask('nap');
-  assert.deepEqual([ask.ok, ask.why, ask.hour.until, ask.hour.energy], [true, null, 13 * 60, 24]);
+  assert.deepEqual([ask.ok, ask.why, ask.hour.until, ask.hour.energy], [true, null, 12 * 60, 18]);
   assert.deepEqual([ask.dusk.until, ask.dusk.energy], [17 * 60, 24]);
   assert.equal(refused(g, 'nap', { mode: 'hour', at: { x: 9, y: 9, dir: 'up' } }), NAP_LINES.where);
   const day = g.ask('clock').day;
@@ -323,10 +323,10 @@ test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一�
   const out = g.dispatch('nap', { mode: 'hour', at: bed });
   assert.equal(out.ok, true);
   const taken = out.facts.find(f => f.type === 'nap.taken').data;
-  assert.deepEqual([taken.minutes, taken.energy, taken.line], [120, 24, NAP_LINES.hour]);
+  assert.deepEqual([taken.minutes, taken.energy, taken.line], [60, 18, NAP_LINES.hour]);
   assert.equal(g.ask('clock').day, day, '不过天');
-  assert.equal(g.ask('clock').minute, 13 * 60);
-  assert.ok(g.ask('hero').energy >= 60, '回了 24 点（两个钟头里饿了渴了也就扣一点）');
+  assert.equal(g.ask('clock').minute, 12 * 60);
+  assert.equal(g.ask('hero').energy, 58);
   assert.ok(g.ask('body').mood >= mood, '心情不降');
   assert.equal(refused(g, 'nap', { mode: 'dusk', at: bed }), NAP_LINES.again);
   must(g, 'sleep', { at: bed });

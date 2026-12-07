@@ -100,7 +100,9 @@ export const TEA_GOSSIP = [
 ];
 // 茶摊上的几段话。{forecast} 换成明天的天气，{gossip} 换成一句闲话。
 export const TEA_TEXT = {
-  drink: '你要了一碗{tea}。{taste}。',
+  drink: '你要了一碗{tea}。{taste}，坐着歇了歇脚。',
+  rest: '坐下喝碗茶',
+  full: '不渴，喝不下了',
   hawk: '你帮着称菜、找零，阿满负责跟人抬杠。一筐菜卖完，他塞给你三个钱。',
   listen: '你端着茶碗，听邻桌东一句西一句：几个老人看着天说，明天可能{forecast}。{gossip}',
   fairTomorrow: '明天是集日，有人说杀猪的老张要来摆摊，想吃肉的趁早。',

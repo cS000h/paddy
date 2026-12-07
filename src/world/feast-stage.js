@@ -1,6 +1,5 @@
 // 开席放映播放器：按 feastFilm 时间轴推进举杯、近夹远递、碰筷、见底与收尾。
 import { BANQUET_STAGE } from '../content/feast-stage.js';
-import { PEOPLE } from '../content/people.js';
 import { showEmote } from './emotes.js';
 
 export function createFeastStage(scene, scenery, film, hooks = {}) {
@@ -26,8 +25,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
   const say = (who, text, band) => {
     if (!text) return;
     speakerId = who;
-    const line = band && who && who !== hero && PEOPLE[who] ? PEOPLE[who].name + '：' + text : text;
-    shell.toast(line, false, band, who);
+    shell.toast(text, false, band, who);
   };
 
   function enter(idx, seg) {

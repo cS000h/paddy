@@ -6,6 +6,7 @@ import { PEOPLE } from '../content/people.js';
 import { captionDuration } from '../shell/words.js';
 import { dateOf } from '../content/calendar.js';
 import { FEASTS } from '../content/almanac.js';
+import { BANTER_ROUNDS } from '../content/banter.js';
 import { walking } from './carry-actors.js';
 import { banterLine, greetLine, keyHash, lineText } from './banter.js';
 import {
@@ -126,8 +127,9 @@ export function createChatter(scene, strangers, carry) {
 
   function feastLines(a, b) {
     const pair = pairKey(a, b);
-    const n = memory.pairs.get(pair)?.n ?? 0;
-    memory.pairs.set(pair, { n: n + 2, at: time() });
+    const turn = memory.pairs.get(pair)?.turn ?? 0;
+    const n = BANTER_ROUNDS[turn];
+    memory.pairs.set(pair, { turn: (turn + 1) % BANTER_ROUNDS.length, at: time() });
     if (keyHash(pair + ':' + day + ':' + n + ':topic') % 10 >= 7) return null;
     const firstDish = carry.dish(a.id);
     const secondDish = carry.dish(b.id);
@@ -137,7 +139,7 @@ export function createChatter(scene, strangers, carry) {
     const input = { day, a: a.id, b: b.id, n, topic };
     return [
       lineText(scene, banterLine({ ...input, dish: firstDish })),
-      lineText(scene, banterLine({ ...input, n: n + 1, answer: true, dish: secondDish })),
+      lineText(scene, banterLine({ ...input, answer: true, dish: secondDish })),
     ];
   }
 

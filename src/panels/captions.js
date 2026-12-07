@@ -55,7 +55,7 @@ function make(cls, text) {
  * @param {HTMLElement} root 界面面板的根（#ui）
  * @param {(who?: string) => ({x: number, y: number} | null)} spot 人物头顶的画面位置
  */
-export function createCaptions(root, spot) {
+export function createCaptions(root, spot, speakerName = () => null) {
   const layer = make('captions', '');
   root.append(layer);
   const later = (node, ms) => setTimeout(() => node.remove(), ms);
@@ -83,8 +83,12 @@ export function createCaptions(root, spot) {
       if (!node.isConnected) heads.delete(who);
       else {
         const point = spot(who);
-        node.hidden = !point;
         if (point) positionHead(node, point, occupied);
+        else {
+          heads.delete(who);
+          node.remove();
+          place(node.textContent, true, who);
+        }
       }
     }
     follow = heads.size ? requestAnimationFrame(followHeads) : 0;
@@ -137,15 +141,18 @@ export function createCaptions(root, spot) {
       previous?.remove();
       const node = document.createElement('div');
       node.className = 'caption head';
-      const img = document.createElement('img');
-      img.className = 'pixel bubble-ico';
-      img.width = 24;
-      img.height = 24;
-      img.alt = '';
-      img.src = uiIconUrl('scroll_exclaim');
+      if (!who) {
+        const img = document.createElement('img');
+        img.className = 'pixel bubble-ico';
+        img.width = 24;
+        img.height = 24;
+        img.alt = '';
+        img.src = uiIconUrl('scroll_exclaim');
+        node.append(img);
+      }
       const span = document.createElement('span');
       span.textContent = text;
-      node.append(img, span);
+      node.append(span);
       layer.append(node);
       // 先放进去量出多宽，再按半个宽度往里收，长一点的话也不出画面
       positionHead(node, head);
@@ -161,7 +168,8 @@ export function createCaptions(root, spot) {
     if (root.classList.contains('feast-stage'))
       layer.querySelectorAll('.caption.head').forEach(node => node.remove());
     layer.querySelector('.caption.band')?.remove();
-    const node = make('caption band', text);
+    const name = who && speakerName(who);
+    const node = make('caption band', name ? name + '：' + text : text);
     layer.append(node);
     for (const activeHead of layer.querySelectorAll('.caption.head:not([data-who])')) {
       const at = dodge(

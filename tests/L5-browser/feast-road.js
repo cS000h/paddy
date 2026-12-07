@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { frames, shot } from './browser.js';
+import { frames, shot, tap, until } from './browser.js';
 import { greetLine } from '../../src/world/banter.js';
 
 const pose = (page, x, y) =>
@@ -87,7 +87,13 @@ export async function checkFeastRoad(page, device) {
     window.__dao.shell.set({ toast: null });
     return window.__dao.game.dispatch('clock.advance', { minutes: 30 });
   });
-  await pose(page, 12, 11);
+  const start = await page.evaluate(() => window.__dao.world.heroAt());
+  assert.ok(start.x >= 16);
+  await tap(page, 13, 14);
+  await until(page, () => {
+    const at = window.__dao.world.heroAt();
+    return at.x === 13 && at.y === 14;
+  });
   await readyCaption(page, '.caption.head[data-who]');
   assert.ok(
     await page.evaluate(() => {
@@ -97,5 +103,15 @@ export async function checkFeastRoad(page, device) {
       return who && s.feast.seated(who);
     }),
   );
+  assert.equal(await page.locator('.caption.head[data-who] .bubble-ico').count(), 0);
   await shot(page, '158-' + device + '-welcome.png');
+
+  const offscreenLine = greetLine(38, 'aman', 'early').fallback;
+  await page.evaluate(text => {
+    const { world, shell } = window.__dao;
+    const actor = world.scene().villagers.find(v => v.id === 'aman');
+    actor.setVisible(false);
+    shell.toast(text, false, false, 'aman');
+  }, offscreenLine);
+  assert.equal(await page.locator('.caption.band').textContent(), '阿满：' + offscreenLine);
 }

@@ -5,23 +5,25 @@ import { PEOPLE } from '../content/people.js';
 import { DEPTH } from './depth.js';
 import { showEmote } from './emotes.js';
 import { gridToCanvas } from './textures.js';
-import { TEA_FEAST_CENTER } from '../content/maps/village.js';
+import { TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { TILE } from './logic.js';
 import { greetLine, lineText } from './banter.js';
 
-const GREET_RANGE = 3 * TILE;
+const GREET_RANGE = 2 * TILE;
+const distanceFrom = (player, seat) => Math.hypot(seat.px - player.px, seat.py - player.py);
+const nearTable = player => TEA_FEAST_SEATS.some(seat => distanceFrom(player, seat) <= GREET_RANGE);
 const GREET_REST = 30000;
 
 export function welcomeCue({ open, quiet, sat, player, seats, hands, minute, now }, state) {
   if (quiet) return { state };
-  const distance = Math.hypot(player.px - TEA_FEAST_CENTER.x, player.py - TEA_FEAST_CENTER.y);
-  const near = open && !sat && distance <= GREET_RANGE;
+  const near = open && !sat && nearTable(player);
   if (!near || state.near) return { state: { ...state, near } };
   const next = { ...state, near };
   if (!seats.length) return { state };
   if (now - state.last < GREET_REST) return { state: next };
-  const dist = seat => Math.hypot(seat.px - player.px, seat.py - player.py);
-  const speaker = seats.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
+  const speaker = seats.reduce((a, b) =>
+    distanceFrom(player, a) <= distanceFrom(player, b) ? a : b,
+  );
   const kind = hands ? 'dish' : minute < 13 * 60 ? 'early' : 'late';
   return { state: { near, last: now }, cue: { who: speaker.id, kind } };
 }
@@ -70,9 +72,7 @@ export function createFeastWarmup(scene, scenery) {
     if (quiet || shell.paused()) return;
     const player = scene.player;
     const at = { open, quiet, sat, player, minute, seats: [], now: scene.game.loop.now };
-    const close =
-      Math.hypot(player.px - TEA_FEAST_CENTER.x, player.py - TEA_FEAST_CENTER.y) <= GREET_RANGE;
-    if (open && !sat && close && !visit.near) {
+    if (open && !sat && nearTable(player) && !visit.near) {
       at.hands = game.ask('table').hands.length;
       at.seats = seats.filter(
         s =>

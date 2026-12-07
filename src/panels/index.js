@@ -10,6 +10,7 @@ import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
 import { harvestStepView, journalView, nextStepView } from './journal.js';
+import { PEOPLE } from '../content/people.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 import './chronicle.css';
@@ -69,7 +70,8 @@ export function createPanels({
     [...root.querySelectorAll('[data-id]')].map(node => [node.dataset.id, node]),
   );
   const veil = document.getElementById('veil');
-  const captions = createCaptions(root, spot);
+  const speakerName = id => PEOPLE[id]?.name ?? game.ask('passers').find(p => p.id === id)?.name;
+  const captions = createCaptions(root, spot, speakerName);
   const awards = createAwards(root, slip => slip.sound && platform.audio.play(slip.sound));
   const small = profile => profile.narrow || profile.compact;
   const touch = () => platform.device.profile().touch;

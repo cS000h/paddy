@@ -67,7 +67,15 @@ export function createFeast(scene) {
   }
 
   function updateActors(view) {
-    const guests = view.seats.filter(s => s.id !== hero);
+    const here = stage
+      ? null
+      : new Set(
+          game
+            .ask('residents')
+            .filter(p => p.map === 'tea' && p.visible)
+            .map(p => p.id),
+        );
+    const guests = view.seats.filter(s => s.id !== hero && (!here || here.has(s.id)));
     for (const actor of scene.villagers) {
       const seat = guests.find(s => s.id === actor.id)?.seat;
       const spot = TEA_FEAST_SEATS[seat];

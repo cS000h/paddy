@@ -1,9 +1,16 @@
-.compact #ui.feast-stage .next {
+.compact #ui.feast-stage .next,
+.compact #ui.feast-stage .vitals,
+.compact #ui.feast-stage .toolbar,
+.compact #ui.feast-stage .stick,
+.compact #ui.feast-stage .do,
+.compact #ui.feast-stage .hint,
+.compact #ui.feast-stage .date .seal,
+.compact #ui.feast-stage .date .weather {
   display: none;
 }
 
 .compact #ui.feast-stage .caption.band {
-  bottom: calc(60px + var(--safe-b));
+  bottom: calc(6px + var(--safe-b));
   box-sizing: border-box;
   width: 90%;
   max-width: none;

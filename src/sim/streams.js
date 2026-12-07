@@ -31,6 +31,8 @@ export const STREAM = Object.freeze({
   feastScenes: 11,
   /** banquet.js：同桌的人各有一口偏好的起伏。 */
   banquetTaste: 12,
+  /** qiushe-plan.js：秋社摆桌、赴席与散席各自的起伏。 */
+  qiusheDay: 13,
 });
 
 /** 村里掷一次：一个 0 到 1 的数，只看开局种子、stream 和 ns 这几个整数，不动存档里的随机数。 */

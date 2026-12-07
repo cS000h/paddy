@@ -7,12 +7,14 @@ const top = Math.min(...TEA_FEAST_SEATS.map(seat => seat.py - 30));
 const edge = Math.max(table.y + feastTableSize.ry, ...TEA_FEAST_SEATS.map(seat => seat.py + 5));
 const bottom = Math.max(edge, table.y + feastTableSize.height - feastTableSize.originY);
 
-// 从 640×300 与 1280×800 截图量出顶栏和底部工具栏；窄屏下沿还留两行字幕。
+// 放映时窄屏只留左上角日期，画面下沿为两行字幕保留空间。
 export function stageFraming(width, height, normalZoom, compact) {
-  const above = compact ? 58 : 68;
-  const below = compact ? 105 : 104;
+  const above = compact ? 10 : 68;
+  const below = compact ? 48 : 104;
   const available = Math.max(1, height - above - below);
-  const zoom = Math.min(normalZoom, width / 152, Math.max(1, available / (bottom - top)));
+  const zoom = compact
+    ? Math.max(2, Math.ceil(normalZoom))
+    : Math.min(normalZoom, width / 152, Math.max(1, available / (bottom - top)));
   // 桌腿不够放时，先保证上排头顶在顶栏下面。
   const spare = Math.max(0, available - (bottom - top) * zoom);
   const viewTop = top - (above + spare / 2) / zoom;

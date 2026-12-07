@@ -26,7 +26,16 @@ export const TEAS = [
 //   coins 花钱（负）或挣钱、water 解渴、mood 心情、relation 和陪你的人熟悉多少、
 //   minutes 花掉的时辰；hawk 的 until 是阿满收摊的钟点。
 export const TEA_DEEDS = Object.freeze({
-  drink: { label: '要一碗{tea}', act: '喝茶', coins: -1, water: 40, mood: 2 },
+  drink: {
+    label: '要一碗{tea}',
+    act: '喝茶',
+    coins: -1,
+    water: 40,
+    mood: 2,
+    energy: 12,
+    minutes: 30,
+    tiredBelow: 70,
+  },
   chess: { label: '和老人下盘棋', act: '坐下', minutes: 180, mood: 4, relation: 1 },
   hawk: {
     label: '帮阿满吆喝',

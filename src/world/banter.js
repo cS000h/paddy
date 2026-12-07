@@ -18,7 +18,7 @@ export function banterLine({ day, a, b, n, topic, answer = false, dish }) {
   const facts = { festival: FEASTS.qiushe.name, listener: answer ? a : b, topic };
   if (topic === 'dish' && dish) facts.dish = dish.name;
   const lines = FEAST_BARKS[topic][answer ? 'reply' : 'open'][speaker];
-  return item(BANTER_KEYS.banter(day, a, b, n), 'banter', speaker, facts, lines);
+  return item(BANTER_KEYS.banter(day, speaker, facts.listener, n), 'banter', speaker, facts, lines);
 }
 
 export function greetLine(day, speaker, kind, dish) {

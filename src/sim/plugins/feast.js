@@ -290,6 +290,7 @@ export const feast = {
               common: isCommonDish(d, feastOn(b.day)),
             }))
           : [],
+        // 村民自带菜和公锅用负数 id，玩家上桌的菜是正数 id。
         menu:
           today && w.banquet.day === w.clock.day
             ? w.banquet.dishes

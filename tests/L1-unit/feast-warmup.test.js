@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BANQUET_STAGE } from '../../src/content/feast-stage.js';
+import { tea, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
+import { walkable } from '../../src/content/maps/index.js';
 import { warmupCues, welcomeCue } from '../../src/world/feast-warmup.js';
 
 test('嘴馋记号仅针对已落座且桌上有其最爱菜的村民，按座位错开且同人间隔不低于 8 秒', () => {
@@ -45,10 +47,11 @@ const greeting = {
   open: true,
   quiet: false,
   sat: false,
-  player: { px: 195, py: 175 },
+  // 站在南侧凳子外一格的路上，距椭圆中心已超出旧的三格阈值。
+  player: { px: 13 * 16 + 8, py: 14 * 16 + 13 },
   seats: [
-    { id: 'shi', px: 175, py: 135 },
-    { id: 'gui', px: 193, py: 168 },
+    { id: 'shi', ...TEA_FEAST_SEATS[0] },
+    { id: 'gui', ...TEA_FEAST_SEATS[6] },
   ],
   hands: 0,
   minute: 13 * 60 - 1,
@@ -57,6 +60,7 @@ const greeting = {
 const unvisited = { near: false, last: -Infinity };
 
 test('走近长桌由最近落座的人招呼，按钟点和手里的菜选 early、late 或 dish', () => {
+  assert.ok(walkable(tea, 13, 14));
   for (const [kind, patch] of [
     ['early', {}],
     ['late', { minute: 13 * 60 }],
