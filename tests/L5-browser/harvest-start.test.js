@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { frames, launch, onScreen, root, serve, shot, until } from './browser.js';
 import { afternoon } from './feast-service.js';
-import { must } from '../helpers.js';
+import { must, newGame } from '../helpers.js';
 import { BANQUET_COMMON } from '../../src/content/banquet.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { QIUSHE_PLAN } from '../../src/content/qiushe-day.js';
@@ -13,6 +13,24 @@ import { PLAYLOG_KEY } from '../../src/platform/playlog.js';
 import { harvestRoute } from '../harvest-route.js';
 import { PADDY } from '../../src/content/paddy.js';
 import { HARVEST_STEPS } from '../../src/content/harvest-steps.js';
+
+async function harvestBrowser(t, out) {
+  const browser = await launch();
+  if (!browser) {
+    t.skip('本机没有可用的 Chrome');
+    return {};
+  }
+  t.after(() => browser.close());
+  const built = spawnSync(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
+    { cwd: root, encoding: 'utf8' },
+  );
+  assert.equal(built.status, 0, built.stdout + built.stderr);
+  const server = await serve(path.join(root, out));
+  t.after(() => server.close());
+  return { browser, url: 'http://127.0.0.1:' + server.address().port + '/?debug' };
+}
 
 async function placeAndAct(page, at) {
   return page.evaluate(({ x, y, dir }) => {
@@ -54,18 +72,8 @@ async function halfReaped(page, strip) {
 }
 
 test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直达后完整走到次日', async t => {
-  const browser = await launch();
-  if (!browser) return t.skip('本机没有可用的 Chrome');
-  t.after(() => browser.close());
-  const outDir = '.cache/112-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, outDir));
-  t.after(() => server.close());
+  const { browser, url } = await harvestBrowser(t, '.cache/112-browser');
+  if (!browser) return;
   for (const touch of [false, true]) {
     const context = await browser.newContext({
       viewport: touch ? { width: 640, height: 300 } : { width: 1280, height: 750 },
@@ -77,7 +85,7 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       const errors = [];
       p.on('pageerror', err => errors.push(String(err)));
       p.on('console', message => message.type() === 'error' && errors.push(message.text()));
-      await p.goto('http://127.0.0.1:' + server.address().port + '/?debug');
+      await p.goto(url);
       await p.waitForFunction(() => window.__dao?.world.scene()?.player);
       const origin = p.locator('[data-kind="origin"]');
       const normal = p.locator('[data-do="originSettle"]');
@@ -212,18 +220,8 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
 });
 
 test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐在桌边', async t => {
-  const browser = await launch();
-  if (!browser) return t.skip('本机没有可用的 Chrome');
-  t.after(() => browser.close());
-  const out = '.cache/155-departure-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
-  t.after(() => server.close());
+  const { browser, url } = await harvestBrowser(t, '.cache/155-departure-browser');
+  if (!browser) return;
 
   const game = afternoon(false, true);
   const chair = TEA_FEAST_SEATS[1];
@@ -236,7 +234,7 @@ test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐�
     ([key, save]) => localStorage.setItem(key, save),
     [KEY + '.qiushe', JSON.stringify(game.save())],
   );
-  await page.goto('http://127.0.0.1:' + server.address().port + '/?debug#qiushe');
+  await page.goto(url + '#qiushe');
   await page.waitForFunction(() => window.__dao?.world.scene()?.map?.id === 'tea');
   await frames(page, 12);
   const point = await onScreen(page, chair.x, chair.y);
@@ -291,4 +289,112 @@ test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐�
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await shot(page, '155-1600.png');
   assert.deepEqual(errors, []);
+});
+
+test('秋社空档可恢复、坏档保留，竖持转屏能看全翻页箭头', async t => {
+  const { browser, url } = await harvestBrowser(t, '.cache/172-browser');
+  if (!browser) return;
+  const slot = KEY + '.qiushe';
+  const origin = '[data-kind="origin"]';
+  const autumn = '[data-do="originHarvest"]';
+  const spring = '[data-do="openSpring"]';
+  const slotValue = p => p.evaluate(key => localStorage.getItem(key), slot);
+  const seedSlot = (p, raw) =>
+    p.addInitScript(
+      ([key, value]) => {
+        if (!sessionStorage.getItem('172-fixture')) {
+          localStorage.setItem(key, value);
+          sessionStorage.setItem('172-fixture', '1');
+        }
+      },
+      [slot, raw],
+    );
+
+  await t.test('未落脚离开页面，不产生秋社空档', async t => {
+    const p = await browser.newPage();
+    t.after(() => p.context().close());
+    await p.goto(url + '#qiushe');
+    await p.locator(origin).waitFor();
+    await p.goto('about:blank');
+    await p.goto(url);
+    await p.locator(origin).waitFor();
+    assert.equal(await slotValue(p), null);
+  });
+  for (const inside of [false, true]) {
+    await t.test((inside ? '秋社槽内' : '从普通落脚单') + '点一次即可恢复', async t => {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 750 } });
+      t.after(() => p.context().close());
+      const fixture = newGame(1);
+      const empty = JSON.stringify(fixture.save());
+      fixture.stop();
+      await seedSlot(p, empty);
+      await p.goto(inside ? url + '#qiushe' : url);
+      await p.locator(origin).waitFor();
+      await p.locator(autumn).click();
+      await p.waitForFunction(() => window.__dao?.game.ask('almanac').today?.id === 'qiushe');
+      await p.locator('[data-kind="notes"]').waitFor();
+      assert.equal(new URL(p.url()).hash, '#qiushe');
+      assert.notEqual(await slotValue(p), empty);
+      if (inside) {
+        await p.evaluate(() => document.fonts.ready.then(() => true));
+        await p.screenshot({
+          path: path.join(root, '.cache/172-recovered.png'),
+          animations: 'disabled',
+        });
+      }
+    });
+  }
+
+  await t.test('来回尝试开局也不会覆盖坏的秋社档', async t => {
+    const p = await browser.newPage();
+    const bad = '{"v":1}';
+    t.after(() => p.context().close());
+    await seedSlot(p, bad);
+    await p.goto(url + '#qiushe');
+    const saves = p.locator('[data-kind="saves"]');
+    await saves.getByText(/已停止自动覆盖/).waitFor();
+    assert.equal(await p.locator(autumn).count(), 0);
+    await saves.locator(spring).click();
+    await p.locator(origin).waitFor();
+    assert.equal(await slotValue(p), bad);
+    await p.locator(autumn).click();
+    await saves.getByText(/已停止自动覆盖/).waitFor();
+    assert.equal(await slotValue(p), bad);
+    await saves.locator(spring).click();
+    await p.locator('[data-do="originSettle"]').click();
+    await p.waitForFunction(() => !!window.__dao?.game.ask('growth').origin);
+    assert.equal(await slotValue(p), bad);
+  });
+
+  for (const [width, height] of [
+    [390, 760],
+    [360, 640],
+  ]) {
+    const size = width + 'x' + height;
+    await t.test(size + ' 竖持落脚单', async t => {
+      const p = await browser.newPage({
+        viewport: { width, height },
+        isMobile: true,
+        hasTouch: true,
+      });
+      t.after(() => p.context().close());
+      await p.goto(url);
+      const body = p.locator('#app.rotated.compact .settle-body');
+      await body.waitFor();
+      const outer = await body.boundingBox();
+      assert.ok(outer);
+      const arrows = await body.locator('.settle-arrow').all();
+      assert.equal(arrows.length, 8);
+      if (width === 390) {
+        for (const arrow of arrows) {
+          const inner = await arrow.boundingBox();
+          assert.ok(inner && inner.x >= outer.x && inner.y >= outer.y);
+          assert.ok(inner.x + inner.width <= outer.x + outer.width + 0.5);
+          assert.ok(inner.y + inner.height <= outer.y + outer.height + 0.5);
+        }
+      }
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      await shot(p, '172-settle-' + size + '.png');
+    });
+  }
 });
