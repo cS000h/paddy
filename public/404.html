@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>稻</title>
+    <script>
+      // 网址后面多带了标点或别的东西时，跳回游戏首页；保留 #qiushe 这类开局参数。
+      const first = location.pathname.split('/')[1];
+      location.replace('/' + (first ? first + '/' : '') + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>
+      网址有点不对，正在带你回到《稻》……如果没有自动跳转，请打开
+      <a href="https://cs000h.github.io/paddy/">https://cs000h.github.io/paddy/</a>。
+    </p>
+  </body>
+</html>
