@@ -1,5 +1,5 @@
 // 把 art 层画好的像素格子交给 Phaser 当贴图，并登记人物的动画。
-// 贴图的名字：ground、obj:<种类>:<样子>、soil:<dry|wet>.<拼接>、crop:<阶段>、cursor:<ok|no>、
+// 贴图的名字：ground:<季节>、obj:<种类>:<样子>、soil:<dry|wet>.<拼接>、crop:<阶段>、cursor:<ok|no>、
 // mark:<weeds|bugs>（地里的毛病）、icon:<名字>、person:<外观>（每帧一个编号）、shadow、fx:<名字>。
 import * as art from '../art/index.js';
 import { GROUND } from '../content/maps/index.js';
@@ -7,6 +7,29 @@ import { CROPS } from '../content/items.js';
 import { P } from '../art/palette.js';
 import { paddyTextures } from './paddy.js';
 import { PADDY } from '../content/paddy.js';
+
+const GROUND_CACHE = new Map();
+const SEASON_CACHE = new Map();
+
+// 地图底色是固定的，返程不用再画；季节只算真正看到过的那几张。
+export function groundGrid(map, season = null) {
+  if (!GROUND_CACHE.has(map.id)) {
+    const tiles = map.ground.map(row => [...row].map(ch => GROUND[ch].id));
+    GROUND_CACHE.set(map.id, art.paintGround(tiles, 7));
+  }
+  const base = GROUND_CACHE.get(map.id);
+  if (season === null) return base;
+  const key = map.id + ':' + season;
+  if (!SEASON_CACHE.has(key)) SEASON_CACHE.set(key, art.seasonGrid(base, season));
+  return SEASON_CACHE.get(key);
+}
+
+export function ensureGround(scene, season) {
+  const key = 'ground:' + season;
+  if (!scene.textures.exists(key))
+    scene.textures.addCanvas(key, gridToCanvas(groundGrid(scene.map, season)));
+  return key;
+}
 
 export function gridToCanvas(grid) {
   const canvas = document.createElement('canvas');
@@ -34,18 +57,16 @@ function puff(size, color) {
 }
 
 export function buildTextures(scene, map) {
-  const add = (key, grid) => {
-    if (scene.textures.exists(key)) {
-      if (!key.startsWith('ground')) return scene.textures.get(key);
-      scene.textures.remove(key);
-    }
-    return scene.textures.addCanvas(key, gridToCanvas(grid));
-  };
-  const tiles = map.ground.map(row => [...row].map(ch => GROUND[ch].id));
-  const ground = art.paintGround(tiles, 7);
-  add('ground', ground);
-  for (let season = 0; season < 4; season++)
-    add('ground:' + season, art.seasonGrid(ground, season));
+  const add = (key, grid) =>
+    scene.textures.exists(key)
+      ? scene.textures.get(key)
+      : scene.textures.addCanvas(key, gridToCanvas(grid));
+  // 贴图管理器跨场景共用，只清上一张地图的四季底图，拾物用的同名前缀不动。
+  for (let season = 0; season < 4; season++) {
+    const key = 'ground:' + season;
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+  }
+  const ground = ensureGround(scene, scene.deps.game.ask('clock').season);
 
   const anchors = {};
   for (const [kind, x, y] of map.objects) {
@@ -108,7 +129,7 @@ export function buildTextures(scene, map) {
   add('fx:chip', speck(2, 1, P.h1));
   add('fx:coin', speck(2, 2, P.y1).set(1, 1, P.y2));
   add('fx:hen', art.hen());
-  return { anchors };
+  return { anchors, ground };
 }
 
 // 一簇火苗：外红、里黄、芯白，下宽上尖

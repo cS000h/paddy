@@ -9,7 +9,7 @@ import { MAPS, farmable } from '../content/maps/index.js';
 import { PEOPLE } from '../content/people.js';
 import { variantAt } from '../art/index.js';
 import { CSS } from '../art/palette.js';
-import { buildTextures, ensurePerson } from './textures.js';
+import { buildTextures, ensureGround, ensurePerson } from './textures.js';
 import { Walker, Villager } from './actors.js';
 import { createEffects } from './effects.js';
 import { weatherEffects } from './weather.js';
@@ -69,9 +69,9 @@ export class VillageScene extends Phaser.Scene {
     this.hintKey = '';
     this.season = null; // 换地图时场景对象是同一个，季节要重新记
     this.roadArmed = false; // 刚到时可能站在路口边，先离开路口再算
-    const { anchors } = buildTextures(this, map);
+    const { anchors, ground } = buildTextures(this, map);
     this.anchors = anchors;
-    this.groundImage = this.add.image(0, 0, 'ground').setOrigin(0).setDepth(DEPTH.terrain);
+    this.groundImage = this.add.image(0, 0, ground).setOrigin(0).setDepth(DEPTH.terrain);
     this.scenery = [];
     for (const [kind, x, y, data] of map.objects) {
       const key = `obj:${kind}:${variantAt(x, y)}`;
@@ -367,7 +367,7 @@ export class VillageScene extends Phaser.Scene {
     // 换季才换贴图：每十分钟一次的走时也把上百个物件的贴图重设一遍，手机上会顿一下
     if (season !== this.season) {
       this.season = season;
-      this.groundImage.setTexture('ground:' + season);
+      this.groundImage.setTexture(ensureGround(this, season));
       for (const s of this.scenery) this.dress(s);
     }
     const light = daylight(minute, this.weather.code, !!this.map.indoor);
