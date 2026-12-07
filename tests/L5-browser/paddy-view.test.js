@@ -105,14 +105,14 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
       await capture(p, name);
       if (day === 37) {
         await p.keyboard.press('e');
-        await performed(p);
+        await until(p, () => !window.__dao.world.scene().busy);
         assert.ok(
           await p.evaluate(() => window.__dao.game.ask('paddy').strips[2].cutBy === 'hero'),
         );
         const pt = await onScreen(p, 32, 22);
         await p.mouse.click(pt.x, pt.y);
         await until(p, () => !!window.__dao.game.ask('paddy').strips[3].cutBy);
-        await performed(p);
+        await until(p, () => !window.__dao.world.scene().busy);
         await capture(p, '08-two-cut');
       }
       assert.deepEqual(errors, []);
@@ -131,10 +131,10 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
       };
       await click(29, 22);
       await until(p, () => !!window.__dao.game.ask('paddy').strips[2].cutBy);
-      await performed(p);
+      await until(p, () => !window.__dao.world.scene().busy);
       await click(24, 21);
       await until(p, () => !!window.__dao.game.ask('paddy').strips[0].cutBy);
-      await performed(p);
+      await until(p, () => !window.__dao.world.scene().busy);
       await click(23, 13);
       await until(p, () => window.__dao.game.ask('pack').items.some(i => i.id === 'grain'));
       await performed(p);

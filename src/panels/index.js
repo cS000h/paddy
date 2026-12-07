@@ -9,7 +9,7 @@ import { animateFire } from './fire.js';
 import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.js';
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
-import { journalView, nextStepView } from './journal.js';
+import { harvestStepView, journalView, nextStepView } from './journal.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 import './chronicle.css';
@@ -97,7 +97,7 @@ export function createPanels({
     }
     el.journal.classList.toggle('chronicle-open', journalOpen && journalTab === 'chronicle');
     el.journal.hidden = !journalOpen;
-    const next = journalOpen ? '' : nextStepView(game, touch());
+    const next = journalOpen ? '' : harvestStepView(game, touch()) || nextStepView(game, touch());
     el.next.hidden = !next;
     fill(el.next, next);
   }
@@ -351,7 +351,7 @@ export function createPanels({
       }
       renderAll();
       renderFeed();
-      const goal = el.next.textContent;
+      const goal = el.next.querySelector('[data-step]')?.getAttribute('data-step');
       if (goal && goal !== lastNext) nudgeNext();
       lastNext = goal;
       if (shell.get().modal) renderModal(shell.get(), true);
@@ -374,7 +374,7 @@ export function createPanels({
   ];
   renderAll();
   renderShell(shell.get());
-  lastNext = el.next.textContent;
+  lastNext = el.next.querySelector('[data-step]')?.getAttribute('data-step');
   if (lastNext) nudgeNext();
   return {
     refresh: renderAll,

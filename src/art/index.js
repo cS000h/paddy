@@ -275,3 +275,5 @@ export {
 export { achievementIcon, ACHIEVEMENT_ICON_KINDS } from './achievement-icons.js';
 export { groundArt, hasGroundArt } from './ground-wild.js';
 export { stirFrames, STIR_FX } from './stir-fx.js';
+
+export { carryFrame, carryWareOffset, CARRY_POSES } from './carry.js';

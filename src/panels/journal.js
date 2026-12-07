@@ -2,6 +2,7 @@
 // 手记合上的时候，左上角留一行“下一步”，新来的人不用翻手记也知道接着做什么。
 import { fill } from '../content/text.js';
 import { CHRONICLE_TEXT } from '../content/chronicle.js';
+import { harvestStepFor } from '../shell/harvest-steps.js';
 import { doWord } from '../shell/words.js';
 import { esc } from './html.js';
 
@@ -47,9 +48,20 @@ export function journalView(game, touch, tab, chronicle = '') {
     <nav aria-label="手记分页">${tabs}</nav><section>${pages[tab]}</section>`;
 }
 
+const stepView = (next, touch) =>
+  next
+    ? `<b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span>` +
+      `<small>${esc(hintOf(next, touch))}</small>`
+    : '';
+
+export function harvestStepView(game, touch) {
+  return stepView(harvestStepFor(game), touch);
+}
+
 /** 下一个还没做到的目标那一行；目标都做完了是空字符串。 */
 export function nextStepView(game, touch) {
-  const next = game.ask('guide').find(g => !g.done);
-  if (!next) return '';
-  return `<b>下一步</b><span>${esc(next.text)}</span><small>${esc(hintOf(next, touch))}</small>`;
+  return stepView(
+    game.ask('guide').find(goal => !goal.done),
+    touch,
+  );
 }

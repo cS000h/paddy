@@ -357,7 +357,6 @@ export function createFieldExtras(scene) {
     chatter.frame(delta);
     crowd.frame(delta);
     signs.frame();
-    if (scene.player) held.frame();
     tableDishes.frame();
   }
 
