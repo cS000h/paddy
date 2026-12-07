@@ -16,6 +16,8 @@ import { kitchenView, recipesView } from './kitchen.js';
 import { shelfView } from './shelf.js';
 import { fireView } from './fire.js';
 import { feastView } from './feast.js';
+import { feastAfterView } from './feast-after.js';
+import { BANQUET_LINES } from '../content/banquet.js';
 import './feast.css';
 import { cookedView } from './cooked.js';
 import { bagView, storeView } from './bag.js';
@@ -78,6 +80,7 @@ const VIEWS = {
   heat: fireView,
   cooked: cookedView,
   feastResult: feastView,
+  feastAfter: feastAfterView,
   water: n.waterView,
   talk: encounterView,
   sleep: n.sleepView,
@@ -109,6 +112,7 @@ const PLACE = {
   heat: 'dialogue',
   cooked: 'dialogue',
   feastResult: 'center',
+  feastAfter: 'center',
   activity: 'dialogue',
   origin: 'center',
   event: 'dialogue',
@@ -154,9 +158,11 @@ export function modalView(modal, game, here, voiceLine, voiceAlias) {
   // data-kind 给样式认是哪一种小窗（册子的书签挂在纸外面，纸按内容收高）
   const a11y = feast
     ? 'role="dialog" aria-modal="true" aria-labelledby="feast-card-title"'
-    : modal.kind === 'notes'
-      ? 'role="dialog" aria-modal="true" aria-label="清早"'
-      : '';
+    : modal.kind === 'feastAfter'
+      ? `role="dialog" aria-modal="true" aria-label="${BANQUET_LINES.afterTitle}"`
+      : modal.kind === 'notes'
+        ? 'role="dialog" aria-modal="true" aria-label="清早"'
+        : '';
   const sheet = `<div class="sheet ${cls}">${view(modal, game, here, voiceLine, voiceAlias)}</div>`;
   return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}${sheet}</div>`;
 }

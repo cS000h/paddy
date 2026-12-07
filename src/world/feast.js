@@ -7,6 +7,7 @@ import { tileOccupied } from './target.js';
 import { feastFilm, feastPortions } from './feast-film.js';
 import { feastStageCamera } from './feast-stage-camera.js';
 import { createFeastStage } from './feast-stage.js';
+import { createFeastAfter } from './feast-after.js';
 import { createFeastWarmup } from './feast-warmup.js';
 
 import { createFeastView, feastWalkable } from './feast-view.js';
@@ -41,6 +42,7 @@ export function createFeast(scene) {
   const hero = game.ask('hero').id;
   const table = () => game.ask('banquet', scene.at());
   const laid = new Map();
+  const after = createFeastAfter(scene, laid);
   const picker = createFeastPicker(scene, scenery, laid, hero, sync);
   const stageCamera = feastStageCamera(scene);
   const warmup = createFeastWarmup(scene, scenery);
@@ -51,6 +53,7 @@ export function createFeast(scene) {
     heroChair,
     wasOpen = false;
   let breath = 0;
+  let heroAway = false;
 
   function costume(actor, chair, pose) {
     actor.sprite.setPosition(chair.px, chair.py + 5);
@@ -101,12 +104,12 @@ export function createFeast(scene) {
         actor.setVisible(true);
       }
       actor.dir = spot.dir;
-      costume(actor, spot, stage ? stage.pose(actor.id) : 'rest');
+      costume(actor, spot, stage ? stage.pose(actor.id) : after.pose(actor.id));
       laid.set(actor.id, spot);
     }
 
     const seat = picker.active()?.chair ?? TEA_FEAST_SEATS[view.result?.playerSeat];
-    heroChair = same(seat, scene.player.tile) ? seat : null;
+    heroChair = !heroAway && same(seat, scene.player.tile) ? seat : null;
     if (heroChair) costume(scene.player, heroChair, stage ? stage.pose(hero) : 'rest');
     else if (wasOpen) stand(scene.player);
   }
@@ -134,6 +137,7 @@ export function createFeast(scene) {
   function finish(card = true) {
     const last = playing;
     if (!last) return false;
+    stage?.clear();
     stage = null;
     playing = null;
     stageCamera.close();
@@ -162,10 +166,11 @@ export function createFeast(scene) {
         open: session.open,
         seats: session.seats,
         dishes: session.dishes,
-        quiet: !!picker.active() || !!stage,
+        quiet: !!picker.active() || !!session.result,
         breath,
       });
     }
+    after.frame(breath, !!session?.result && !stage && !picker.active());
     if (session) updateActors(session);
   }
 
@@ -176,6 +181,7 @@ export function createFeast(scene) {
     picker.close();
     sync();
     const r = fact.data;
+    heroAway = false;
     const brought = session.dishes.filter(d => d.by === r.who).map(d => d.name);
     const seated = session.seats.map(s => ({ ...s, ...TEA_FEAST_SEATS[s.seat] }));
     playing = { bites: [], brought, result: r, dishes: session.dishes, count: 0 };
@@ -193,6 +199,7 @@ export function createFeast(scene) {
     playing.bites = film.bites;
     stage = createFeastStage(scene, scenery, film, {
       hero: r.who,
+      dishes: session.dishes,
       seats: seated,
       onPortions: count => draw(count),
       onDone: () => finish(true),
@@ -224,6 +231,10 @@ export function createFeast(scene) {
   function hint() {
     if (stage || playing) return null;
     const h = choose();
+    if (h.open && session?.result && h.reason === BANQUET_LINES.done) {
+      const text = BANQUET_LINES.afterTitle;
+      return { text, verb: text, ok: true };
+    }
     const reason = h.open && h.reason === BANQUET_LINES.where ? '' : h.reason;
     return {
       text: reason || (h.serving ? '把' + h.dish.name + '端上圆桌' : '在圆桌边坐下'),
@@ -236,6 +247,7 @@ export function createFeast(scene) {
     const here = scene.player.tile;
     const seat = TEA_FEAST_SEATS[index] ?? TEA_FEAST_SEATS[TEA_FEAST_DEFAULT];
     const start = choose();
+    if (after.open(session, start.reason)) return true;
     if (!start.open || (session.result && start.reason)) return scene.refuse(start.reason);
     const done = () => {
       scene.player.face(seat.dir);
@@ -255,6 +267,33 @@ export function createFeast(scene) {
     scene.player.walk(path, done);
   }
 
+  function linger(arrived) {
+    const seat = TEA_FEAST_SEATS[session?.result?.playerSeat];
+    if (!session?.open || !seat || stage || picker.active()) return false;
+    const player = scene.player;
+    const here = player.tile;
+    const path = findPath(
+      (x, y) => feastWalkable(scene, x, y) && !tileOccupied(scene, x, y),
+      here,
+      seat,
+    );
+    if (!path) return null;
+    const sit = () => {
+      heroAway = false;
+      player.face(seat.dir);
+      updateActors(session);
+      arrived();
+    };
+    player.walk(path, sit);
+    return () => player.onArrive === sit || (!heroAway && same(seat, player.tile));
+  }
+
+  function rise() {
+    heroAway = true;
+    scene.player.stop();
+    stand(scene.player);
+  }
+
   function tap(wx, wy) {
     const seat = seatAtPixel(wx, wy);
     if (!session?.open || (seat < 0 && !feastSurface(wx, wy))) return false;
@@ -270,6 +309,9 @@ export function createFeast(scene) {
         : null;
     },
     sync,
+    linger,
+    rise,
+    stageProgress: () => stage?.progress() ?? null,
     frame,
     onFacts,
     tap,
@@ -287,6 +329,7 @@ export function createFeast(scene) {
         stageCamera.close();
         shell.set({ feastStage: false });
       }
+      stage?.clear();
       stage = null;
       playing = null;
       warmup.destroy();

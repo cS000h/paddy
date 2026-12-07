@@ -1,17 +1,13 @@
 import { feastDishImg } from './stove-picture.js';
-import { feastChopsticksIcon } from '../art/index.js';
 import { BANQUET_LINES as words } from '../content/banquet.js';
 import { PEOPLE } from '../content/people.js';
 import { esc } from './html.js';
-import { toUrl } from './icons.js';
 
 export const feastStamp = { text: words.taste, verb: words.taste, ok: true };
-let sticks;
 function slot(dish) {
-  sticks ??= toUrl(feastChopsticksIcon());
   const content = dish
     ? feastDishImg(dish) + `<span class="feast-bar-name">${esc(dish.name)}</span>`
-    : `<span class="feast-slot-empty"><img src="${sticks}" alt="空筷位"></span>`;
+    : `<span class="feast-slot-empty">${esc(words.emptySlot)}</span>`;
   return `<span class="feast-slot">${content}</span>`;
 }
 
