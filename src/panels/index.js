@@ -10,6 +10,7 @@ import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
 import { harvestStepView, journalView, nextStepView } from './journal.js';
+import { STAGE_TEXT } from '../content/feast-stage.js';
 import { PEOPLE } from '../content/people.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
@@ -54,6 +55,7 @@ export function createPanels({
   voiceLine = offlineVoiceLine,
   voiceAlias = () => undefined,
   spot = () => null,
+  skipFeast = () => {},
   report = error => {
     throw error;
   },
@@ -63,6 +65,8 @@ export function createPanels({
     <div class="hint" data-id="hint" hidden></div>
     <div class="feast-tag" data-id="feastTag" hidden></div>
     <div class="feast-bar" data-id="feastPick" hidden></div>
+    <button type="button" class="feast-skip" data-id="feastSkip" data-do="feastSkip"
+      aria-keyshortcuts="Escape" hidden>${STAGE_TEXT.skip}</button>
     <div class="stick" data-id="stick" hidden><i></i></div>
     <button class="do" data-id="do" hidden></button>
     <div class="modal" data-id="modal" hidden></div>`;
@@ -175,6 +179,7 @@ export function createPanels({
   function renderShell(state) {
     veil.style.opacity = state.veil;
     root.classList.toggle('feast-stage', state.feastStage);
+    el.feastSkip.hidden = !state.feastStage;
     if (state.modal && journalOpen) {
       journalOpen = false;
       renderAll();
@@ -278,6 +283,7 @@ export function createPanels({
     },
     dismiss: () => shell.set({ modal: null }),
     close: () => shell.set({ modal: null }),
+    feastSkip: () => shell.get().feastStage && skipFeast(),
     feastCancel: () => intents.emit('cancel'),
     feastConfirm: () => intents.emit('act'),
     next: openNext,
@@ -334,6 +340,7 @@ export function createPanels({
       (el.modal.querySelector('button.main') || el.modal.querySelector('button'))?.click();
   });
   const offCancel = intents.on('cancel', () => {
+    if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');
     const modal = shell.get().modal;
     if (modal && closesOnBackdrop(modal)) shell.set({ modal: null });
     else if (!modal && journalOpen) LOCAL.journal();

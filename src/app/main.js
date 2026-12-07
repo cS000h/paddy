@@ -198,6 +198,7 @@ function start() {
     here,
     report,
     spot: who => world.headOnScreen(who),
+    skipFeast: () => world.scene()?.feast?.skip(),
   });
   document.getElementById('boot')?.remove();
 

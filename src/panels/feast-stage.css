@@ -1,12 +1,22 @@
-.compact #ui.feast-stage .next,
-.compact #ui.feast-stage .vitals,
-.compact #ui.feast-stage .toolbar,
-.compact #ui.feast-stage .stick,
-.compact #ui.feast-stage .do,
-.compact #ui.feast-stage .hint,
-.compact #ui.feast-stage .date .seal,
-.compact #ui.feast-stage .date .weather {
+#ui.feast-stage .next,
+#ui.feast-stage .vitals,
+#ui.feast-stage .toolbar,
+#ui.feast-stage .stick,
+#ui.feast-stage .do,
+#ui.feast-stage .hint,
+#ui.feast-stage .date .seal,
+#ui.feast-stage .date .weather {
   display: none;
+}
+
+#ui > .feast-skip {
+  position: absolute;
+  top: calc(8px + var(--safe-t));
+  right: calc(10px + var(--safe-r));
+  z-index: 4;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--moon);
 }
 
 .compact #ui.feast-stage .caption.band {

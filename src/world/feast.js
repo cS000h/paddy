@@ -31,6 +31,7 @@ const quiet = {
     return false;
   },
   quiet: () => false,
+  staging: () => false,
   speaker: () => null,
 };
 
@@ -247,9 +248,10 @@ export function createFeast(scene) {
       if (!out.ok) scene.refuse(out.reason);
       else shell.toast(h.dish.name + '摆上了圆桌。');
     };
+    // 凳脚可能压着桌裙；只有这次要坐的凳子能作为最后一格。
     const walk = (x, y) =>
-      feastWalkable(scene, x, y) &&
-      (same(here, { x, y }) || same(seat, { x, y }) || !tileOccupied(scene, x, y));
+      same(seat, { x, y }) ||
+      (feastWalkable(scene, x, y) && (same(here, { x, y }) || !tileOccupied(scene, x, y)));
     const path = findPath(walk, here, seat);
     if (!path) return scene.refuse('暂时走不到空位。');
     scene.player.walk(path, done);
@@ -276,6 +278,8 @@ export function createFeast(scene) {
     hint,
     use,
     skip: () => (stage ? stage.skip() : finish()),
+    staging: () => !!stage,
+    nudge: () => stage?.nudge?.(),
     pick: picker.tap,
     confirm: picker.confirm,
     seated: v => laid.has(v.id),
