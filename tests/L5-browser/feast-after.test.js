@@ -82,7 +82,15 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
     const capture = async name => {
       if (process.env.FEAST_180_SHOTS !== '1') return;
       await page.evaluate(() => document.fonts.ready.then(() => true));
-      await page.screenshot({ path: path.join(dir, mode + '-' + name + '.png') });
+      if (['guide', 'confirm-empty', 'your-turn'].includes(name))
+        await page.waitForFunction(() => {
+          const band = document.querySelector('.caption.band');
+          return band && Number(getComputedStyle(band).opacity) > 0.94;
+        });
+      await page.screenshot({
+        path: path.join(dir, mode + '-' + name + '.png'),
+        animations: name === 'after-window' ? 'disabled' : 'allow',
+      });
     };
     const start = async () => {
       await boot(page, url, save);
