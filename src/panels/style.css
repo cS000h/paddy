@@ -119,6 +119,11 @@ body {
   pointer-events: none;
 }
 
+.rotated #ui,
+.rotated #ui * {
+  touch-action: none;
+}
+
 #ui > * {
   pointer-events: auto;
 }
