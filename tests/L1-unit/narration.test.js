@@ -9,7 +9,8 @@ import {
   selectChronicle,
   narrationEvalRow,
 } from '../../src/sim/narration.js';
-import { narrate } from '../../src/sim/voice-check.js';
+import { checkNarration, narrate } from '../../src/sim/voice-check.js';
+import { previewMeal } from '../../src/sim/cuisine.js';
 import { exportNarrationRequests } from '../../tools/village-sim.mjs';
 
 const context = (changes = {}) => ({
@@ -200,6 +201,36 @@ test('秋社菜话允许见闻里的节令、节气和配料，规则兜底沿�
   for (const line of ['秋社长桌上社饭见了底', '新米蒸的社饭香', '秋分前后正好吃席'])
     assert.deepEqual(narrate.check(item, line), { ok: true });
   assert.equal(item.fallback, '桂嫂尝了你的社饭，说好');
+
+  for (const dish of ['新米社饭', '拿手新米社饭']) {
+    const fresh = makeNarrationItem({ ...feast, feast: { dish } }, 'aman', 'rumorHeadline', 'hero');
+    assert.deepEqual(fresh.facts[0].parts, ['新米', '猪肉']);
+    assert.deepEqual(checkNarration(fresh, '新米蒸的社饭香'), { ok: true });
+    assert.equal(fresh.fallback, `桂嫂尝了你的${dish}，说好`);
+  }
+  for (const dish of ['新米粥', '拿手新米粥']) {
+    const porridge = makeNarrationItem(
+      { ...feast, feast: { dish } },
+      'aman',
+      'rumorHeadline',
+      'hero',
+    );
+    assert.deepEqual(porridge.facts[0].parts, ['新米']);
+    assert.deepEqual(checkNarration(porridge, '新米熬的粥香'), { ok: true });
+  }
+});
+
+test('下厨时，新米菜保留原菜名与新米粥的特例', () => {
+  const w = { clock: { day: 38 }, meta: { seed: 42 } };
+  const compute = { run: (_name, _context, initial) => initial };
+  for (const [items, base, name] of [
+    [['newRice', 'pork', 'ginger'], '社饭', '新米社饭'],
+    [['newRice'], '白粥', '新米粥'],
+  ]) {
+    const meal = previewMeal(w, { items }, compute, 'hero');
+    assert.equal(meal.base, base);
+    assert.equal(meal.name, name);
+  }
 });
 
 test('灶边校验拦单字越界，别名必须含本锅用料或做法并避开普通名', () => {

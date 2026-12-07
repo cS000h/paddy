@@ -1,4 +1,6 @@
 // 0.12 的菜谱、做法、火候七档。掌火的节拍在 cook-fire.js。
+export const FRESH_PREFIX = '新米';
+
 // prettier-ignore
 // prettier-ignore
 export const METHODS={stew:'煮',fry:'炒',roast:'烤',mix:'拌'};

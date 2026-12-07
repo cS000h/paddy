@@ -124,6 +124,8 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
   assert.equal(actual, '606f12ad', '水田管水回放指纹应保持固定：' + actual);
 });
 
+const GOLDEN_FEAST = { atTable: 'fd31a8df', after: '2b573676' };
+
 test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，两次存档相同', () => {
   const run = () => {
     const g = createGame({ seed: 42, debug: true });
@@ -136,15 +138,21 @@ test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，�
     }
     const session = createChaos(42, { saved: g.save(), tryFeastPicks: true });
     let choice;
+    let atTable;
     session.game.on('feast.sat', fact => {
-      if (fact.data.reactions.some(r => r.given)) choice = fact.data;
+      if (fact.data.reactions.some(r => r.given)) {
+        choice = fact.data;
+        atTable = fingerprint(JSON.stringify(session.game.save()));
+      }
     });
     session.run(240);
     while (session.game.ask('clock').day < 48) must(session.game, 'sleep');
     assert.ok(session.game.ask('clock').day >= 48, '必须实际走过秋社');
     assert.ok(choice && choice.eaten.length === 2, '真的选了两道，也让了一道');
     assert.deepEqual(session.errors, []);
-    return JSON.stringify(session.game.save());
+    const saved = JSON.stringify(session.game.save());
+    assert.deepEqual({ atTable, after: fingerprint(saved) }, GOLDEN_FEAST);
+    return saved;
   };
   assert.equal(run(), run());
 });
