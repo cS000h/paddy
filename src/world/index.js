@@ -5,6 +5,7 @@ import { guardFrames } from './safety.js';
 import { PADDY } from '../content/paddy.js';
 import { doPaddy } from './paddy.js';
 import { work } from './interactions.js';
+import { offlineVoiceLine } from '../shell/voice.js';
 
 /**
  * @param {object} deps
@@ -13,18 +14,20 @@ import { work } from './interactions.js';
  * @param {object} deps.intents  输入意图（src/shell/intents.js）
  * @param {object} deps.shell    外壳状态（src/shell/state.js）
  * @param {object} deps.platform 平台（src/platform）
+ * @param {typeof offlineVoiceLine} [deps.voiceLine] 读取经过校验的台词或原句
  * @param {object} deps.map      要显示的地图（src/content/maps）
  * @param {(error: unknown, where: string) => void} [deps.report] 画面里出错交给谁（默认抛出）
  */
 export function createWorld(deps) {
   const {
     parent,
+    voiceLine = offlineVoiceLine,
     report = error => {
       throw error;
     },
     ...rest
   } = deps;
-  const sceneDeps = { ...rest, report };
+  const sceneDeps = { ...rest, report, voiceLine };
   const view = deps.platform.viewport;
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,

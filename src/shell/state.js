@@ -41,9 +41,16 @@ export function createShellState({ onError = null } = {}) {
     /** 有弹框时世界暂停：不走路、不过时间。 */
     paused: () => state.modal !== null,
     /** 冒一句话；keep 为真是要紧的（头一回找到、升了本事、头一回出极品），band 为真时强制作底栏字幕。 */
-    toast(text, keep = false, band = false, who = null) {
+    toast(text, keep = false, band = false, who = null, ai = false) {
       api.set({
-        toast: { text, id: ++toastId, keep: !!keep, band: !!band, ...(who ? { who } : {}) },
+        toast: {
+          text,
+          id: ++toastId,
+          keep: !!keep,
+          band: !!band,
+          ...(who ? { who } : {}),
+          ...(ai ? { ai } : {}),
+        },
       });
     },
     /** 换到工具栏上的前一件或后一件。 */

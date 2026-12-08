@@ -1,6 +1,6 @@
 // 模型提示词与人物口吻，只给 server/ 用，不给玩家看。
 // 改提示词、人物口吻或换模型时加一，旧缓存随之失效。
-export const VOICE_REV = 3;
+export const VOICE_REV = 4;
 
 export const PERSONA_VOICES = /* @__PURE__ */ Object.freeze({
   shi: {
@@ -96,5 +96,8 @@ export const PROMPT_TEMPLATES = /* @__PURE__ */ Object.freeze({
     newDishName:
       '给自创菜取名，包含至少一样给出的食材或做法的字，避开已有菜名。不要只在普通菜名上加减一两个字。',
     chronicleLine: '用村志记录者的口吻，把给出的事写成一行简短白描。',
+    banter: '照两位乡邻的口吻，就给出的话题随口说一句；接话时接住对方的话。',
+    greet: '迎客或招呼人入座的一句随口话，贴着给出的情形。',
+    passer: '赶路外乡人对秋社宴席说的一句话，贴着给出的情形。',
   }),
 });

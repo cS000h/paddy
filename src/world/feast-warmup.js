@@ -94,7 +94,8 @@ export function createFeastWarmup(scene, scenery) {
       cue.kind,
       menu.find(d => d.by === cue.who),
     );
-    shell.toast(lineText(scene, item), false, false, cue.who);
+    const { text, ai } = lineText(scene, item);
+    shell.toast(text, false, false, cue.who, ai);
   }
 
   function steamKey(phase) {

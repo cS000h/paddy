@@ -342,3 +342,23 @@ test('写入失败仍可读到已落盘的句子，恢复写入后清掉错误�
   assert.equal(voice.storageBroken(), false);
   assert.equal(createVoice({ storage }).get('prior'), '旧句');
 });
+
+// 宴席三种台词共享网关检查，不需要另开请求路径。
+test('模拟网关接受闲聊、迎客和过客三种宴席体裁', async t => {
+  const { post } = await run(t, { env: { VOICE_MODE: 'mock' } });
+  const rows = ['banter', 'greet', 'passer'].map(genre => ({
+    ...item,
+    key: genre + '.38.shi.early',
+    genre,
+    limit: 16,
+  }));
+  const res = await post(rows);
+  assert.equal(res.status, 200);
+  assert.deepEqual(
+    (await res.json()).items,
+    rows.map(({ key, fallback }) => ({
+      key,
+      text: fallback,
+    })),
+  );
+});

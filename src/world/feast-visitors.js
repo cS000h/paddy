@@ -122,7 +122,8 @@ export function createFeastVisitors(scene) {
     showEmote(scene, actor, mark);
     if (kind === 'watch') return;
     const item = passerLine(memory.day, actor.visitor, kind);
-    shell.toast(lineText(scene, item), false, false, actor.id);
+    const { text, ai } = lineText(scene, item);
+    shell.toast(text, false, false, actor.id, ai);
   }
 
   const occupied = (actor, x, y) =>

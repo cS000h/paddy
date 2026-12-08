@@ -1,6 +1,7 @@
 // 冒出来的字：短提醒做成头顶紧凑的像素方角气泡（带小尾巴和左侧像素小卷感叹号），
 // 长的旁白横在画面下方，数的变化从人身边飘起来。都不接手指，不挡操作。
 import { uiIconUrl } from './icons.js';
+import { CHRONICLE_TEXT } from '../content/chronicle.js';
 import { captionDuration } from '../shell/words.js';
 
 const SHORT = 18; // 不超过这么多字，冒在头顶
@@ -89,7 +90,8 @@ export function createCaptions(root, spot, speakerName = () => null) {
         else {
           heads.delete(who);
           node.remove();
-          place(node.textContent, true, who);
+          const line = node.querySelector('[data-line]');
+          place(line?.textContent ?? node.textContent, true, who, !!line);
         }
       }
     }
@@ -121,7 +123,13 @@ export function createCaptions(root, spot, speakerName = () => null) {
     const next = queue.shift();
     // 后面还有人排着，就都按寻常话的长短过，快点轮到眼前这件事
     if (next)
-      show(next.text, next.keep && !queue.length ? KEEP_MS : QUEUED_MS, next.band, next.who);
+      show(
+        next.text,
+        next.keep && !queue.length ? KEEP_MS : QUEUED_MS,
+        next.band,
+        next.who,
+        next.ai,
+      );
   };
   const wait = () => {
     if (timer) clearTimeout(timer);
@@ -129,14 +137,27 @@ export function createCaptions(root, spot, speakerName = () => null) {
   };
 
   /** 摆出来；之后 hold 毫秒（最多到它说完）里来的话排队：要紧的话等它说完，排着队轮到的寻常话一句一句过。 */
-  function show(text, hold, band, who) {
-    const ms = place(text, band, who);
+  function show(text, hold, band, who, ai) {
+    const ms = place(text, band, who, ai);
     shownAt = Date.now();
     if (hold) holdUntil = shownAt + Math.min(ms, hold);
     if (queue.length) wait();
   }
 
-  function place(text, band, who) {
+  function label(node, who, text) {
+    const name = who && speakerName(who);
+    if (name) node.append(name + '：');
+    const badge = document.createElement('span');
+    badge.className = 'voice-label';
+    badge.title = '由 AI 生成';
+    badge.textContent = CHRONICLE_TEXT.ai;
+    const line = document.createElement('span');
+    line.dataset.line = '';
+    line.textContent = text;
+    node.append(line, badge);
+  }
+
+  function place(text, band, who, ai = false) {
     const head = band ? null : spot(who);
     if (head && (who || text.length <= SHORT)) {
       const previous = who ? heads.get(who) : layer.querySelector('.caption.head:not([data-who])');
@@ -152,9 +173,12 @@ export function createCaptions(root, spot, speakerName = () => null) {
         img.src = uiIconUrl('scroll_exclaim');
         node.append(img);
       }
-      const span = document.createElement('span');
-      span.textContent = text;
-      node.append(span);
+      if (ai) label(node, null, text);
+      else {
+        const span = document.createElement('span');
+        span.textContent = text;
+        node.append(span);
+      }
       layer.append(node);
       // 先放进去量出多宽，再按半个宽度往里收，长一点的话也不出画面
       positionHead(node, head);
@@ -171,7 +195,8 @@ export function createCaptions(root, spot, speakerName = () => null) {
       layer.querySelectorAll('.caption.head').forEach(node => node.remove());
     layer.querySelector('.caption.band')?.remove();
     const name = who && speakerName(who);
-    const node = make('caption band', name ? name + '：' + text : text);
+    const node = make('caption band', ai ? '' : name ? name + '：' + text : text);
+    if (ai) label(node, who, text);
     layer.append(node);
     const activeHeads = /** @type {NodeListOf<HTMLElement>} */ (
       layer.querySelectorAll('.caption.head:not([data-who])')
@@ -194,16 +219,16 @@ export function createCaptions(root, spot, speakerName = () => null) {
 
   return {
     /** 说一句。keep 为真是要紧的话，说着的时候别的话排队；band 为真时作底栏字幕。 */
-    say(text, keep = false, band = false, who) {
+    say(text, keep = false, band = false, who = null, ai = false) {
       if (!text) return;
       const now = Date.now();
       if (now < holdUntil || queue.length) {
-        if (keep || queue.length < QUEUE) queue.push({ text, keep, band, who, at: now });
+        if (keep || queue.length < QUEUE) queue.push({ text, keep, band, who, ai, at: now });
         holdUntil = Math.max(shownAt + MIN_KEEP_MS, Math.min(holdUntil, now + HURRY_MS));
         wait();
         return;
       }
-      show(text, keep ? KEEP_MS : 0, band, who);
+      show(text, keep ? KEEP_MS : 0, band, who, ai);
     },
     clear() {
       if (timer) clearTimeout(timer);
