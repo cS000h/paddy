@@ -8,7 +8,8 @@
 ```
 npm install       # 第一次
 npm run dev       # 开发：http://127.0.0.1:5173/ （加 ?debug 打开写入检查和调试入口 window.__dao）
-npm test          # 快测试，几秒钟，每次改动后都要跑
+npm test          # 快测试（fast），每次改动后都要跑
+npm run test:pr   # fast 和 medium，含回放指纹检查
 npm run test:all  # 全部测试：再加格式、类型、真实浏览器
 npm run format    # 按 Prettier 排版
 npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 里看
@@ -146,7 +147,7 @@ export const example = {
 
 ## 写法
 
-- 提交前跑 `npm run format` 和 `npm test`。一行不超过 100 个字符，单个源文件不超过 400 行。
+- 提交前跑 `npm run format` 和 `npm run test:pr`。一行不超过 100 个字符，单个源文件不超过 400 行。
 - 注释用中文写“为什么”，不写“这一行在做什么”。给玩家看的文字全部是中文。
 - 画面和手感的改动，按 `TESTING.md` 末尾的 L6 清单试玩，把结论写进提交说明。
 - 时间参数、数值都是占位：单日长度、季节天数、经济平衡还没有定案，只从 `src/content/` 读。
@@ -167,7 +168,7 @@ export const example = {
 5. **新玩法太大就拆成几个 PR**：规则插件和 L2 测试 → 端口和 L3 → 世界和面板 → 素材。每个合进去游戏都能玩。
    这种大块开一条总 Issue，拆出来的每一步挂成它的子 Issue（Sub-issues），一条子 Issue 一个 PR，
    PR 里 `Closes` 的是子 Issue。
-6. **提 PR 前**：`npm run format`、`npm test` 全过；打了「要浏览器测」的再跑 `npm run test:browser`。
+6. **提 PR 前**：`npm run format:check`、`npm run test:pr` 全过；打了「要浏览器测」的再跑 `npm run test:browser`。
    测试不过就修代码，不删测试、不改断言凑通过；有意改了行为要改测试的，PR 里写为什么。
    只有字体检查报「这些字还没裁进字体」可以先推：GitHub 的「补裁字体」会裁好、提交回这个分支，
    之后再推之前先 `git pull`。补完以后新提交上的检查要等 cS000h 在 PR 页批准才会跑，不用管它。
@@ -185,7 +186,7 @@ export const example = {
 
 **和 main 冲突时**（人说「同步最新 main，按 AGENTS.md 解决冲突」）：把 main 合进本分支，然后——
 
-- 回放指纹 `GOLDEN.fingerprint`：取 main 的，跑 `npm test`，按 L4 的提示写回新指纹。
+- 回放指纹 `GOLDEN.fingerprint`：取 main 的，跑 `npm run test:pr`，按 L4 的提示写回新指纹。
 - 内嵌字体 `src/panels/fonts/chars.txt`、`noto-serif-sc.woff2`：取 main 的，推上去，缺的字「补裁字体」会补上
   （从 fork 提的 PR 补不了，要在本机跑 `npm run font:subset`）。
 - 存档版本：main 已经升过版本，本分支的版本号和迁移往后挪一版，重做样本存档（`node tools/make-fixture.mjs`）。

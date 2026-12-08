@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "start": "vite build && vite preview --open",
     "test": "node tools/test.mjs --tag fast",
+    "test:pr": "node tools/test.mjs --tag fast,medium",
     "test:all": "node tools/test.mjs",
     "test:browser": "node tools/test.mjs --level L5",
     "test:list": "node tools/test.mjs --list",
