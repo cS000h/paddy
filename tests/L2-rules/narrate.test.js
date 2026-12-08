@@ -1,4 +1,5 @@
 import { FEASTS } from '../../src/content/almanac.js';
+import { dateOf } from '../../src/content/calendar.js';
 import { AROMA_RUMOR } from '../../src/content/aroma.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -14,6 +15,19 @@ const sleepTo = (g, day) => {
   while (g.ask('clock').day < day) must(g, 'sleep');
 };
 
+const originalGenres = new Set(['rumorHeadline', 'rumorEcho', 'chronicleLine']);
+const feastGenres = new Set(['banter', 'greet', 'passer']);
+
+function originalRequests(game) {
+  const requests = game.ask('narrate.requests');
+  const { season, dayOfSeason } = dateOf(game.ask('clock').day);
+  const feast = FEASTS.qiushe;
+  const festive = season === feast.season && [feast.day - 1, feast.day].includes(dayOfSeason);
+  assert.ok(requests.every(row => originalGenres.has(row.genre) || feastGenres.has(row.genre)));
+  if (!festive) assert.equal(requests.filter(row => feastGenres.has(row.genre)).length, 0);
+  return requests.filter(row => originalGenres.has(row.genre));
+}
+
 test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   const g = newGame(42);
   sleepTo(g, 36);
@@ -26,7 +40,7 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
   assert.deepEqual(g.ask('narrate.book', 100), book);
   assert.equal(book[0].facts[0].act, 'reap');
   assert.ok(book[0].mine);
-  for (const item of g.ask('narrate.requests')) {
+  for (const item of originalRequests(g)) {
     assert.deepEqual(g.ask('narrate.check', item, item.fallback), { ok: true });
     assert.equal(g.ask('narrate.check', item, '12').ok, false);
   }
@@ -42,7 +56,7 @@ test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
   const game = newGame(6);
   const requests = [];
   for (let day = 1; day <= 40; day++) {
-    const items = game.ask('narrate.requests');
+    const items = originalRequests(game);
     requests.push(items);
     for (const item of items)
       assert.deepEqual(game.ask('narrate.check', item, item.fallback), { ok: true });

@@ -34,7 +34,9 @@ test('同 key 得到同一句兜底，事实只有字符串且兜底出自 conte
       assert.equal(result.facts.dish, topic === 'dish' ? dish.name : undefined);
       assert.ok(people[result.speaker].some(text => fill(text, result.facts) === result.fallback));
       assert.ok(Object.values(result.facts).every(value => typeof value === 'string'));
-      assert.equal(lineText(null, result), result.fallback);
+      const offline = lineText(null, result);
+      assert.equal(offline.text, result.fallback);
+      assert.equal(offline.ai, false);
     }
   }
   for (const [kind, pool] of Object.entries(FEAST_GREET)) {

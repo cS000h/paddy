@@ -59,7 +59,10 @@ test('台词 key 使用过客类型，实际说话人和 passers 查询用同一
     assert.equal(result.key, 'passer.38.gourmet.' + step);
     assert.equal(result.speaker, visitor.id);
     assert.deepEqual(result.facts, { festival: '秋社', title: visitor.title });
-    assert.ok(PASSER_LINES[step].includes(lineText(null, result)));
+    const offline = lineText(null, result);
+    assert.ok(PASSER_LINES[step].includes(offline.text));
+    assert.equal(offline.text, result.fallback);
+    assert.equal(offline.ai, false);
   }
 });
 
