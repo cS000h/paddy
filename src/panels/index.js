@@ -6,6 +6,7 @@ import { renderFeastTag } from './feast-tag.js';
 import { animateFishing } from './fishing.js';
 import { animateToss } from './toss.js';
 import { animateFire } from './fire.js';
+import { showWeChatHint } from './notices.js';
 import { modalView, brokenSheet, closesOnBackdrop, placementOf } from './modals.js';
 import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
@@ -208,7 +209,6 @@ export function createPanels({
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
       el.modal.querySelector('.main')?.focus();
   }
-
   let lastToast = null;
   function renderToast(state) {
     if (!state.toast) {
@@ -292,7 +292,6 @@ export function createPanels({
       if (node) shell.toast(node.getAttribute('title'));
     },
   };
-
   // 点击：按钮上写着 data-do（做什么）、data-tool（选哪件农具）或 data-slot（拿起行囊里哪一格）
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -383,6 +382,7 @@ export function createPanels({
       renderShell(shell.get());
     }),
   ];
+  showWeChatHint(root, platform, run);
   renderAll();
   renderShell(shell.get());
   lastNext = el.next.querySelector('[data-step]')?.getAttribute('data-step');
