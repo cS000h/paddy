@@ -24,6 +24,9 @@ import { bestLog } from '../src/sim/cook-fire.js';
 import { COATS, HAIR } from '../src/content/wardrobe.js';
 import { PRIZE_TRACES, RELEASE_MAPS } from '../src/content/prizes.js';
 
+import { NAP } from '../src/content/body.js';
+import { TALE_IDS } from '../src/content/deal-tales.js';
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -445,7 +448,7 @@ export function createChaos(
     const show = game.ask('display');
     const empty = show.spots.find(x => !x.item);
     if (show.can.length && empty) send('display.put', { spot: empty.id, item: show.can[0].id, at });
-    const full = show.spots.find(x => x.item);
+    const full = (tryFeastPicks ? show : game.ask('display')).spots.find(x => x.item);
     if (full && !tally['display.take']?.ok) send('display.take', { spot: full.id, at });
   }
 
@@ -791,6 +794,203 @@ export function createChaos(
     return send('fair.toss', { power: (steps * 37) % 101, at: stall ? standBy(stall) : here() });
   }
 
+  // ── 稀罕命令的保底 ──（都不抽随机数）：一回都没做成过、眼前又做得了，就去做一回；
+  // 当天被拒绝过的就不再试，免得一直守着
+  const shelved = {};
+  const lacks = type => !tally[type]?.ok && shelved[type] !== game.ask('clock').day;
+  const attempt = (type, input) => {
+    const out = send(type, input);
+    if (!out.ok) shelved[type] = game.ask('clock').day;
+    return out;
+  };
+  const spotBy = t => t && { ...t.around[0], dir: 'up' };
+  const late = () => game.ask('clock').minute >= 22 * 60;
+  const goTo = map =>
+    hero().map === map ? null : late() ? 'late' : send('travel.to', { to: map, at: here() });
+  /** 走到某人（或过客）跟前做一件事；人不在、没有能站的格就不去。 */
+  function meet(p, type, input) {
+    if (!p) return null;
+    const moved = goTo(p.map);
+    if (moved === 'late') return null;
+    if (moved) return moved;
+    const close = layout(p.map).stand.find(s => Math.abs(s.x - p.x) + Math.abs(s.y - p.y) === 1);
+    return close ? attempt(type, { ...input, at: { ...close, dir: 'up' } }) : null;
+  }
+  const folkAt = id => {
+    const p = game.ask('residents').find(x => x.id === id);
+    return p?.visible ? p : null;
+  };
+  /** 走到货郎摊前做一件事。 */
+  function atPeddler(act) {
+    const moved = goTo('market');
+    if (moved === 'late') return null;
+    if (moved) return moved;
+    const spot = game.ask('stalls').indexOf('peddler');
+    const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
+    return stall ? act(spotBy(stall)) : null;
+  }
+  /** 身上没带、家里有：回自家拿一份装进行囊；拿得到返回动作，拿不到返回 null。 */
+  function bring(id) {
+    const p = game.ask('pack');
+    if (p.items.some(x => x.id === id)) return null;
+    if (!ITEMS[id]?.carry || !game.ask('home').items.some(x => x.id === id)) return null;
+    if (p.room < 1) return null;
+    if (shelved['pack.put.' + id] === game.ask('clock').day) return null;
+    if (!game.ask('hero').atHome) {
+      const moved = goTo('yard');
+      return moved === 'late' ? null : moved;
+    }
+    const out = send('pack.put', { item: id, n: 1 });
+    if (!out.ok) shelved['pack.put.' + id] = game.ask('clock').day;
+    return out;
+  }
+
+  function fallback() {
+    const now = game.ask('clock');
+    const coins = game.ask('home').coins;
+    // 身上有能随手吃的：就地吃一份（先装进行囊那一回做成了再吃）
+    if (lacks('dish.eat') && tally['dish.pack']?.ok) {
+      const bite = game.ask('kitchen', here()).carried.find(d => handheld(d));
+      if (bite) return attempt('dish.eat', { id: bite.id, at: here() });
+    }
+    // 白天在屋里：到床边歇一个时辰（有约等着就先不歇，怕误约被拒）
+    if (lacks('nap') && hero().map === 'cottage' && !game.ask('visits').active) {
+      const bed = layout('cottage').things.find(t => t.act === 'sleep');
+      if (bed && now.minute >= NAP.from && now.minute < NAP.to)
+        return attempt('nap', { mode: 'hour', at: spotBy(bed) });
+    }
+    // 屋里书架边：看一眼见闻、翻两页
+    if (hero().map === 'cottage') {
+      const shelf = layout('cottage').things.find(t => t.act === 'shelf');
+      if (shelf && lacks('news.look')) return attempt('news.look', { at: spotBy(shelf) });
+      if (shelf && lacks('book.skim') && now.minute < 22 * 60 && !game.ask('visits').active)
+        return attempt('book.skim', { at: spotBy(shelf) });
+    }
+    // 身上带着绸缎、还没托她缝过：走到桂嫂跟前去托
+    if (lacks('tailor.sew')) {
+      const t = game.ask('tailor');
+      const out = t.has && !t.owned && !t.due && meet(folkAt('gui'), 'tailor.sew', {});
+      if (out) return out;
+    }
+    // 买卖凑够了、赶上天气时辰：走到他跟前听
+    if (lacks('tale.hear'))
+      for (const to of TALE_IDS) {
+        const out = game.ask('dealTale', to).ready && meet(folkAt(to), 'tale.hear', { to });
+        if (out) return out;
+      }
+    // 县城单子上要的：身上有就走到阿满跟前交，家里有就先回去拿一份
+    const town = game.ask('town');
+    if (lacks('town.hand') && town.order && !town.away) {
+      const wanted = x => town.order.need.some(n => n.got < n.n && n.item === kindOf(x.id));
+      const due = game.ask('pack').items.find(wanted);
+      const out = due && meet(folkAt('aman'), 'town.hand', { item: due.id });
+      if (out) return out;
+      const spare = !due && game.ask('home').items.find(x => wanted(x) && ITEMS[x.id].carry);
+      const got = spare && bring(spare.id);
+      if (got) return got;
+    }
+    // 过客要的东西：身上有就送过去，家里有就先回去拿一份；要热饭的，身上有就送
+    if (lacks('visitor.fulfill'))
+      for (const v of game.ask('visitors').active.filter(x => !x.done)) {
+        if (v.need.kind === 'dish') {
+          const k = game.ask('kitchen', here());
+          const d = k.carried[0];
+          const out = d && meet(v, 'visitor.fulfill', { id: v.id, dish: d.id });
+          if (out) return out;
+        } else {
+          const has = game.ask('pack').items.some(x => x.id === v.need.item);
+          const out = has ? meet(v, 'visitor.fulfill', { id: v.id }) : bring(v.need.item);
+          if (out) return out;
+        }
+      }
+    // 货郎出摊：集日先抽一支签，再添一只最便宜的家什
+    if (game.ask('stalls').includes('peddler')) {
+      if (lacks('fair.lot')) {
+        const q = game.ask('fair.game', 'lot');
+        if (!q.reason && q.cost <= coins) return atPeddler(at => attempt('fair.lot', { at }));
+      }
+      if (lacks('ware.buy')) {
+        const out = atPeddler(at => {
+          const row = game
+            .ask('ware.shop', at)
+            .filter(r => !r.reason && r.coins <= coins)
+            .sort((a, b) => a.coins - b.coins)[0];
+          return row ? attempt('ware.buy', { kind: row.kind, at }) : null;
+        });
+        if (out) return out;
+      }
+    }
+    // 布摊：挑一顶买得起的
+    if (lacks('hat.buy')) {
+      const stall = layout('market').things.find(t => t.act === 'cloth');
+      const hat = game
+        .ask('gear')
+        .stall.filter(x => !x.owned && x.price <= coins)
+        .sort((a, b) => a.price - b.price)[0];
+      if (stall && hat) {
+        const moved = goTo('market');
+        if (moved === 'late') return null;
+        if (moved) return moved;
+        return attempt('hat.buy', { id: hat.id, at: spotBy(stall) });
+      }
+    }
+    // 行囊里有满水壶：就地喝一口（不渴会被拒，明天再试）
+    if (lacks('sip') && game.ask('pack').flask?.left) return attempt('sip', { at: here() });
+    // 集日菜摊摆着、家里有上得了秤的菜、身上没带：回家揣一个
+    if (
+      lacks('fair.weigh') &&
+      isFairDay(now.day) &&
+      game.ask('stalls').includes('veg') &&
+      now.minute < 17 * 60
+    ) {
+      const scale = x => Object.hasOwn(FAIR_GAMES.veg.crops, kindOf(x.id));
+      const carry = game.ask('pack');
+      const has = carry.items.some(scale);
+      const crop = !has && game.ask('home').items.find(x => scale(x) && ITEMS[x.id].carry);
+      // 彩头要占一格：行囊满了先回家放下一样用不着的（瓜、绸缎、水壶、彩头不放）
+      if ((has || crop) && carry.room < 1) {
+        const spare = carry.items.find(
+          x =>
+            !scale(x) &&
+            !x.id.startsWith('prize.') &&
+            !x.id.startsWith('seed.') &&
+            !['silk', 'flask', 'basket'].includes(x.id),
+        );
+        const key = spare && 'pack.take.' + spare.id;
+        if (spare && shelved[key] !== now.day) {
+          if (!game.ask('hero').atHome) {
+            const moved = goTo('yard');
+            if (moved && moved !== 'late') return moved;
+          } else {
+            const out = send('pack.take', { item: spare.id, n: 'all' });
+            if (!out.ok) shelved[key] = now.day;
+            return out;
+          }
+        }
+      }
+      if (crop) {
+        const got = bring(crop.id);
+        if (got) return got;
+      }
+      if (has && carry.room > 0) {
+        const moved = goTo('market');
+        if (moved) return moved;
+        const spot = game.ask('stalls').indexOf('veg');
+        const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
+        if (stall) {
+          const at = spotBy(stall);
+          if (game.ask('fair.game', 'veg').reason) {
+            const out = send('market.visit', { shop: 'stall.veg', at });
+            if (!out.ok || game.ask('fair.game', 'veg').reason) shelved['fair.weigh'] = now.day;
+            return out;
+          }
+          return attempt('fair.weigh', { item: carry.items.find(scale).id, at });
+        }
+      }
+    }
+    return null;
+  }
+
   // 集日菜摊比大瓜：身上带着上得了秤的菜就走到摊子跟前比一把（不然一年也碰不上几回）
   function fairWeigh(crop) {
     if (hero().map !== 'market') return send('travel.to', { to: 'market', at: here() });
@@ -799,8 +999,7 @@ export function createChaos(
       const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
       return stall ? standBy(stall) : here();
     };
-    // 还没比成过大瓜：摊子没摆开（今天还没人上集市买卖过）就先去菜摊前看一眼，再比（不抽随机数）
-    if (crop && !tally['fair.weigh']?.ok) {
+    if (tryFeastPicks && crop && !tally['fair.weigh']?.ok) {
       if (game.ask('fair.game', 'veg').reason)
         return send('market.visit', { shop: 'stall.veg', at: at('veg') });
       return send('fair.weigh', { item: crop.id, at: at('veg') });
@@ -980,15 +1179,18 @@ export function createChaos(
       const inside = layout('yard').stand.find(p => isHome(MAPS.yard, p.x, p.y));
       if (inside) return send('prize.use', { item: keep.id, at: { ...inside, dir: 'up' } });
     }
-    // 集日早上在家、家里有上得了秤的菜、身上没带：揣一个出门比大瓜（不抽随机数，别的局不受影响）
+    // 秋社选菜回放沿用原来的行动次序，保留它锁定的跨日存档。
     const scale = x => Object.hasOwn(FAIR_GAMES.veg.crops, kindOf(x.id));
-    const crop = game.ask('home').items.find(scale);
     const pack = game.ask('pack');
     const carried = pack.items.find(scale);
-    if (isFairDay(game.ask('clock').day) && crop && !carried && pack.room > 0)
-      if (game.ask('hero').atHome) return send('pack.put', { item: crop.id, n: 1 });
+    if (tryFeastPicks && isFairDay(game.ask('clock').day) && !carried && pack.room > 0) {
+      const crop = game.ask('home').items.find(scale);
+      if (crop && hero().atHome) return send('pack.put', { item: crop.id, n: 1 });
+    }
     const veg = carried && pack.room > 0 && !game.ask('fair.game', 'veg').reason;
     if ((veg || !game.ask('fair.game', 'meat').reason) && chance(0.3)) return fairWeigh(carried);
+    const rare = !tryFeastPicks && fallback();
+    if (rare) return rare;
     // 灶台上有能随手吃的、还一回都没装进过行囊：在院里就走到灶前装（不抽随机数）
     if (!tally['dish.pack']?.ok && hero().map === 'yard') {
       const stove = layout('yard').things.find(t => t.act === 'kitchen');
@@ -1009,10 +1211,15 @@ export function createChaos(
       const q = game.ask('fair.game', 'toss');
       if (!q.reason && q.cost <= game.ask('home').coins) return peddlerToss();
     }
-    // 集日身上带着瓜、还没比成过：去集上比一回（不抽随机数）。菜摊没摆出来的集日不去：
-    // 去了只在菜摊前被拒、时辰不走，下一步又去，这一局就卡在这一天
-    const vegFair = isFairDay(game.ask('clock').day) && game.ask('stalls').includes('veg');
-    if (vegFair && carried && pack.room > 0 && !tally['fair.weigh']?.ok) return fairWeigh(carried);
+    if (
+      tryFeastPicks &&
+      carried &&
+      pack.room > 0 &&
+      !tally['fair.weigh']?.ok &&
+      isFairDay(game.ask('clock').day) &&
+      game.ask('stalls').includes('veg')
+    )
+      return fairWeigh(carried);
     const town = game.ask('town');
     const coins = game.ask('home').coins;
     const want = !town.away && town.room > 0 && town.offer.find(o => !o.had && o.coins <= coins);
