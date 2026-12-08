@@ -62,7 +62,7 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 | 改浇水、干湿、天气给地加减的水         | `src/content/items.js` 的 `SOIL`、`src/content/weather.js`；跑 `node tools/farm-sim.mjs 100 all` 看四季                                                  |
 | 改乡邻去哪儿、几点回家                 | `src/content/people.js` 的 `ROUTINES`、`ROUTINE_DAY`                                                                                                     |
 | 改做完一件事后的那段话                 | `src/content/life-text.js`；规则把它写进事实的 `line`，画面照着显示                                                                                      |
-| 加一条玩法规则                         | `src/sim/plugins/` 里加一个插件，列进 `src/sim/index.js` 的 `PLUGINS`                                                                                    |
+| 加一条玩法规则                         | `src/sim/plugins/` 里加一个插件，列进 `src/sim/index.js` 的 `PLUGINS`；验收：新玩法至少有一个[玩家可见出口](docs/玩法出口表.md)，PR 写明是哪一个。       |
 | 让画面知道一件新的事                   | 规则里 `fact(...)` 发事实，或 `queries.define(...)` 定义查询；再更新 L3 的端口清单                                                                       |
 | 加一张地图、一种物件                   | `src/content/maps/`（数据）+ `src/art/`（画法，登记进 `art/index.js`）                                                                                   |
 | 换一张图的画法，或换成手绘图           | `src/art/index.js` 里换它的来源，别处不动                                                                                                                |
