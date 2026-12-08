@@ -21,6 +21,12 @@ test('秋社三类台词拼法确定，许可名单只含这句能用的实体',
     ],
   );
   assert.equal(rows[0].facts.dish, '红烧鱼');
+  const playerDish = greetLine(38, 'shi', 'dish', dish);
+  assert.equal(Object.hasOwn(playerDish.facts, 'dish'), false);
+  assert.deepEqual(playerDish.allowed, ['石伯', '秋社']);
+  const early = greetLine(38, 'shi', 'early', dish);
+  assert.equal(early.facts.dish, dish.name);
+  assert.ok(early.allowed.includes(dish.name));
   for (const item of rows) {
     assert.deepEqual(checkNarration(item, '来坐一坐。'), { ok: true });
     assert.equal(checkNarration(item, '叫阿满来坐。').reason, 'entity');

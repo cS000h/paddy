@@ -40,7 +40,8 @@ export function banterLine({ day, a, b, n, topic, answer = false, dish }) {
 
 export function greetLine(day, speaker, kind, dish) {
   const facts = { festival: FEASTS.qiushe.name, topic: kind };
-  if (dish) facts.dish = dish.name;
+  // 「带了菜」指的是玩家手里的菜，不能填乡邻的菜名。
+  if (kind !== 'dish' && dish) facts.dish = dish.name;
   return item(BANTER_KEYS.greet(day, speaker, kind), 'greet', speaker, facts, FEAST_GREET[kind]);
 }
 

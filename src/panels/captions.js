@@ -146,16 +146,15 @@ export function createCaptions(root, spot, speakerName = () => null) {
 
   function label(node, who, text) {
     const name = who && speakerName(who);
-    if (name) node.append(name);
+    if (name) node.append(name + '：');
     const badge = document.createElement('span');
     badge.className = 'voice-label';
     badge.title = '由 AI 生成';
     badge.textContent = CHRONICLE_TEXT.ai;
     const line = document.createElement('span');
     line.dataset.line = '';
-    if (name) node.append(badge, '：', line);
-    else node.append(badge, line);
     line.textContent = text;
+    node.append(line, badge);
   }
 
   function place(text, band, who, ai = false) {
@@ -174,7 +173,7 @@ export function createCaptions(root, spot, speakerName = () => null) {
         img.src = uiIconUrl('scroll_exclaim');
         node.append(img);
       }
-      if (ai) label(node, who, text);
+      if (ai) label(node, null, text);
       else {
         const span = document.createElement('span');
         span.textContent = text;

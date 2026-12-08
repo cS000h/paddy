@@ -19,7 +19,7 @@ export const narrateFeast = {
     const menu = w => new Map(ask(w, 'banquet').menu.map(d => [d.by, d]));
     const chat = (day, dishes, a, b, n) =>
       feastBanter({ day, a, b, n, firstDish: dishes.get(a), secondDish: dishes.get(b) }) ?? [];
-    const greetings = dish => (dish ? ['dish', 'early', 'late', 'road'] : ['early', 'late']);
+    const greetings = dish => ['dish', 'early', 'late', ...(dish ? ['road'] : [])];
 
     function requests(w) {
       const { day } = w.clock;

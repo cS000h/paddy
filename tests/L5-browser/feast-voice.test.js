@@ -5,6 +5,7 @@ import test from 'node:test';
 import { build } from 'vite';
 import { createGateway } from '../../server/gateway.mjs';
 import { voiceGatewayPlugin } from '../../vite.config.js';
+import { PEOPLE } from '../../src/content/people.js';
 import { KEY } from '../../src/platform/storage.js';
 import { newGame, settle, must } from '../helpers.js';
 import { frames, launch, until } from './browser.js';
@@ -44,11 +45,23 @@ async function capture(page, caption, name) {
       [...document.querySelectorAll('.caption')].some(
         el => el.textContent.includes(value) && Number(getComputedStyle(el).opacity) > 0.9,
       ),
-    (await caption.getAttribute('data-who'))
-      ? await caption.locator('[data-line]').textContent()
-      : '',
+    await caption.locator('[data-line]').textContent(),
   );
   await page.screenshot({ path: dir + '/' + name + '.png' });
+}
+
+async function checkBadge(caption, text, name = '') {
+  assert.deepEqual(
+    await caption.evaluate(el => ({
+      plain: [...el.childNodes]
+        .slice(0, -1)
+        .map(node => node.textContent)
+        .join(''),
+      line: el.querySelector('[data-line]').textContent,
+      last: el.lastElementChild.matches('.voice-label') && el.lastElementChild.textContent,
+    })),
+    { plain: name + text, line: text, last: 'AI 生成' },
+  );
 }
 
 function voiceLine(page, ai, who, text) {
@@ -91,7 +104,7 @@ async function checkPair(page, item, ai, text) {
   for (let i = 0; i < 20 && !(await line.count()); i++) await frames(page, 6);
   await line.waitFor();
   if (ai) {
-    assert.equal(await line.locator('.voice-label').textContent(), 'AI 生成');
+    await checkBadge(line, text);
     await capture(page, line, '1-banter');
   } else assert.equal(await line.locator('.voice-label').count(), 0);
 }
@@ -122,8 +135,16 @@ async function checkWelcome(page, expected, replies, online) {
       text,
     );
     const line = voiceLine(page, true, who, text);
-    assert.equal(await line.locator('.voice-label').textContent(), 'AI 生成');
-    await capture(page, line, '2-welcome');
+    await checkBadge(line, text);
+    // 人离开画面后，同一句挪到底栏，验署名和标识不会混进原话。
+    await page.evaluate(speaker => {
+      const scene = window.__dao.world.scene();
+      const head = scene.headOnScreen.bind(scene);
+      scene.headOnScreen = actor => (actor === speaker ? null : head(actor));
+    }, who);
+    const band = page.locator('.caption.band').filter({ hasText: text });
+    await checkBadge(band, text, PEOPLE[who].name + '：');
+    await capture(page, band, '2-welcome');
   } else {
     assert.ok(
       choices.some(row => row.fallback === text),
