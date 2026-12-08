@@ -23,7 +23,6 @@ import { TEA_FEAST_SEATS } from '../src/content/maps/village.js';
 import { bestLog } from '../src/sim/cook-fire.js';
 import { COATS, HAIR } from '../src/content/wardrobe.js';
 import { PRIZE_TRACES, RELEASE_MAPS } from '../src/content/prizes.js';
-
 import { NAP } from '../src/content/body.js';
 import { TALE_IDS } from '../src/content/deal-tales.js';
 
@@ -104,11 +103,19 @@ const WEAR_KEYS = ['coat', 'hair'];
  * @param {object} [options.saved]   从这份存档接着玩
  * @param {boolean} [options.tryPaddyGate] 从夏季固定开局跑一回水口。
  * @param {boolean} [options.tryFeastPicks] 赴宴时实际选菜并让给一位同桌的人。
+ * @param {boolean} [options.keepLegacyOrder] 保留旧行动次序，避免新兜底改变秋社回放存档。
  * @param {boolean} [options.debug] 写入检查开不开（开着慢很多，长局可以关掉）
  */
 export function createChaos(
   seed,
-  { hostile = 0, saved = null, debug = true, tryPaddyGate = false, tryFeastPicks = false } = {},
+  {
+    hostile = 0,
+    saved = null,
+    debug = true,
+    tryPaddyGate = false,
+    tryFeastPicks = false,
+    keepLegacyOrder = false,
+  } = {},
 ) {
   const errors = [];
   const game = createGame({
@@ -448,7 +455,7 @@ export function createChaos(
     const show = game.ask('display');
     const empty = show.spots.find(x => !x.item);
     if (show.can.length && empty) send('display.put', { spot: empty.id, item: show.can[0].id, at });
-    const full = (tryFeastPicks ? show : game.ask('display')).spots.find(x => x.item);
+    const full = (keepLegacyOrder ? show : game.ask('display')).spots.find(x => x.item);
     if (full && !tally['display.take']?.ok) send('display.take', { spot: full.id, at });
   }
 
@@ -999,7 +1006,7 @@ export function createChaos(
       const stall = layout('market').things.find(t => t.act === 'stall' && t.spot === spot);
       return stall ? standBy(stall) : here();
     };
-    if (tryFeastPicks && crop && !tally['fair.weigh']?.ok) {
+    if (keepLegacyOrder && crop && !tally['fair.weigh']?.ok) {
       if (game.ask('fair.game', 'veg').reason)
         return send('market.visit', { shop: 'stall.veg', at: at('veg') });
       return send('fair.weigh', { item: crop.id, at: at('veg') });
@@ -1160,7 +1167,13 @@ export function createChaos(
     }
     if (game.ask('visits').active?.due && chance(0.5)) return date();
     // 比到一半的那一局多半接着比完（钓客申时就走，拖久了就作罢）
-    const phase = game.ask('match')?.phase;
+    const match = game.ask('match');
+    const phase = match?.phase;
+    // 可验鱼的机会过夜就没了：真到了这一步，优先赶到钓客跟前，不再碰运气。
+    if (!keepLegacyOrder && phase === 'suspect' && lacks('match.inspect')) {
+      const out = meet(match, 'match.inspect', { look: true });
+      if (out) return out;
+    }
     if (['fishing', 'ready', 'suspect', 'after'].includes(phase) && chance(0.5)) return fairMatch();
     // 集日渡口立着木牌：偶尔过去接一局（不然一年也比不上几回，验鱼那一步碰不上）
     if (phase === 'open' && chance(0.05)) return fairMatch();
@@ -1183,13 +1196,13 @@ export function createChaos(
     const scale = x => Object.hasOwn(FAIR_GAMES.veg.crops, kindOf(x.id));
     const pack = game.ask('pack');
     const carried = pack.items.find(scale);
-    if (tryFeastPicks && isFairDay(game.ask('clock').day) && !carried && pack.room > 0) {
+    if (keepLegacyOrder && isFairDay(game.ask('clock').day) && !carried && pack.room > 0) {
       const crop = game.ask('home').items.find(scale);
       if (crop && hero().atHome) return send('pack.put', { item: crop.id, n: 1 });
     }
     const veg = carried && pack.room > 0 && !game.ask('fair.game', 'veg').reason;
     if ((veg || !game.ask('fair.game', 'meat').reason) && chance(0.3)) return fairWeigh(carried);
-    const rare = !tryFeastPicks && fallback();
+    const rare = !keepLegacyOrder && fallback();
     if (rare) return rare;
     // 灶台上有能随手吃的、还一回都没装进过行囊：在院里就走到灶前装（不抽随机数）
     if (!tally['dish.pack']?.ok && hero().map === 'yard') {
@@ -1212,7 +1225,7 @@ export function createChaos(
       if (!q.reason && q.cost <= game.ask('home').coins) return peddlerToss();
     }
     if (
-      tryFeastPicks &&
+      keepLegacyOrder &&
       carried &&
       pack.room > 0 &&
       !tally['fair.weigh']?.ok &&
