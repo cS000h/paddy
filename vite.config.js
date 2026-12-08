@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // 版本角标：包版本号加提交短哈希，玩的人反馈时报这一串，就知道是哪一版。
 // GitHub Actions 里用 GITHUB_SHA，本机用 git；都拿不到就写 dev。
@@ -48,11 +50,60 @@ export function voiceGatewayPlugin(value = process.env.VOICE_GATEWAY) {
   };
 }
 
+function dependencyDirectory(from, name) {
+  for (let directory = from; ; directory = dirname(directory)) {
+    const candidate = join(directory, 'node_modules', name);
+    if (existsSync(join(candidate, 'package.json'))) return realpathSync(candidate);
+    if (directory === dirname(directory)) throw new Error(`找不到运行依赖 ${name}`);
+  }
+}
+
+export function thirdPartyLicensesPlugin(root = fileURLToPath(new URL('.', import.meta.url))) {
+  return {
+    name: 'dao-third-party-licenses',
+    generateBundle(_options, bundle) {
+      const sections = [];
+      const visited = new Set();
+
+      function collectDependencies(directory) {
+        const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
+        for (const name of Object.keys(manifest.dependencies ?? {}).sort()) {
+          const dependency = dependencyDirectory(directory, name);
+          if (visited.has(dependency)) continue;
+          visited.add(dependency);
+
+          const info = JSON.parse(readFileSync(join(dependency, 'package.json'), 'utf8'));
+          const files = readdirSync(dependency, { withFileTypes: true })
+            .filter(file => /^LICENSE/i.test(file.name) && (file.isFile() || file.isSymbolicLink()))
+            .map(file => file.name)
+            .sort();
+          if (!files.length) throw new Error(`运行依赖 ${name}@${info.version} 缺少 LICENSE 文件`);
+
+          const licenses = files.map(file => readFileSync(join(dependency, file), 'utf8').trim());
+          sections.push(
+            [`${name}@${info.version} (${info.license ?? '见下文'})`, ...licenses].join('\n'),
+          );
+          collectDependencies(dependency);
+        }
+      }
+
+      collectDependencies(root);
+      sections.push(readFileSync(join(root, 'src/panels/fonts/OFL.txt'), 'utf8').trim());
+      const notice = sections.join('\n\n').replaceAll('*/', '*\\/');
+      // 此时脚本已完成压缩，许可正文可以完整保留。
+      const banner = `/*! 第三方许可\n\n${notice}\n*/\n`;
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk' && chunk.isEntry) chunk.code = banner + chunk.code;
+      }
+    },
+  };
+}
+
 // 浏览器优先。base 用相对路径，这样 dist/ 放到任何静态站点的子目录里都能跑
 // （GitHub Pages 的 /paddy/ 也是子目录，不用另配）。
 export default defineConfig({
   base: './',
-  plugins: [stampPlugin(), voiceGatewayPlugin()],
+  plugins: [stampPlugin(), voiceGatewayPlugin(), thirdPartyLicensesPlugin()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 2500 },
