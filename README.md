@@ -63,9 +63,6 @@ npm test         # 快测试，每次改动后都跑
 
 ## 许可
 
-- **代码**采用 [MIT 许可](LICENSE)。
-- **原创美术和文字**（包括写在源文件里的像素美术和游戏文案）采用 [CC BY-NC-SA 4.0][素材许可]。
-- **第三方材料**沿用各自的许可。内嵌字体采用 [SIL Open Font License 1.1][字体许可]。
+本仓库的自有内容（包括代码、原创美术和文字）统一采用 [MIT 许可](LICENSE)。
 
-[素材许可]: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans
-[字体许可]: src/panels/fonts/OFL.txt
+第三方材料沿用各自的许可。内嵌字体仍采用 [SIL Open Font License 1.1](src/panels/fonts/OFL.txt)。

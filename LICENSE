@@ -20,9 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The MIT License above applies only to the project's code. Original artwork and
-written content, including when embedded in source files, are licensed under
-Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International:
-https://creativecommons.org/licenses/by-nc-sa/4.0/
-
-Third-party materials, including the bundled font, retain their own licenses.
+This MIT license applies to the project's own code, artwork and written content.
+Third-party materials retain their own licenses. The bundled font remains under
+the SIL Open Font License, Version 1.1 (see src/panels/fonts/OFL.txt).
