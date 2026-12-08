@@ -5,7 +5,7 @@
 中式田园像素生活 RPG，开发中。由文字版《稻间》0.12 转型而来：规则内核带了过来，画面是新做的。
 村里每个人有自己的性情、家底和记性，故事在日常的每一天中自然发生。
 
-**在线玩最新版：<https://cs000h.github.io/paddy/>**（每次合进 main 自动更新；右下角小字是版本和提交号，反馈时报这一串）
+**在线玩最新版**：[AI 联网版（Render）](https://paddy-8sa9.onrender.com) ｜ [离线纯规则版（GitHub Pages）](https://cs000h.github.io/paddy/)（每次合进 main 自动更新；右下角小字是版本和提交号，反馈时报这一串）
 
 ![集日早上的集场](docs/images/fair-day.png)
 
