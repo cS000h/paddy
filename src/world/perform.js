@@ -10,6 +10,14 @@ import { SCRIPTS } from './scripts.js';
 const SPARE = 3000; // 算好的时长再多等一会儿，还没演完就强行收场
 
 export function createPerformer(scene) {
+  /**
+   * @type {{steps: Array<{act: string, times?: number, ms?: number, around?: string,
+   * sound?: string}>, i: number, water: boolean, target: {x: number, y: number},
+   * then: (() => void) | null, look: string, face?: string, walking?: boolean,
+   * watchdog?: Phaser.Time.TimerEvent, timer?: Phaser.Time.TimerEvent,
+   * sprite?: Phaser.GameObjects.Sprite, cues: Phaser.Time.TimerEvent[],
+   * lasting: Array<Phaser.GameObjects.GameObject & {stop?: () => void}>}}
+   */
   let show = null;
 
   function fire(at) {

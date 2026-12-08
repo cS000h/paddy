@@ -12,6 +12,7 @@ import {
   CROWD_NAME,
 } from '../content/fair-crowd.js';
 
+/** @param {number[]} range */
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -27,10 +28,13 @@ export function createFairCrowd(scene) {
       : 'normal';
   const night = () => game.ask('clock').minute >= 1140;
   const free = stops.slice().sort(() => Math.random() - 0.5);
+  /** @type {Array<Walker & {wait: number, at: {x: number, y: number}}>} */
   const people = [];
   for (let i = 0; i < Math.min(R.count[kind], free.length); i++) {
     const at = free[i];
-    const w = new Walker(scene, CROWD_LOOKS[i % CROWD_LOOKS.length], at.x, at.y, 'up');
+    const w = /** @type {(typeof people)[number]} */ (
+      new Walker(scene, CROWD_LOOKS[i % CROWD_LOOKS.length], at.x, at.y, 'up')
+    );
     w.speed = 34;
     w.wait = rand(R.linger);
     w.at = at;

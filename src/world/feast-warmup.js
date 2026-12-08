@@ -14,6 +14,10 @@ const distanceFrom = (player, seat) => Math.hypot(seat.px - player.px, seat.py -
 const nearTable = player => TEA_FEAST_SEATS.some(seat => distanceFrom(player, seat) <= GREET_RANGE);
 const GREET_REST = 30000;
 
+/** @param {{open: boolean, quiet: boolean, sat: boolean, player: {px: number, py: number},
+ * seats: Array<{id: string, px: number, py: number}>, hands?: number,
+ * minute: number, now: number}} view
+ */
 export function welcomeCue({ open, quiet, sat, player, seats, hands, minute, now }, state) {
   if (quiet) return { state };
   const near = open && !sat && nearTable(player);

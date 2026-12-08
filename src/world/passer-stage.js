@@ -2,7 +2,13 @@ import { PASSER_STAGE } from '../content/feast-stage.js';
 
 const phase = (name, cue = null) => ({ phase: name, elapsed: 0, cue });
 
-/** 画面进度。到站和是否接过饭来自外壳，纯规则的过客仍留在原处。 */
+/**
+ * 画面进度。到站和是否接过饭来自外壳，纯规则的过客仍留在原处。
+ * @param {{phase: string, elapsed: number, cue?: string, leaving?: boolean,
+ * watching?: boolean} | null} state
+ * @param {{done?: boolean, restored?: boolean, visited?: boolean,
+ * atGoal?: boolean, delta?: number}} [input]
+ */
 export function passerStage(state, { done, restored, visited, atGoal, delta = 0 } = {}) {
   if (!state) {
     if (done) return phase('gone');
