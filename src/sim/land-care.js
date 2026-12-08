@@ -120,6 +120,23 @@ export function installLandCare(ctx, plotAt) {
       })),
     };
   });
+  queries.define('farm.overview', w => {
+    const out = { ripe: 0, thirsty: 0, soggy: 0, dry: 0, paused: 0 };
+    const day = w.clock.day;
+    // 一畦只算进最紧要的一类：能收先采；积水泡着根须先开沟；将干（该浇）和已干都要补水；过季停长再看换茬或等季。
+    for (const p of Object.values(w.land.yard.plots)) {
+      if (p.crop && isRipe(p.crop, p.age)) {
+        out.ripe++;
+        continue;
+      }
+      const soil = soilOf(p, day);
+      if (soil === 'soggy') out.soggy++;
+      else if (soil === 'thirsty') out.thirsty++;
+      else if (soil === 'dry') out.dry++;
+      else if (pauseOf(p, day).paused === 'season') out.paused++;
+    }
+    return out;
+  });
   compute.tap(
     'action.yield',
     (r, { action }) => {
