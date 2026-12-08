@@ -7,6 +7,7 @@ import { giftable } from '../content/pantry.js';
 import { costText, careNote } from '../shell/words.js';
 import { doPaddy, paddyHint, paddyThing } from './paddy.js';
 import { dirTo, toolVerb, fieldTool } from './logic.js';
+import { touchStall } from './stall-owners.js';
 
 export const ACT_HINT = {
   'door.hero': '进小屋',
@@ -233,13 +234,8 @@ export function hintFor(scene, t) {
 }
 
 export function touchThing(scene, thing) {
-  const { shell, platform, game } = scene.deps;
-  // 路南的摊位：今天摆的是哪个摊子，就当那个摊子的柜台用；空着就说一声
-  if (thing.act === 'stall') {
-    const id = game.ask('stalls')[thing.spot];
-    if (!id) return shell.toast('今天这个摊位空着，集日才摆满。');
-    thing = { ...thing, act: 'market', shop: 'stall.' + id, label: undefined };
-  }
+  const { shell, platform } = scene.deps;
+  if (thing.act === 'stall') return touchStall(scene, thing);
   scene.player.face(dirTo(scene.player.tile, thing));
   const rice = paddyThing(thing);
   if (rice) return doPaddy(scene, rice);
