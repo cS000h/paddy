@@ -9,6 +9,7 @@ import { termOf } from '../content/calendar.js';
 import { esc } from './html.js';
 
 // 身上的四样：一个圈一样，圈里一个字；快见底时圈变成朱砂色。
+/** @type {[string, string][]} */
 const GAUGES = [
   ['energy', '力'],
   ['hunger', '饱'],

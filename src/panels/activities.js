@@ -26,7 +26,7 @@ function fixes(game, here, station) {
   const rows = game
     .ask('yard.fix', here)
     .filter(r => !r.fixed)
-    .sort((a, b) => (b.id === first) - (a.id === first));
+    .sort((a, b) => Number(b.id === first) - Number(a.id === first));
   if (!rows.length || rows.every(r => r.reason === '回自家院里才能动手')) return '';
   const one = (r, help) => {
     const how = help ? r.help : r;

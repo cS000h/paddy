@@ -54,6 +54,7 @@ function make(cls, text) {
 /**
  * @param {HTMLElement} root 界面面板的根（#ui）
  * @param {(who?: string) => ({x: number, y: number} | null)} spot 人物头顶的画面位置
+ * @param {(who: string) => string | null} [speakerName] 字幕署名
  */
 export function createCaptions(root, spot, speakerName = () => null) {
   const layer = make('captions', '');
@@ -70,7 +71,8 @@ export function createCaptions(root, spot, speakerName = () => null) {
       if (!shared || at.y - h > prev.y + 6 || at.y < prev.y - prev.h - 6) continue;
       const below = prev.y + h + 6;
       const above = prev.y - prev.h - 6;
-      const bandTop = layer.querySelector('.caption.band')?.offsetTop ?? root.clientHeight;
+      const band = /** @type {HTMLElement | null} */ (layer.querySelector('.caption.band'));
+      const bandTop = band?.offsetTop ?? root.clientHeight;
       at = { ...at, y: below < bandTop ? below : Math.max(h + 12, above) };
     }
     node.style.left = at.x + 'px';
@@ -171,7 +173,10 @@ export function createCaptions(root, spot, speakerName = () => null) {
     const name = who && speakerName(who);
     const node = make('caption band', name ? name + '：' + text : text);
     layer.append(node);
-    for (const activeHead of layer.querySelectorAll('.caption.head:not([data-who])')) {
+    const activeHeads = /** @type {NodeListOf<HTMLElement>} */ (
+      layer.querySelectorAll('.caption.head:not([data-who])')
+    );
+    for (const activeHead of activeHeads) {
       const at = dodge(
         root,
         { x: parseFloat(activeHead.style.left), y: parseFloat(activeHead.style.top) },

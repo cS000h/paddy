@@ -46,7 +46,11 @@ export function slipOf(fact, game) {
   };
 }
 
-/** 往 root 上落纸条，每落一张调一下 onShow(slip)（响一声）；返回 show(slip) 和 stop()。 */
+/**
+ * 往 root 上落纸条，每落一张调一下 onShow(slip)（响一声）；返回 show(slip) 和 stop()。
+ * @param {HTMLElement} root
+ * @param {(slip: ReturnType<typeof slipOf>) => void} [onShow]
+ */
 export function createAwards(root, onShow = () => {}) {
   const queue = [];
   let timer = 0;
