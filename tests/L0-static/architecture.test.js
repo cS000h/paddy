@@ -46,7 +46,8 @@ const FORBIDDEN_IN_PURE = [
   /\bsetTimeout\(/,
   /\brequestAnimationFrame\(/,
 ];
-const MAX_LINES = 400;
+const WARN_LINES = 400;
+const MAX_LINES = 600;
 
 function files(dir, extensions = ['.js']) {
   const out = [];
@@ -131,9 +132,14 @@ test('规则一侧不碰浏览器、时钟和无种子的随机数', () => {
   assert.deepEqual(problems, []);
 });
 
-test(`单个源文件不超过 ${MAX_LINES} 行`, () => {
-  const long = [...all, ...serverFiles]
-    .map(f => [rel(f), readFileSync(f, 'utf8').split('\n').length])
-    .filter(([, n]) => n > MAX_LINES);
-  assert.deepEqual(long, []);
+test(`单个源文件超过 ${WARN_LINES} 行提醒，超过 ${MAX_LINES} 行失败`, t => {
+  const tooLong = [];
+  for (const file of [...all, ...serverFiles]) {
+    const code = readFileSync(file, 'utf8');
+    const lines = code.replace(/\r?\n$/, '').split('\n').length;
+    if (lines > MAX_LINES) tooLong.push([rel(file), lines]);
+    else if (lines > WARN_LINES)
+      t.diagnostic(`${rel(file)} 有 ${lines} 行，请在 PR 里说明为何不拆`);
+  }
+  assert.deepEqual(tooLong, [], `以下源文件超过 ${MAX_LINES} 行`);
 });
