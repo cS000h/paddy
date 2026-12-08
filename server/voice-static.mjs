@@ -1,7 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { brotliCompress, gzip } from 'node:zlib';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -16,7 +16,12 @@ const types = {
   '.webp': 'image/webp',
 };
 
-const compress = { br: promisify(brotliCompress), gzip: promisify(gzip) };
+const brotliCompressAsync = promisify(brotliCompress);
+const compress = {
+  // 免费实例休眠后要重新压缩，默认 q11 会让首个请求等太久。
+  br: body => brotliCompressAsync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }),
+  gzip: promisify(gzip),
+};
 const compressible = new Set(['.js', '.css', '.html']);
 const compressed = new Map();
 
@@ -71,11 +76,8 @@ export async function serveStatic(req, res, folder, pathname) {
     const headers = { 'Content-Type': contentType };
     if (name === '/' || name === '/index.html') {
       headers['Cache-Control'] = 'no-cache';
-    } else if (
-      /^\/assets\/(?:[^/]+\/)*[^/]+-[\w-]{8}\.[^/.]+$/.test(name) &&
-      relative.startsWith('assets' + path.sep)
-    ) {
-      // Vite 默认在扩展名前放八位内容哈希。
+    } else if (name.startsWith('/assets/') && relative.startsWith('assets' + path.sep)) {
+      // Vite 写入 assets 的构建产物带内容哈希，哈希长度可以变化。
       headers['Cache-Control'] = 'public, max-age=31536000, immutable';
     }
     if (compressible.has(ext)) {

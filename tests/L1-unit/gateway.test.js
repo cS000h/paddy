@@ -74,7 +74,7 @@ test('网关按静态资源版本缓存，协商压缩并为 HEAD 保留 GET 的
     assert.equal(response.body.toString(), html);
   }
   const css = await readStatic(url, '/assets/plain.css', 'GET', 'gzip');
-  assert.equal(css.headers['cache-control'], undefined);
+  assert.equal(css.headers['cache-control'], immutable);
   assert.equal(gunzipSync(css.body).toString(), 'body {}');
   const fontResponse = await readStatic(url, font, 'GET', 'br');
   assert.equal(fontResponse.headers['cache-control'], immutable);
