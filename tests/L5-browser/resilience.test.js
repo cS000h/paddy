@@ -4,6 +4,7 @@
 //   - 某个听众（比如面板）每次都出错：自动存档照常；
 //   - 同一份进度在两个页面里开着：后存档的那边一存，另一边停止自动存档并说明；
 //   - 每天清早另存一份，能从“进度与玩法”退回去；
+//   - 脚本还没下载完：竖着拿的手机上看得见“正在进村”那一层，下载失败时给出办法；
 //   - “正在打开”那一层在游戏起来后消失。
 // 自己构建一份到 .cache/ 里伺服：smoke 会重建 dist/，并行跑时不能共用。本机没有 Chrome 时跳过。
 import { test } from 'node:test';
@@ -30,6 +31,22 @@ test('画面出错不定住、一直出错会提醒、听众出错照样存档�
   const server = await serve(out);
   const port = server.address().port;
   try {
+    // —— 脚本还没到：启动层整屏可见（以前放在 #app 里，被裁成 0，只剩一片底色）——
+    const waiting = await (
+      await browser.newContext({ viewport: { width: 390, height: 844 } })
+    ).newPage();
+    await waiting.route('**/assets/*.js', route => route.abort());
+    await waiting.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'commit' });
+    await waiting.waitForFunction(() => !document.getElementById('boot-help')?.hidden);
+    const boot = await waiting.locator('#boot').boundingBox();
+    assert.ok(boot && boot.width >= 390 && boot.height >= 844, '启动层要盖满整屏');
+    assert.ok(await waiting.getByText('正在进村').isVisible(), '要看得见“正在进村”');
+    assert.ok(
+      await waiting.getByRole('button', { name: '重新加载' }).isVisible(),
+      '下载失败要给出重新加载',
+    );
+    await waiting.context().close();
+
     const { page } = await open(browser, port, { viewport: { width: 1280, height: 720 } });
     assert.equal(await page.locator('#boot').count(), 0, '“正在打开”那一层该去掉了');
 
