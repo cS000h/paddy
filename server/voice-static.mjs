@@ -1,5 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
+import { brotliCompress, gzip } from 'node:zlib';
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -14,6 +16,43 @@ const types = {
   '.webp': 'image/webp',
 };
 
+const compress = { br: promisify(brotliCompress), gzip: promisify(gzip) };
+const compressible = new Set(['.js', '.css', '.html']);
+const compressed = new Map();
+
+function preferredEncoding(header = '') {
+  const weights = new Map();
+  for (const entry of header.split(',')) {
+    const [name, weight] = entry
+      .trim()
+      .toLowerCase()
+      .split(/\s*;\s*/);
+    const quality = weight === undefined ? 1 : Number(weight.match(/^q\s*=\s*(.+)$/)?.[1]);
+    weights.set(name, quality >= 0 && quality <= 1 ? quality : 0);
+  }
+  const wildcard = weights.get('*') ?? 0;
+  const br = weights.get('br') ?? wildcard;
+  const gzip = weights.get('gzip') ?? wildcard;
+  if (br === 0 && gzip === 0) return undefined;
+  return br >= gzip ? 'br' : 'gzip';
+}
+
+function compressedBody(file, encoding, body) {
+  const key = `${encoding}:${file}`;
+  const cached = compressed.get(key);
+  if (cached?.source.equals(body)) return cached.result;
+
+  // 同名入口文件可能随发布更新，用内容判断压缩结果还能不能复用。
+  const result = compress[encoding](body).catch(error => {
+    if (compressed.get(key)?.result === result) compressed.delete(key);
+    throw error;
+  });
+  if (cached) compressed.delete(key);
+  if (compressed.size >= 32) compressed.delete(compressed.keys().next().value);
+  compressed.set(key, { source: body, result });
+  return result;
+}
+
 export async function serveStatic(req, res, folder, pathname) {
   if (!folder || !['GET', 'HEAD'].includes(req.method)) return false;
   try {
@@ -25,10 +64,30 @@ export async function serveStatic(req, res, folder, pathname) {
     if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
       return false;
     }
-    const contentType = types[path.extname(file)];
+    const ext = path.extname(file);
+    const contentType = types[ext];
     if (!contentType) return false;
-    const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': body.length });
+    let body = await readFile(file);
+    const headers = { 'Content-Type': contentType };
+    if (name === '/' || name === '/index.html') {
+      headers['Cache-Control'] = 'no-cache';
+    } else if (
+      /^\/assets\/(?:[^/]+\/)*[^/]+-[\w-]{8}\.[^/.]+$/.test(name) &&
+      relative.startsWith('assets' + path.sep)
+    ) {
+      // Vite 默认在扩展名前放八位内容哈希。
+      headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    }
+    if (compressible.has(ext)) {
+      headers.Vary = 'Accept-Encoding';
+      const encoding = preferredEncoding(req.headers['accept-encoding']);
+      if (encoding) {
+        body = await compressedBody(file, encoding, body);
+        headers['Content-Encoding'] = encoding;
+      }
+    }
+    headers['Content-Length'] = body.length;
+    res.writeHead(200, headers);
     res.end(req.method === 'HEAD' ? undefined : body);
     return true;
   } catch {

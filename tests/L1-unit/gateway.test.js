@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { createGateway } from '../../server/gateway.mjs';
 import { createVoice } from '../../src/platform/voice.js';
 
@@ -24,6 +29,85 @@ async function run(t, config = {}) {
     fetch(url, { method: 'POST', headers, body: JSON.stringify({ items }) });
   return { url, post };
 }
+
+function readStatic(base, pathname, method = 'GET', encoding) {
+  // fetch 会自动解压，这里直接读线上传输的字节来核对长度。
+  const headers = encoding ? { 'Accept-Encoding': encoding } : {};
+  return new Promise((resolve, reject) => {
+    request(new URL(pathname, base), { method, headers }, async response => {
+      try {
+        const chunks = [];
+        for await (const chunk of response) chunks.push(chunk);
+        resolve({
+          status: response.statusCode,
+          headers: response.headers,
+          body: Buffer.concat(chunks),
+        });
+      } catch (error) {
+        reject(error);
+      }
+    })
+      .on('error', reject)
+      .end();
+  });
+}
+
+test('网关按静态资源版本缓存，协商压缩并为 HEAD 保留 GET 的响应头', async t => {
+  const folder = await mkdtemp(path.join(tmpdir(), 'dao-static-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  await mkdir(path.join(folder, 'assets'));
+  const asset = '/assets/play-B8_jkT-x.js';
+  const script = Buffer.from('console.log("进村");\n'.repeat(100));
+  const html = '<title>稻</title>';
+  const font = '/assets/noto-C9_jkT-x.woff2';
+  await Promise.all([
+    writeFile(path.join(folder, asset), script),
+    writeFile(path.join(folder, font), 'font'),
+    writeFile(path.join(folder, 'assets/plain.css'), 'body {}'),
+    writeFile(path.join(folder, 'index.html'), html),
+  ]);
+  const { url } = await run(t, { env: { VOICE_STATIC: folder } });
+  const immutable = 'public, max-age=31536000, immutable';
+  for (const pathname of ['/', '/index.html']) {
+    const response = await readStatic(url, pathname);
+    assert.equal(response.headers['cache-control'], 'no-cache');
+    assert.equal(response.body.toString(), html);
+  }
+  const css = await readStatic(url, '/assets/plain.css', 'GET', 'gzip');
+  assert.equal(css.headers['cache-control'], undefined);
+  assert.equal(gunzipSync(css.body).toString(), 'body {}');
+  const fontResponse = await readStatic(url, font, 'GET', 'br');
+  assert.equal(fontResponse.headers['cache-control'], immutable);
+  assert.equal(fontResponse.headers['content-encoding'], undefined);
+
+  for (const [accept, encoding, decode] of [
+    [undefined, undefined, body => body],
+    ['gzip, br;q=0', 'gzip', gunzipSync],
+    ['gzip;q=0.5, br', 'br', brotliDecompressSync],
+    ['gzip;q=0, br;q=0', undefined, body => body],
+  ]) {
+    const get = await readStatic(url, asset, 'GET', accept);
+    assert.equal(get.status, 200);
+    assert.equal(get.headers['cache-control'], immutable);
+    assert.equal(get.headers.vary, 'Accept-Encoding');
+    assert.equal(get.headers['content-encoding'], encoding);
+    assert.equal(Number(get.headers['content-length']), get.body.length);
+    assert.deepEqual(decode(get.body), script);
+
+    const head = await readStatic(url, asset, 'HEAD', accept);
+    assert.equal(head.status, 200);
+    assert.equal(head.body.length, 0);
+    for (const name of ['cache-control', 'vary', 'content-encoding', 'content-length']) {
+      assert.equal(head.headers[name], get.headers[name]);
+    }
+  }
+
+  const first = await readStatic(url, '/', 'GET', 'gzip');
+  assert.equal(gunzipSync(first.body).toString(), html);
+  await writeFile(path.join(folder, 'index.html'), '<title>村</title>');
+  const updated = await readStatic(url, '/', 'GET', 'gzip');
+  assert.equal(gunzipSync(updated.body).toString(), '<title>村</title>');
+});
 
 test('网关校验批量协议、来源、尺寸和次数', async t => {
   const off = await run(t, { env: { DEEPSEEK_API_KEY: 'test-key' }, fetch: assert.fail });
