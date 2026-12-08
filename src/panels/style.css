@@ -592,6 +592,33 @@ button:focus-visible {
   pointer-events: none !important;
 }
 
+#ui .wechat-hint {
+  top: calc(100px + var(--safe-t));
+  bottom: auto;
+  width: max-content;
+  max-width: calc(100% - 48px - var(--safe-l) - var(--safe-r));
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  text-align: center;
+  white-space: normal;
+}
+
+.wechat-hint button {
+  pointer-events: auto;
+  min-height: 32px;
+  background: var(--moon);
+  color: var(--ink);
+}
+
+#ui.modal-open .wechat-hint,
+#ui.drawer-open .wechat-hint {
+  visibility: hidden;
+}
+
 .hint.no {
   background: rgba(124, 125, 114, 0.85);
 }

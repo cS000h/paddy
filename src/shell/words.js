@@ -1,6 +1,12 @@
 // 世界的提示条和面板都要说的几句话，写在这一处，两边说法才一样。
 import { signed } from '../content/text.js';
 
+export const WECHAT_HINT = {
+  text: '点右上角 ··· → 在浏览器打开，进度才存得住',
+  close: '关闭',
+  dismiss: '不再提醒',
+};
+
 /** 体力价钱里的每一条加减：“饿着+1、清早−1”。没有就是空字符串。 */
 export const partsText = parts => parts.map(p => p.label + signed(p.delta)).join('、');
 

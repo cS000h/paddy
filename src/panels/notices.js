@@ -7,6 +7,27 @@ import { PEOPLE } from '../content/people.js';
 import { itemImg } from './icons.js';
 import { button, actions, close, title, para, esc } from './html.js';
 
+import { WECHAT_HINT } from '../shell/words.js';
+
+export function showWeChatHint(root, platform, run) {
+  if (!platform.inWeChat || platform.weChatHintDismissed()) return;
+  const hint = document.createElement('aside');
+  hint.className = 'hint wechat-hint';
+  hint.innerHTML = `<span role="status">${esc(WECHAT_HINT.text)}</span>
+    <button type="button">${esc(WECHAT_HINT.close)}</button>
+    <button type="button" data-dismiss>${esc(WECHAT_HINT.dismiss)}</button>`;
+  hint.addEventListener('click', event => {
+    const clicked = event.target.closest('button');
+    if (!clicked) return;
+    event.stopPropagation();
+    run(() => {
+      hint.remove();
+      if (clicked.hasAttribute('data-dismiss')) platform.dismissWeChatHint();
+    }, 'wechat-hint');
+  });
+  root.append(hint);
+}
+
 export function waterView(modal, game, here) {
   const reason = game.ask('drink.why', modal.x, modal.y, here);
   return `${title('水边', '井水清凉，溪水带着青草味')}
