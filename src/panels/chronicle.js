@@ -7,6 +7,7 @@ import { button, esc } from './html.js';
 import { voiceHtml } from './rumor.js';
 
 export const CHRONICLE_PAGE = 28;
+/** @type {Array<{name: string, season: number, day: number, from?: number}>} */
 const feastDates = Object.values(FEASTS);
 const hasKey = row => typeof row?.key === 'string' && !!row.key;
 

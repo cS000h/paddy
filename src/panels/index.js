@@ -33,8 +33,8 @@ const worthSaying = e => {
 };
 
 /**
- * @param {object} deps
- * @param {HTMLElement} deps.root
+ * @param {object} deps 面板依赖
+ * @param {HTMLElement} deps.root 面板挂载的根节点
  * @param {object} deps.game 端口
  * @param {object} deps.intents 输入意图
  * @param {object} deps.shell 外壳状态
@@ -43,6 +43,11 @@ const worthSaying = e => {
  * @param {() => object|undefined} deps.here 操控的人此刻站在哪一格
  * @param {(who?: string) => ({x: number, y: number}|null)} [deps.spot] 人物头顶的画面位置
  * @param {(error: unknown, where: string) => void} [deps.report] 面板里出错交给谁（默认抛出）
+ * @param {(visible: Array<string | undefined>) => void} [deps.onPlaylogPanels]
+ *   向试玩记录报告当前打开的面板；列表里的 undefined 表示没有面板。
+ * @param {typeof offlineVoiceLine} [deps.voiceLine] 读取风闻、村志、品鉴等口吻文字。
+ * @param {(name: string) => string | undefined} [deps.voiceAlias] 读取谱外菜已有的别名。
+ * @param {() => void} [deps.skipFeast] 略过正在播放的宴席演出。
  */
 export function createPanels({
   root,
@@ -71,9 +76,8 @@ export function createPanels({
     <div class="stick" data-id="stick" hidden><i></i></div>
     <button class="do" data-id="do" hidden></button>
     <div class="modal" data-id="modal" hidden></div>`;
-  const el = Object.fromEntries(
-    [...root.querySelectorAll('[data-id]')].map(node => [node.dataset.id, node]),
-  );
+  const nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-id]'));
+  const el = Object.fromEntries([...nodes].map(node => [node.dataset.id, node]));
   const veil = document.getElementById('veil');
   const speakerName = id => PEOPLE[id]?.name ?? game.ask('passers').find(p => p.id === id)?.name;
   const captions = createCaptions(root, spot, speakerName);
@@ -143,7 +147,8 @@ export function createPanels({
     const morning = modal?.kind === 'notes';
     if (root.dataset.morning !== String(morning)) {
       root.dataset.morning = String(morning);
-      for (const node of root.children) if (node !== el.modal) node.inert = morning;
+      for (const node of root.children)
+        if (node !== el.modal && node instanceof HTMLElement) node.inert = morning;
     }
     el.modal.hidden = !modal;
     if (!modal) {
@@ -162,7 +167,8 @@ export function createPanels({
       el.modal.className = 'modal ' + placementOf(modal);
       el.modal.innerHTML = modalView(modal, game, here(), voiceLine, voiceAlias);
       // 同一张纸上换衣、翻页或买东西时，保留纸的位置，只在打开时演入场。
-      if (sameKind) el.modal.firstElementChild.style.animation = 'none';
+      const sheet = /** @type {HTMLElement} */ (el.modal.firstElementChild);
+      if (sameKind) sheet.style.animation = 'none';
     } catch (error) {
       el.modal.innerHTML = brokenSheet();
       report(error, 'panels:' + modal.kind);
@@ -207,7 +213,7 @@ export function createPanels({
     syncToolbar(el, state);
     renderModal(state);
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
-      el.modal.querySelector('.main')?.focus();
+      /** @type {HTMLElement} */ (el.modal.querySelector('.main'))?.focus();
   }
   let lastToast = null;
   function renderToast(state) {
@@ -248,13 +254,17 @@ export function createPanels({
       renderShell(shell.get());
       renderAll(true);
       el.journal.querySelector('section').scrollTop = 0;
-      el.journal.querySelector(`[data-tab="${tab}"]`)?.focus();
+      const button = /** @type {HTMLElement} */ (el.journal.querySelector(`[data-tab="${tab}"]`));
+      button?.focus();
     },
     chronicleMore() {
       const previous = el.journal.querySelectorAll('.chronicle-row').length;
       chronicleShown += CHRONICLE_PAGE;
       renderAll();
-      el.journal.querySelectorAll('.chronicle-row')[previous]?.focus();
+      const rows = /** @type {NodeListOf<HTMLElement>} */ (
+        el.journal.querySelectorAll('.chronicle-row')
+      );
+      rows[previous]?.focus();
     },
     journal() {
       if (shell.get().modal?.kind === 'menu') shell.set({ modal: null });
@@ -294,6 +304,7 @@ export function createPanels({
   };
   // 点击：按钮上写着 data-do（做什么）、data-tool（选哪件农具）或 data-slot（拿起行囊里哪一格）
   root.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
     const button = event.target.closest('button');
     if (!button || button.disabled) {
       // 点在对话框里（不是按钮）：那句话还在一个字一个字地出，就让它一下子出完
@@ -335,8 +346,10 @@ export function createPanels({
   // 有小窗的时候：确认键按主按钮，取消键关掉
   const offAct = intents.on('act', ({ phase }) => {
     if (phase === 'up') return;
-    if (shell.get().modal)
-      (el.modal.querySelector('button.main') || el.modal.querySelector('button'))?.click();
+    if (shell.get().modal) {
+      const main = /** @type {HTMLButtonElement} */ (el.modal.querySelector('button.main'));
+      (main || el.modal.querySelector('button'))?.click();
+    }
   });
   const offCancel = intents.on('cancel', () => {
     if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');

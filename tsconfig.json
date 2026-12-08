@@ -17,6 +17,7 @@
     "src/sim/**/*.js",
     "src/port/**/*.js",
     "src/content/**/*.js",
-    "src/world/**/*.js"
+    "src/world/**/*.js",
+    "src/panels/**/*.js"
   ]
 }
