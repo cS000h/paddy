@@ -182,7 +182,7 @@ test('秋社真正过夜后闲聊与迎客用模拟回包挂标；不配网关�
         await Promise.all(responses);
         assert.deepEqual(batches.flat(), items);
         assert.ok(batches.every(batch => batch.length <= 12));
-        console.log(
+        t.diagnostic(
           '秋社过夜：' +
             items.filter(isFeast).length +
             ' 条宴席台词，总计 ' +
@@ -195,7 +195,9 @@ test('秋社真正过夜后闲聊与迎客用模拟回包挂标；不配网关�
       const openings = expected.filter(
         r => r.genre === 'banter' && r.key.endsWith('.0') && r.speaker < r.facts.listener,
       );
-      const item = openings.find(r => (online ? replies.has(r.key) : true));
+      const item = openings.find(r =>
+        online ? replies.has(r.key) && replies.get(r.key) !== '记下了。' : true,
+      );
       assert.ok(item, '至少一组有可用的闲聊开场，回包数：' + replies.size);
       await enterFeast(page);
       await checkPair(page, item, online, online ? replies.get(item.key) : item.fallback);
