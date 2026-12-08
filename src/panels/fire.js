@@ -210,7 +210,10 @@ function notesOf(s) {
   return { cook: s.now ? '金黄正当时' : s.cue ? '边沿微黄' : s.late ? '发黑了' : '还白着' };
 }
 
-/** 灶台特写这一帧的样子：灶膛火几档、火头窜没窜、锅里下没下料、冒白气还是灰烟。 */
+/**
+ * 灶台特写这一帧的样子：灶膛火几档、火头窜没窜、锅里下没下料、冒白气还是灰烟。
+ * @returns {Parameters<typeof stoveScene>[1]}
+ */
 function viewOf(s) {
   if (s.method === 'fry') {
     const heat = s.beat === 'heat';
@@ -358,6 +361,7 @@ export function animateFire(root, shell, actions, game, platform) {
     if (key === seen.scene) return;
     seen.scene = key;
     const dish = m.cooked || {};
+    /** @type {Parameters<typeof stoveScene>[1]} */
     const view = { level: dish.method === 'mix' ? null : 'low', served: true };
     const pot = potOf({ ...m.picks, method: dish.method }, dish.base || '');
     paintScene(canvas, stoveScene(pot, view, tick));

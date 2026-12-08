@@ -16,6 +16,7 @@ export function showWeChatHint(root, platform, run) {
     <button type="button">${esc(WECHAT_HINT.close)}</button>
     <button type="button" data-dismiss>${esc(WECHAT_HINT.dismiss)}</button>`;
   hint.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
     const clicked = event.target.closest('button');
     if (!clicked) return;
     event.stopPropagation();
