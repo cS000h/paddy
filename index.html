@@ -14,6 +14,151 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23f6f1e3' stroke='%23b5462f' stroke-width='3'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23b5462f' font-family='serif'%3E稻%3C/text%3E%3C/svg%3E"
     />
+    <style>
+      /* 启动层：脚本到之前唯一看得见的东西，只能用这里的样式。颜色照 src/panels/style.css 的
+         宣纸、墨、朱砂、秧绿；字用系统宋体，不等内嵌字体。 */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        font:
+          16px/1.8 'Noto Serif SC',
+          'Songti SC',
+          'STSong',
+          'SimSun',
+          serif;
+        color: #24282a;
+        background:
+          radial-gradient(ellipse at 50% 46%, transparent 58%, rgba(36, 40, 42, 0.14) 100%),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .4 0 0 0 -1.4 .9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)' opacity='.35'/%3E%3C/svg%3E"),
+          #f2ead7;
+        overflow: auto;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #boot > div {
+        margin: auto;
+      }
+      #boot p {
+        margin: 0;
+      }
+      .boot-seal {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 18px;
+        border: 3px solid #a3372a;
+        border-radius: 4px;
+        font-size: 40px;
+        line-height: 58px;
+        color: #a3372a;
+        transform: rotate(-4deg);
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -10 0 0 0 8.4'/%3E%3C/filter%3E%3Crect width='48' height='48' filter='url(%23s)'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -10 0 0 0 8.4'/%3E%3C/filter%3E%3Crect width='48' height='48' filter='url(%23s)'/%3E%3C/svg%3E");
+      }
+      .boot-title {
+        font-size: 20px;
+        letter-spacing: 0.3em;
+        text-indent: 0.3em;
+      }
+      .boot-title span {
+        letter-spacing: 0;
+      }
+      .boot-field {
+        display: block;
+        width: 240px;
+        height: 56px;
+        margin: 14px auto 10px;
+        shape-rendering: crispEdges;
+        image-rendering: pixelated;
+      }
+      .boot-field .s {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: boot-sprout 3.2s steps(4, end) infinite;
+        animation-delay: calc(var(--i) * 0.3s);
+      }
+      @keyframes boot-sprout {
+        0% {
+          transform: scaleY(0);
+        }
+        22%,
+        86% {
+          transform: scaleY(1);
+        }
+        100% {
+          transform: scaleY(0);
+        }
+      }
+      .boot-note {
+        font-size: 13px;
+        color: #4b4f49;
+      }
+      #boot-help {
+        max-width: 300px;
+        margin: 18px auto 0;
+        padding: 12px 16px 14px;
+        font-size: 13px;
+        line-height: 1.7;
+        text-align: left;
+        color: #4b4f49;
+        background: #f2ead7;
+        border: 2px solid #8a7f6a;
+        border-radius: 4px;
+        box-shadow: 0 8px 22px rgba(36, 40, 42, 0.18);
+      }
+      #boot-help[hidden] {
+        display: none;
+      }
+      #boot-help b {
+        color: #a3372a;
+        font-weight: normal;
+      }
+      #boot button {
+        display: block;
+        min-height: 40px;
+        margin: 10px auto 0;
+        padding: 0 22px;
+        font: inherit;
+        font-size: 15px;
+        letter-spacing: 0.15em;
+        color: #f2ead7;
+        background: #24282a;
+        border: 0;
+        border-radius: 3px;
+      }
+      /* 启动层在 #app 外面、不跟着转屏，所以这里可以按真实屏幕高矮用媒体查询：横着的手机收紧一些 */
+      @media (max-height: 480px) {
+        #boot {
+          padding: 12px;
+        }
+        .boot-seal {
+          width: 44px;
+          height: 44px;
+          margin-bottom: 8px;
+          font-size: 28px;
+          line-height: 39px;
+        }
+        .boot-field {
+          height: 40px;
+          margin: 6px auto 4px;
+        }
+        #boot-help {
+          max-width: 460px;
+          margin-top: 10px;
+          padding: 8px 14px 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-field .s {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app">
@@ -24,30 +169,81 @@
       <div id="veil" class="layer veil"></div>
       <!-- 界面面板画在这里（src/panels） -->
       <div id="ui"></div>
-      <!-- 游戏起来以后 main.js 会去掉这一层。一直停在这里，多半是打开它的软件不运行网页脚本 -->
-      <div
-        id="boot"
-        style="
-          position: absolute;
-          inset: 0;
-          z-index: 50;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 24px;
-          text-align: center;
-          font: 16px/1.8 serif;
-          color: #2b3436;
-          background: #ece4d0;
-        "
-      >
-        <p>
-          稻 · 正在打开……<br /><small
-            >一直停在这里的话，说明打开它的软件不运行网页脚本。<br />请换用浏览器（Chrome、Edge、Safari）打开这个文件。</small
-          >
-        </p>
+    </div>
+    <!-- 启动层：游戏起来以后 main.js 会去掉它。放在 #app 外面，因为 #app 的宽高要等脚本跑起来才有，
+         放在里面会被裁成 0，玩家只看见一片底色。等久了、出错了或在微信里，就亮出下面的办法 -->
+    <div id="boot">
+      <div>
+        <div class="boot-seal" aria-hidden="true">稻</div>
+        <p class="boot-title">正在进村<span>……</span></p>
+        <!-- 一垄水田，秧苗一棵接一棵冒出来，代替进度条：脚本下载拿不到真进度，不装百分比 -->
+        <svg class="boot-field" viewBox="0 0 60 14" aria-hidden="true">
+          <rect x="0" y="10" width="60" height="2" fill="#b9cfcf" />
+          <rect x="3" y="10" width="3" height="1" fill="#e3ece6" />
+          <rect x="27" y="11" width="4" height="1" fill="#e3ece6" />
+          <rect x="45" y="10" width="2" height="1" fill="#e3ece6" />
+          <rect x="0" y="12" width="60" height="2" fill="#8a7f6a" />
+          <rect x="0" y="12" width="60" height="1" fill="#a99a7c" />
+          <g class="s" style="--i: 0">
+            <rect x="5" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="4" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="6" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="5" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+          <g class="s" style="--i: 1">
+            <rect x="14" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="13" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="15" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="14" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+          <g class="s" style="--i: 2">
+            <rect x="23" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="22" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="24" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="23" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+          <g class="s" style="--i: 3">
+            <rect x="32" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="31" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="33" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="32" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+          <g class="s" style="--i: 4">
+            <rect x="41" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="40" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="42" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="41" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+          <g class="s" style="--i: 5">
+            <rect x="50" y="6" width="1" height="5" fill="#6b874b" />
+            <rect x="49" y="7" width="1" height="2" fill="#6b874b" />
+            <rect x="51" y="5" width="1" height="2" fill="#86a35f" />
+            <rect x="50" y="4" width="1" height="2" fill="#86a35f" />
+          </g>
+        </svg>
+        <p class="boot-note">第一次打开要下载一些东西，网慢时请多等一会儿。</p>
+        <div id="boot-help" hidden>
+          <p><b>在微信里打开的</b>，请点右上角「···」，选「在浏览器打开」。</p>
+          <p>
+            <b>下载下来的单文件</b
+            >，请用浏览器（Chrome、Edge、Safari）打开：聊天软件和「文件」里的预览不运行网页脚本。
+          </p>
+          <button type="button" onclick="location.reload()">重新加载</button>
+        </div>
       </div>
     </div>
+    <script>
+      // 启动层的兜底：微信里马上给办法；别处等 12 秒还没进来，或脚本下载、运行出错，再给办法。
+      (function () {
+        var help = document.getElementById('boot-help');
+        function show() {
+          if (document.getElementById('boot')) help.hidden = false;
+        }
+        if (/MicroMessenger/i.test(navigator.userAgent)) show();
+        setTimeout(show, 12000);
+        addEventListener('error', show, true);
+      })();
+    </script>
     <script type="module" src="/src/app/main.js"></script>
   </body>
 </html>
