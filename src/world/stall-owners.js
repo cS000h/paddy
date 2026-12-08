@@ -7,43 +7,16 @@ import { syncStalls } from './stalls.js';
 import { walkable } from '../content/maps/index.js';
 import { isFairDay } from '../content/calendar.js';
 import { STALLS } from '../content/stalls.js';
+import { MARKET_CLOSE_MINUTE } from '../content/fair-crowd.js';
+import { STALL_OWNER_STYLE } from '../content/stall-owners.js';
 import { outfitLook } from '../content/wardrobe.js';
 
-const NIGHT_MINUTE = 1140;
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const nearSpot = (a, b) => Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 
-// 各非居民摊主的发式与春夏/秋冬衣裳轮换表（全部取自 content/wardrobe.js）
-export const STALL_OWNER_STYLE = Object.freeze({
-  meat: {
-    hair: 'short',
-    warm: ['cook', 'field', 'ink', 'denim'],
-    cool: ['winter', 'harvest', 'dungarees', 'plum'],
-    offset: 0,
-  },
-  veg: {
-    hair: 'bun',
-    warm: ['field', 'tea', 'lotus', 'cook'],
-    cool: ['harvest', 'winter', 'feast', 'bamboo'],
-    offset: 1,
-  },
-  peddler: {
-    hair: 'cap',
-    warm: ['bamboo', 'cloud', 'stripe', 'field'],
-    cool: ['dungarees', 'harvest', 'ink', 'winter'],
-    offset: 2,
-  },
-  fish: {
-    hair: 'sidebun',
-    warm: ['ink', 'denim', 'stripe', 'cook'],
-    cool: ['rain', 'winter', 'plum', 'hoodie'],
-    offset: 3,
-  },
-});
-
 /** 19:00 后集市收摊。 */
-export const isStallNight = minute => minute >= NIGHT_MINUTE;
+export const isStallNight = minute => minute >= MARKET_CLOSE_MINUTE;
 
 /** 按摊位、季节与日期确定性算出非居民摊主的外观；居民摊主或空摊返回 null。 */
 export function stallOwnerLook(id, season, day) {

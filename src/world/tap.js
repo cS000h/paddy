@@ -26,7 +26,8 @@ export function tapAt(scene, wx, wy) {
   const visitor = !person && scene.extras?.visitorNearPixel(wx, wy);
   const owner = !person && !visitor && scene.extras?.stallOwners?.nearPixel(wx, wy);
   const pulse = !person && !visitor && !owner && scene.extras?.eventNearPixel(wx, wy);
-  const prop = !person && !visitor && !owner && !pulse && feastPropAtPixel(scene, wx, wy);
+  const actor = person || visitor || owner || pulse;
+  const prop = !actor && feastPropAtPixel(scene, wx, wy);
   const tile =
     prop ||
     (person
@@ -39,41 +40,19 @@ export function tapAt(scene, wx, wy) {
             ? { x: pulse.x, y: pulse.y }
             : tileOf(wx, wy));
   const thing =
-    !person &&
-    !visitor &&
-    !owner &&
-    !pulse &&
+    !actor &&
     (prop || (!hiddenTeaTable(scene, tile.x, tile.y) && actAt(scene.map, tile.x, tile.y)));
-  const farm =
-    !person && !visitor && !owner && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
-  const lotus =
-    !person && !visitor && !owner && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
-  const water =
-    !person &&
-    !visitor &&
-    !owner &&
-    !pulse &&
-    !thing &&
-    !lotus &&
-    sceneWaterSource(scene, tile.x, tile.y);
-  const decor =
-    lotus ||
-    (!person &&
-      !visitor &&
-      !owner &&
-      !pulse &&
-      !thing &&
-      !farm &&
-      !water &&
-      decorAt(scene, tile.x, tile.y));
+  const farm = !actor && !thing && farmable(scene.map, tile.x, tile.y);
+  const lotus = !actor && !thing && decorOnWater(scene, tile.x, tile.y);
+  const water = !actor && !thing && !lotus && sceneWaterSource(scene, tile.x, tile.y);
+  const decor = lotus || (!actor && !thing && !farm && !water && decorAt(scene, tile.x, tile.y));
 
   const ignore = person || visitor || owner?.walker || null;
   const walk = (x, y) =>
     feastWalkable(scene, x, y) &&
     ((x === from.x && y === from.y) || !tileOccupied(scene, x, y, ignore));
 
-  const harvest =
-    !person && !visitor && !owner && !pulse && !thing && paddyTarget(scene, tile.x, tile.y, true);
+  const harvest = !actor && !thing && paddyTarget(scene, tile.x, tile.y, true);
   if (harvest) {
     const stand = approachPaddy(walk, from, harvest);
     if (!stand) return;
@@ -83,7 +62,7 @@ export function tapAt(scene, wx, wy) {
     });
   }
 
-  if (!person && !visitor && !owner && !pulse && !thing && !farm && !water && !decor) {
+  if (!actor && !thing && !farm && !water && !decor) {
     if (tileOccupied(scene, tile.x, tile.y)) return;
     const path = findPath(walk, from, tile);
     if (path) {
@@ -120,7 +99,7 @@ export function tapAt(scene, wx, wy) {
     scene.act();
   };
 
-  if (nearNow && (person || visitor || owner || pulse)) {
+  if (nearNow && actor) {
     return finish(from.x === tile.x && from.y === tile.y ? scene.player.dir : dirTo(from, tile));
   }
 

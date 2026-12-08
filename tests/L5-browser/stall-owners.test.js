@@ -91,11 +91,30 @@ test('集市开着摊位显示摊主并可交互，19:00 后收摊隐藏', async
     for (const o of state.owners) {
       assert.equal(o.y, o.sy + 1, '摊主应站在摊棚南侧 y = s.y + 1');
       assert.ok(Math.abs(o.x - o.sx) <= 1, '摊主应在摊位南侧 3 格内');
-      assert.equal(o.dir, 'up', '摊主默认应面朝摊棚（up）');
+      assert.notEqual(o.dir, 'down', '摊主未交互时不应背对摊棚（down）');
+      assert.ok(['up', 'left', 'right'].includes(o.dir));
       assert.equal(o.visible, true);
       const stallSprite = state.stallDepths.find(d => d.x === o.sx && d.y === o.sy);
       assert.ok(o.depth > stallSprite.depth, '摊主深度应大于摊棚以处在前景层');
     }
+
+    // 验证左右张望后会自动转回面朝摊棚（up）
+    const glancedBack = await p.evaluate(spot => {
+      const e = window.__dao.world.scene().extras.stallOwners.bySpot(spot);
+      e.walker.stop();
+      e.walker.setPose(null);
+      e.walker.face('left');
+      e.phase = 'glance';
+      e.timer = 0.2;
+      return e.walker.dir;
+    }, state.owners[0].spot);
+    assert.equal(glancedBack, 'left');
+    await frames(p, 30);
+    const returnedDir = await p.evaluate(
+      spot => window.__dao.world.scene().extras.stallOwners.bySpot(spot).walker.dir,
+      state.owners[0].spot,
+    );
+    assert.equal(returnedDir, 'up', '张望结束后应转回面朝摊棚（up）');
     if (state.stalls.includes('tea')) {
       assert.ok(state.yun?.visible, '山货茶摊开着时应由云姑本人站摊旁');
       assert.equal(
@@ -112,35 +131,31 @@ test('集市开着摊位显示摊主并可交互，19:00 后收摊隐藏', async
     await mkdir(path.dirname(shotPath), { recursive: true });
     await p.screenshot({ path: shotPath });
 
-    // 让引擎走几秒，确认摊主会有动作（挪步/理货/张望）而非永久站桩
-    const activeBefore = await p.evaluate(() => {
-      const s = window.__dao.world.scene();
-      return [0, 1, 2]
-        .map(spot => s.extras.stallOwners.bySpot(spot))
-        .filter(Boolean)
-        .map(e => ({ spot: e.spot, x: e.walker.tile.x, dir: e.walker.dir, pose: e.walker.pose }));
-    });
-    await frames(p, 240);
-    const activeAfter = await p.evaluate(() => {
-      const s = window.__dao.world.scene();
-      return [0, 1, 2]
-        .map(spot => s.extras.stallOwners.bySpot(spot))
-        .filter(Boolean)
-        .map(e => ({
-          spot: e.spot,
-          x: e.walker.tile.x,
-          dir: e.walker.dir,
-          pose: e.walker.pose,
-          phase: e.phase,
-        }));
-    });
-    assert.ok(
-      activeAfter.some((a, i) => {
+    // 连续推进多段帧，确认摊主会有动作（挪步/理货/张望）而非永久站桩
+    const snap = () =>
+      p.evaluate(() =>
+        [0, 1, 2]
+          .map(spot => window.__dao.world.scene().extras.stallOwners.bySpot(spot))
+          .filter(Boolean)
+          .map(e => ({
+            spot: e.spot,
+            x: e.walker.tile.x,
+            dir: e.walker.dir,
+            pose: e.walker.pose,
+            phase: e.phase,
+          })),
+      );
+    const activeBefore = await snap();
+    let sawAction = false;
+    for (let k = 0; k < 15 && !sawAction; k++) {
+      await frames(p, 20);
+      const now = await snap();
+      sawAction = now.some((a, i) => {
         const b = activeBefore[i];
         return a.x !== b.x || a.dir !== b.dir || a.pose !== b.pose || a.phase !== 'idle';
-      }),
-      '摊主应在摊位旁理货、张望或挪步，而不是一直站桩',
-    );
+      });
+    }
+    assert.ok(sawAction, '摊主应在摊位旁理货、张望或挪步，而不是一直站桩');
 
     // 点击第一个非居民摊主：摊主转身面向玩家，打开对应摊位买卖弹窗
     const target = state.owners[0];

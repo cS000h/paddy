@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS } from '../../src/content/maps/index.js';
 import { STALLS } from '../../src/content/stalls.js';
+import { MARKET_CLOSE_MINUTE } from '../../src/content/fair-crowd.js';
+import { STALL_OWNER_STYLE } from '../../src/content/stall-owners.js';
 import {
-  STALL_OWNER_STYLE,
   isStallNight,
   stallOwnerLook,
   stallOwnerSlots,
@@ -74,6 +75,6 @@ test('摊主活动范围在摊棚南侧三格并避开障碍，19:00 收摊隐�
   assert.ok(Math.abs(stand.x - 8) <= 1 && Math.abs(stand.y - 18) <= 1);
   assert.ok(findPath(walk, { x: 5, y: 16 }, { x: stand.x, y: stand.y }));
 
-  assert.equal(isStallNight(1139), false);
-  assert.equal(isStallNight(1140), true);
+  assert.equal(isStallNight(MARKET_CLOSE_MINUTE - 1), false);
+  assert.equal(isStallNight(MARKET_CLOSE_MINUTE), true);
 });
