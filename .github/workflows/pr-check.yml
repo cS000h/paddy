@@ -1,4 +1,4 @@
-# 每个要合进 main 的 PR 都先跑一遍：快测试、格式、类型。几分钟出结果，不绿不合。
+# 每个要合进 main 的 PR 都先跑一遍：fast 和 medium 测试、格式、类型。几分钟出结果，不绿不合。
 # 浏览器测试（L5）慢，不在这里跑；PR 打了「要浏览器测」标签时，在本机跑 npm run test:browser。
 # 分支保护里要勾的检查名就是下面 jobs 里的「PR 检查」。
 name: PR 检查
@@ -26,8 +26,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: 快测试
-        run: npm test
+      - name: fast 和 medium 测试
+        run: npm run test:pr
       - name: 格式
         run: npm run format:check
       - name: 类型

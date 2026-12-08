@@ -45,7 +45,8 @@
 ```
 npm install      # 第一次
 npm run dev      # 开发：http://127.0.0.1:5173/
-npm test         # 快测试，每次改动后都跑
+npm test         # 快测试（fast），每次改动后都跑
+npm run test:pr  # fast 和 medium，提 PR 前跑
 ```
 
 通过GitHub 的 Issue 和 PR 协作。动手前先看：
@@ -63,4 +64,6 @@ npm test         # 快测试，每次改动后都跑
 
 ## 许可
 
-暂未选定开源许可：仓库里还没有 LICENSE 文件，默认保留所有权利。
+本仓库的自有内容（包括代码、原创美术和文字）统一采用 [MIT 许可](LICENSE)。
+
+第三方材料沿用各自的许可。内嵌字体仍采用 [SIL Open Font License 1.1](src/panels/fonts/OFL.txt)。
