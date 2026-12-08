@@ -122,6 +122,36 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   assert.ok(must(listener, 'tale.hear', { to: 'zhou', at: byZhou }).includes('tale.heard'));
   done['tale.hear'] = (done['tale.hear'] || 0) + 1;
 
+  // 得等钱胖子亮出压过你的鱼才能验，单独从他亮完暗篓里的鱼接着比。
+  const fishDay = createGame({ seed: 42 });
+  while (fishDay.ask('clock').day < 10) must(fishDay, 'sleep');
+  const host = fishDay.ask('match');
+  assert.equal(host?.host, 'qian');
+  const fishSave = structuredClone(fishDay.save());
+  const byHost = { x: host.x - 1, y: host.y };
+  Object.assign(fishSave.state.world.people.hero, { map: host.map, ...byHost, dir: 'right' });
+  const miss = { fish: null, len: 0 };
+  Object.assign(fishSave.state.world.match.today, {
+    phase: 'suspect',
+    mine: [{ fish: 'carp', len: 12 }, miss, miss],
+    his: [{ fish: 'carp', len: 20 }, miss, miss],
+    cheat: 0,
+  });
+  const inspector = createGame({ saved: fishSave, debug: true });
+  assert.equal(inspector.ask('match').phase, 'suspect');
+  assert.ok(must(inspector, 'match.inspect', { at: byHost, look: true }).includes('match.settled'));
+  assert.equal(inspector.ask('match').phase, 'after');
+  done['match.inspect'] = (done['match.inspect'] || 0) + 1;
+
+  // 趁烤土豆还在灶台上、行囊也还有空，当场装进去。
+  const snackGame = stocked(createGame({ seed: 24 }), { potato: 1 });
+  must(snackGame, 'cook', { ...roast, log: bestFire(snackGame, roast), at: STOVE });
+  const [snack] = snackGame.ask('kitchen', STOVE).dishes;
+  assert.ok(must(snackGame, 'dish.pack', { id: snack.id, at: STOVE }).includes('dish.packed'));
+  assert.ok(snackGame.ask('pack').dishes.some(dish => dish.id === snack.id));
+  assert.ok(!snackGame.ask('kitchen', STOVE).dishes.some(dish => dish.id === snack.id));
+  done['dish.pack'] = (done['dish.pack'] || 0) + 1;
+
   // 秋冬铺子添了赤豆，固定种子的随机路径不再总碰到买书；保留真实命令与钱、书两端的覆盖。
   const shelfSave = structuredClone(createGame({ seed: 25 }).save());
   shelfSave.state.world.households.home.coins += 100;
