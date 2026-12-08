@@ -43,7 +43,7 @@ export function createWorld(deps) {
     callbacks: { postBoot: game => guardFrames(game, report) },
   });
   phaser.scene.add('village', VillageScene, true, sceneDeps);
-  const scene = () => phaser.scene.getScene('village');
+  const scene = () => /** @type {VillageScene} */ (phaser.scene.getScene('village'));
   // 单文件脚本可能早于 DOM 就绪执行，手机首次布局会先发 resize；等引擎有画布再同步。
   const resize = size => {
     if (phaser.scale.canvas) phaser.scale.resize(size.width, size.height);

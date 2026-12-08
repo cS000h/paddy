@@ -6,6 +6,15 @@ import { plainOf } from '../content/pantry.js';
 
 const step = id => ({ id: 'harvest.' + id, ...HARVEST_STEPS[id] });
 
+/**
+ * 非秋社日只用日期和时间，秋社日再由端口提供田地、行囊和宴席信息。
+ * @param {{today: string, yesterday: string, minute: number,
+ * paddy?: {poundItem: string, sheaves: {japonica: number, glutinous: number},
+ * strips: Array<{canReap: boolean, cutBy?: string}>},
+ * pack?: {newRice: number, stickyRice: number, grain: number, stickyGrain: number},
+ * table?: {hands: object[], dishes: object[]}, dishes?: object[],
+ * banquet?: {result: object, open: boolean}}} view
+ */
 export function harvestStep({ today, yesterday, minute, paddy, pack, table, dishes, banquet }) {
   if (today !== 'qiushe')
     return yesterday === 'qiushe' && minute < CALENDAR.morningEnd ? step('news') : null;

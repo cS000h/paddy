@@ -55,7 +55,12 @@ function heroReason(dish, fits) {
   return 'plain';
 }
 
-/** 根据宴席事实与当前落座排布，生成确定性的席间放映时间轴 `{ total, segments, bites }`。 */
+/**
+ * 根据宴席事实与当前落座排布，生成确定性的席间放映时间轴 `{ total, segments, bites }`。
+ * @param {{result: object, tastes?: object[], reactions?: object, dishes?: object[],
+ * seats?: object[], dishPoint?: (id: string) => {x: number, y: number} | null,
+ * hero: string, day?: number}} options
+ */
 export function feastFilm({
   result,
   tastes = [],

@@ -39,7 +39,7 @@ export function createYardFixes(scene) {
         .setDepth(
           f.id === 'platform' ? bottom - 3 : f.id === 'stone' ? bottom - TILE : bottom + 0.2,
         );
-      const parts = [main];
+      const parts = /** @type {Phaser.GameObjects.Image[] & {sig?: string}} */ ([main]);
       if (f.hang)
         parts.push(
           scene.add
