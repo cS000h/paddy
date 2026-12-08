@@ -34,6 +34,11 @@ function memoryOf(game) {
   return feastMemories.get(game);
 }
 
+/**
+ * @param {import("./scene.js").VillageScene} scene 村庄场景
+ * @param {() => object[]} strangers 这张图上站着的过客小人（有 visitor.title、visitor.name）
+ * @param {ReturnType<typeof import("./carry-actors.js").createCarryActors>} carry 乡邻带菜的状态
+ */
 export function createChatter(scene, strangers, carry) {
   const { game, shell } = scene.deps;
   const memory = memoryOf(game);
