@@ -65,9 +65,11 @@ function settle(seed) {
 }
 
 /** 一个钟头一个钟头地过，过到晚上八点（时间停住也停）。 */
-function toEvening(game) {
-  while (!game.ask('clock').stopped && game.ask('clock').minute < 20 * 60)
+function toEvening(game, afterHour = () => {}) {
+  while (!game.ask('clock').stopped && game.ask('clock').minute < 20 * 60) {
     game.dispatch('clock.advance', { minutes: CALENDAR.tickMinutes * 6 });
+    afterHour();
+  }
 }
 
 /**
@@ -188,7 +190,7 @@ const FACT_FIELDS = {
 
 /**
  * 跑一局，按季记下每位村民的数，和查红线要看的东西。两类「有事」、红线怎么判在 village-stats.mjs。
- * 见闻每晚八点翻一遍：新的一条记在它发生的那天；早先的一条多了人知道，记成那天有人听来、有人被传。
+ * 见闻每小时翻一遍，免得漏掉当天就传开的闲话；新增的知情人按传开的日子计数。
  */
 export function runSeed(seed, days) {
   const game = settle(seed);
@@ -235,7 +237,7 @@ export function runSeed(seed, days) {
       if (f.type === 'debt.asked') watch.asks.push(day);
     }
   });
-  const seen = new Map(); // 见闻编号 → 头一回翻到时有几个人知道
+  const seen = new Map(); // 见闻编号 → 上回翻到时有几个人知道
   const scan = w => {
     for (const x of w.witness.list) {
       if (!seen.has(x.id)) {
@@ -257,12 +259,15 @@ export function runSeed(seed, days) {
     }
   };
   let w;
-  for (let i = 0; i < days; i++) {
-    toEvening(game);
+  const scanHour = () => {
     w = game.save().state.world;
+    scan(w);
+  };
+  for (let i = 0; i < days; i++) {
+    scanHour();
+    toEvening(game, scanHour);
     const day = w.clock.day,
       s = seasonOf(day);
-    scan(w);
     if (WEATHER_TYPES[w.weather.now]?.tags.includes('wet')) seasons[s].wetDays++;
     for (const id of ON_MAP) {
       const r = rowOf(s, id),
