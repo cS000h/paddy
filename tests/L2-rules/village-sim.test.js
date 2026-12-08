@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ON_MAP } from '../../src/content/people.js';
-import { measure } from '../../tools/village-sim.mjs';
+import { measure, runSeed, simulate } from '../../tools/village-sim.mjs';
 import {
   FIELDS,
   WARM,
@@ -81,6 +81,15 @@ test('3 个种子 × 14 天：行的样子对、红线都守住、同一种子�
   );
   assert.match(formatSummary(data).join('\n'), /红线：都守住了/);
   assert.match(formatCompare(self).join('\n'), /没说好看哪几项/);
+});
+
+test('村志把当天传开的闲话也记入听来的次数', () => {
+  const seed = 2,
+    days = 21;
+  const gossip = simulate({ seed, days }).totals.deeds.gossip;
+  assert.ok(gossip > 0, '有村民传闲话');
+  const heard = runSeed(seed, days).rows.reduce((n, row) => n + row.heard, 0);
+  assert.equal(heard, gossip, '听来的闲话和 deed.done 一致');
 });
 
 test('红线查得出来：厚道的人拿了、上门借钱隔不到 7 天、钱出负数、心烦出界', () => {
