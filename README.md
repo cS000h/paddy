@@ -45,7 +45,8 @@
 ```
 npm install      # 第一次
 npm run dev      # 开发：http://127.0.0.1:5173/
-npm test         # 快测试，每次改动后都跑
+npm test         # 快测试（fast），每次改动后都跑
+npm run test:pr  # fast 和 medium，提 PR 前跑
 ```
 
 通过GitHub 的 Issue 和 PR 协作。动手前先看：
