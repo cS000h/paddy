@@ -10,6 +10,7 @@ import {
   CROWD_STOPS,
   CROWD_LINES,
   CROWD_NAME,
+  MARKET_CLOSE_MINUTE,
 } from '../content/fair-crowd.js';
 
 /** @param {number[]} range */
@@ -26,7 +27,7 @@ export function createFairCrowd(scene) {
     : isFairDay(game.ask('clock').day)
       ? 'fair'
       : 'normal';
-  const night = () => game.ask('clock').minute >= 1140;
+  const night = () => game.ask('clock').minute >= MARKET_CLOSE_MINUTE;
   const free = stops.slice().sort(() => Math.random() - 0.5);
   /** @type {Array<Walker & {wait: number, at: {x: number, y: number}}>} */
   const people = [];

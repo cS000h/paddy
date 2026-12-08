@@ -53,6 +53,8 @@ function inspectTile(scene, x, y) {
   if (person) return { kind: 'person', person, x, y, rank: 6 };
   const visitor = scene.extras?.visitorAt(x, y);
   if (visitor) return { kind: 'visitor', visitor, x, y, rank: 6 };
+  const owner = scene.extras?.stallOwners?.at(x, y);
+  if (owner) return { kind: 'thing', thing: owner.thing, x, y, rank: 6 };
   const pulse = scene.extras?.eventAt(x, y);
   if (pulse) return asPulse(pulse);
   const thing =

@@ -3,6 +3,8 @@
 // 你走近了，偶尔有人自言自语一句（平日、集日、节庆各一套）。
 import { outfitLook } from './wardrobe.js';
 
+export const MARKET_CLOSE_MINUTE = 19 * 60; // 19:00 后集市收摊，赶集人与摊主一同隐藏
+
 export const CROWD_RULES = Object.freeze({
   count: { normal: 2, fair: 5, feast: 6 }, // 几个人逛
   linger: [2.5, 7], // 到了一处站几秒再走
