@@ -137,7 +137,11 @@ test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，�
       const minute = g.ask('clock').minute;
       must(g, 'clock.advance', { minutes: Math.min(120, 720 - minute) });
     }
-    const session = createChaos(42, { saved: g.save(), tryFeastPicks: true });
+    const session = createChaos(42, {
+      saved: g.save(),
+      tryFeastPicks: true,
+      keepLegacyOrder: true,
+    });
     let choice;
     let atTable;
     let atDawn;

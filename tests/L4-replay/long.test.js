@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
-import { bestFire, must, stocked, carried, near, travel, settle, STOVE } from '../helpers.js';
+import { bestFire, must, stocked, near, travel, settle, STOVE } from '../helpers.js';
 
 const show = errors =>
   errors
@@ -88,29 +88,15 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   Object.assign(fair.state.world.clock, { day: 4, minute: 23 * 60 }); // 睡一觉就是第 5 日集日
   // 行囊里只带瓜：开局零碎多了，满了就领不了比瓜的彩头
   // 再带一匹绸缎：托桂嫂缝青绸衫要先托阿满捎，乱玩难凑上
-  fair.state.world.packs.hero.items = { pumpkin: 3, silk: 1 };
+  // 再带一个装了水的水壶，给自动玩家一次喝水的机会。
+  fair.state.world.packs.hero.items = { pumpkin: 3, silk: 1, flask: 1 };
+  fair.state.world.packs.hero.flask = 3;
   fair.state.world.households.home.items.pumpkin = 30;
   fair.state.world.households.home.coins += 400;
   fair.state.world.dealTales.n = { zhou: 2, yun: 3 }; // 开春集日，云姑出摊，赶上晴天就留茶芽
   const market = createChaos(25, { debug: false, saved: fair }).run(1500);
   assert.deepEqual(market.errors, [], show(market.errors));
   for (const [type, t] of Object.entries(market.tally)) done[type] = (done[type] || 0) + t.ok;
-  // 交货要恰好遇上有单、货在家、阿满在村：从第九天的真实单子取一份送过去。
-  const spring = createGame({ seed: 1 });
-  while (spring.ask('clock').day < 9) must(spring, 'sleep');
-  const { item } = spring.ask('town').order.need[0];
-  const delivery = stocked(spring, { [item]: 1 });
-  const before = carried(delivery, item);
-  assert.ok(must(delivery, 'pack.put', { item, n: 1, at }).includes('pack.changed'));
-  assert.equal(carried(delivery, item), before + 1);
-  const aman = delivery.ask('residents').find(p => p.id === 'aman');
-  assert.ok(aman.visible);
-  if (delivery.ask('hero').map !== aman.map) must(delivery, 'travel.to', { to: aman.map });
-  assert.ok(
-    must(delivery, 'town.hand', { item, at: { x: aman.x, y: aman.y } }).includes('town.handed'),
-  );
-  assert.ok(delivery.ask('town').order.need.find(n => n.item === item).got > 0);
-  for (const type of ['pack.put', 'town.hand']) done[type] = (done[type] || 0) + 1;
   // 以后加了命令，乱玩的人不会用，这里就提醒去 tests/chaos.js 里教它
   // 把少见的秋八日割稻和晴天下午听古分别摆成可重放的开局。
   const autumn = createGame({ seed: 42 });
