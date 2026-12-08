@@ -3,12 +3,14 @@ import { build } from 'vite';
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { thirdPartyLicensesPlugin } from '../vite.config.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, '.cache', 'offline-build');
 await build({
   configFile: false,
   root,
   publicDir: false,
+  plugins: [thirdPartyLicensesPlugin(root)],
   build: {
     outDir: output,
     emptyOutDir: true,

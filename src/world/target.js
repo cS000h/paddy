@@ -71,7 +71,12 @@ function inspectTile(scene, x, y) {
   return null;
 }
 
-/** 面前有可互动目标优先取面前的；没有则自动在身边一圈挑最顺手的目标。 */
+/**
+ * 面前有可互动目标优先取面前的；没有则自动在身边一圈挑最顺手的目标。
+ * @returns {{kind: string, x: number, y: number, rank?: number, mode?: string,
+ * person?: import("./actors.js").Villager, visitor?: object, pulse?: object,
+ * thing?: object, decor?: object}}
+ */
 export function smartTarget(scene) {
   const here = scene.player.tile;
   const front = facing(here.x, here.y, scene.player.dir);

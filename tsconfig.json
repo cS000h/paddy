@@ -6,11 +6,17 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "strict": false,
     "noImplicitAny": false,
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/kernel/**/*.js", "src/sim/**/*.js", "src/port/**/*.js", "src/content/**/*.js"]
+  "include": [
+    "src/kernel/**/*.js",
+    "src/sim/**/*.js",
+    "src/port/**/*.js",
+    "src/content/**/*.js",
+    "src/world/**/*.js"
+  ]
 }

@@ -48,10 +48,10 @@ export function paddyTarget(scene, x, y, remote = false) {
 // 点的是稻垄，不是叫人下水。就近从该列的南北田埂任选一头。
 export function approachPaddy(walk, from, hit) {
   let best = null;
-  for (const [row, step, dir] of [
+  for (const [row, step, dir] of /** @type {Array<[number, number, 'down' | 'up']>} */ ([
     [PADDY.north, -1, 'down'],
     [PADDY.south, 1, 'up'],
-  ]) {
+  ])) {
     const target = { ...hit, y: row };
     const y = row + step;
     // 南埂水口占这一格，仍可从相邻的一格伸镰，不必绕到北埂。
@@ -215,7 +215,7 @@ export function setupPaddy(scene) {
   if (scene.map.id !== PADDY.map) return () => {};
   const { north, south, strips, bucket } = PADDY;
   const cells = [];
-  for (let y = north; y <= south; y++) {
+  for (let y = /** @type {number} */ (north); y <= south; y++) {
     for (let x = strips[0].left; x <= strips.at(-1).right; x++) {
       if (scene.map.ground[y][x] !== 'r') continue;
       const ground = scene.add

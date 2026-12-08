@@ -36,6 +36,7 @@ export class Walker {
     return tileOf(this.px, this.py - 2);
   }
 
+  /** @this {Walker & {emote?: Phaser.GameObjects.Image | null}} */
   sync() {
     const x = Math.round(this.px);
     const y = Math.round(this.py);

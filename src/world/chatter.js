@@ -20,16 +20,13 @@ import {
 } from '../content/barks.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
+/** @param {number[]} range */
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const apart = (a, b) => Math.max(Math.abs(a.tile.x - b.tile.x), Math.abs(a.tile.y - b.tile.y));
 const fillT = (s, t) => s.replace('{t}', t);
 const lineBy = (name, text) => `${name}：“${text}”`;
 const isIdle = v => v.present && !v.commuting && !v.path.length;
 
-/**
- * @param {Phaser.Scene} scene 村庄场景
- * @param {() => object[]} strangers 这张图上站着的过客小人（有 visitor.title、visitor.name）
- */
 const feastMemories = new WeakMap();
 function memoryOf(game) {
   if (!feastMemories.has(game))
@@ -37,6 +34,11 @@ function memoryOf(game) {
   return feastMemories.get(game);
 }
 
+/**
+ * @param {import("./scene.js").VillageScene} scene 村庄场景
+ * @param {() => object[]} strangers 这张图上站着的过客小人（有 visitor.title、visitor.name）
+ * @param {ReturnType<typeof import("./carry-actors.js").createCarryActors>} carry 乡邻带菜的状态
+ */
 export function createChatter(scene, strangers, carry) {
   const { game, shell } = scene.deps;
   const memory = memoryOf(game);
@@ -156,6 +158,7 @@ export function createChatter(scene, strangers, carry) {
     shell.toast(lineText(scene, item), false, false, actor.id);
   }
 
+  /** @param {Array<{id: string, visitor?: {title?: string, name: string}}>} pair */
   function talk([a, b], onRoad = false) {
     lastPair.set(a.id + '|' + b.id, clock);
     lastPair.set(b.id + '|' + a.id, clock);
