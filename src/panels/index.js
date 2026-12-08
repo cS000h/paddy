@@ -1,4 +1,7 @@
-// 面板只管接线：要做事就发意图或调用 app 的 actions，要显示就问端口。
+// 界面面板：日期、身体、工具栏、提示、手记、各种小窗、触屏的摇杆圈和那枚“做”的印、冒出来的字。
+// 面板不改世界：要做事就发意图或调用 actions（由 app 提供），要显示就问端口。
+// 这个文件只管接线；常驻的几块在 hud.js，手记在 journal.js，小窗在 modals.js，
+// 摇杆圈在 stick.js，冒出来的字在 captions.js，得了成就、新衣时落下的纸条在 award.js。
 import { renderFeastTag } from './feast-tag.js';
 import { animateFishing } from './fishing.js';
 import { animateToss } from './toss.js';
@@ -30,15 +33,21 @@ const worthSaying = e => {
 };
 
 /**
- * @param {{
- *   root: HTMLElement, game: object, intents: object, shell: object, platform: object,
- *   actions: object, here: () => object | undefined,
- *   spot?: (who?: string) => {x: number, y: number} | null,
- *   report?: (error: unknown, where: string) => void,
- *   onPlaylogPanels?: (visible: Array<string | undefined>) => void,
- *   voiceLine?: typeof offlineVoiceLine, voiceAlias?: (name: string) => string | undefined,
- *   skipFeast?: () => void
- * }} deps
+ * @param {object} deps 面板依赖
+ * @param {HTMLElement} deps.root 面板挂载的根节点
+ * @param {object} deps.game 端口
+ * @param {object} deps.intents 输入意图
+ * @param {object} deps.shell 外壳状态
+ * @param {object} deps.platform 平台
+ * @param {object} deps.actions 按钮名字 → 做什么（app 提供）
+ * @param {() => object|undefined} deps.here 操控的人此刻站在哪一格
+ * @param {(who?: string) => ({x: number, y: number}|null)} [deps.spot] 人物头顶的画面位置
+ * @param {(error: unknown, where: string) => void} [deps.report] 面板里出错交给谁（默认抛出）
+ * @param {(visible: Array<string | undefined>) => void} [deps.onPlaylogPanels]
+ *   向试玩记录报告当前打开的面板；列表里的 undefined 表示没有面板。
+ * @param {typeof offlineVoiceLine} [deps.voiceLine] 读取风闻、村志、品鉴等口吻文字。
+ * @param {(name: string) => string | undefined} [deps.voiceAlias] 读取谱外菜已有的别名。
+ * @param {() => void} [deps.skipFeast] 略过正在播放的宴席演出。
  */
 export function createPanels({
   root,
@@ -130,6 +139,7 @@ export function createPanels({
       })),
     );
   }
+
   function renderModal(state, force = false) {
     const modal = state.modal;
     root.classList.toggle('modal-open', !!modal);
@@ -172,6 +182,7 @@ export function createPanels({
     finishTyping();
     finishTyping = say && !sameLine ? typeOut(say) : () => {};
   }
+
   function renderShell(state) {
     veil.style.opacity = state.veil;
     root.classList.toggle('feast-stage', state.feastStage);
@@ -234,6 +245,7 @@ export function createPanels({
       report(error, 'action:' + what);
     }
   }
+
   // 只和这块屏幕有关的几件事，面板自己办：开合手记、声音、全屏、菜单、看身上的数
   const LOCAL = {
     journalTab({ tab }) {
@@ -330,6 +342,7 @@ export function createPanels({
   el.do.addEventListener('click', event => {
     if (!event.detail) intents.emit('act');
   });
+
   // 有小窗的时候：确认键按主按钮，取消键关掉
   const offAct = intents.on('act', ({ phase }) => {
     if (phase === 'up') return;

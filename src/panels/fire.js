@@ -210,8 +210,10 @@ function notesOf(s) {
   return { cook: s.now ? '金黄正当时' : s.cue ? '边沿微黄' : s.late ? '发黑了' : '还白着' };
 }
 
-/** 灶台特写这一帧的样子：灶膛火几档、火头窜没窜、锅里下没下料、冒白气还是灰烟。 */
-/** @returns {Parameters<typeof stoveScene>[1]} */
+/**
+ * 灶台特写这一帧的样子：灶膛火几档、火头窜没窜、锅里下没下料、冒白气还是灰烟。
+ * @returns {Parameters<typeof stoveScene>[1]}
+ */
 function viewOf(s) {
   if (s.method === 'fry') {
     const heat = s.beat === 'heat';
