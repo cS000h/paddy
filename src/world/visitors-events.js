@@ -14,7 +14,7 @@ import { createSignposts } from './signposts.js';
 import { HeldItem } from './held.js';
 import { createCarryActors } from './carry-actors.js';
 import { createTableDishes } from './table-dishes.js';
-import { syncStalls } from './stalls.js';
+import { createStallOwners } from './stall-owners.js';
 import { createFairCrowd } from './fair-crowd.js';
 import { feastVisitorSpot } from './feast-view.js';
 import { createFeastVisitors } from './feast-visitors.js';
@@ -73,6 +73,7 @@ export function createFieldExtras(scene) {
   const held = new HeldItem(scene);
   const tableDishes = createTableDishes(scene);
   const crowd = createFairCrowd(scene);
+  const stallOwners = createStallOwners(scene);
   let eventMark = null,
     eventRing = null,
     eventTween = null,
@@ -106,7 +107,7 @@ export function createFieldExtras(scene) {
 
   /** 按规则里的最新状态，把当前地图上的过客与小事记号摆出来。 */
   function sync() {
-    syncStalls(scene);
+    stallOwners.sync();
     syncDecor(scene);
     syncRack(scene);
     syncBuilt(scene);
@@ -360,6 +361,7 @@ export function createFieldExtras(scene) {
     visitFeast.frame(delta);
     chatter.frame(delta);
     crowd.frame(delta);
+    stallOwners.frame(delta);
     signs.frame();
     tableDishes.frame();
   }
@@ -367,6 +369,7 @@ export function createFieldExtras(scene) {
   function destroy() {
     ground.destroy();
     crowd.destroy();
+    stallOwners.destroy();
     fixes.destroy();
     keepsakes.destroy();
     signs.destroy();
@@ -380,7 +383,8 @@ export function createFieldExtras(scene) {
 
   return {
     sync,
-    allWalkers: visibleWalkers,
+    allWalkers: () => [...visibleWalkers(), ...stallOwners.walkers()],
+    stallOwners,
     visitorAt,
     visitorNearPixel,
     eventAt,

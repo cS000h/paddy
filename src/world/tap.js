@@ -4,6 +4,7 @@ import { tileOf, findPath, standBeside, dirTo } from './logic.js';
 import { decorAt, decorOnWater, poke } from './interactions.js';
 import { approachPaddy, doPaddy, paddyTarget, sceneWaterSource } from './paddy.js';
 import { tileOccupied } from './target.js';
+import { standForStallOwner } from './stall-owners.js';
 import { feastPropAtPixel, feastWalkable, hiddenTeaTable } from './feast-view.js';
 
 export function tapAt(scene, wx, wy) {
@@ -23,37 +24,56 @@ export function tapAt(scene, wx, wy) {
     v => v.present && Math.abs(v.px - wx) < 10 && wy < v.py + 4 && wy > v.py - 28,
   );
   const visitor = !person && scene.extras?.visitorNearPixel(wx, wy);
-  const pulse = !person && !visitor && scene.extras?.eventNearPixel(wx, wy);
-  const prop = !person && !visitor && !pulse && feastPropAtPixel(scene, wx, wy);
+  const owner = !person && !visitor && scene.extras?.stallOwners?.nearPixel(wx, wy);
+  const pulse = !person && !visitor && !owner && scene.extras?.eventNearPixel(wx, wy);
+  const prop = !person && !visitor && !owner && !pulse && feastPropAtPixel(scene, wx, wy);
   const tile =
     prop ||
     (person
       ? person.tile
       : visitor
         ? visitor.tile
-        : pulse
-          ? { x: pulse.x, y: pulse.y }
-          : tileOf(wx, wy));
+        : owner
+          ? owner.walker.tile
+          : pulse
+            ? { x: pulse.x, y: pulse.y }
+            : tileOf(wx, wy));
   const thing =
     !person &&
     !visitor &&
+    !owner &&
     !pulse &&
     (prop || (!hiddenTeaTable(scene, tile.x, tile.y) && actAt(scene.map, tile.x, tile.y)));
-  const farm = !person && !visitor && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
-  const lotus = !person && !visitor && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
+  const farm =
+    !person && !visitor && !owner && !pulse && !thing && farmable(scene.map, tile.x, tile.y);
+  const lotus =
+    !person && !visitor && !owner && !pulse && !thing && decorOnWater(scene, tile.x, tile.y);
   const water =
-    !person && !visitor && !pulse && !thing && !lotus && sceneWaterSource(scene, tile.x, tile.y);
+    !person &&
+    !visitor &&
+    !owner &&
+    !pulse &&
+    !thing &&
+    !lotus &&
+    sceneWaterSource(scene, tile.x, tile.y);
   const decor =
     lotus ||
-    (!person && !visitor && !pulse && !thing && !farm && !water && decorAt(scene, tile.x, tile.y));
+    (!person &&
+      !visitor &&
+      !owner &&
+      !pulse &&
+      !thing &&
+      !farm &&
+      !water &&
+      decorAt(scene, tile.x, tile.y));
 
-  const ignore = person || visitor || null;
+  const ignore = person || visitor || owner?.walker || null;
   const walk = (x, y) =>
     feastWalkable(scene, x, y) &&
     ((x === from.x && y === from.y) || !tileOccupied(scene, x, y, ignore));
 
   const harvest =
-    !person && !visitor && !pulse && !thing && paddyTarget(scene, tile.x, tile.y, true);
+    !person && !visitor && !owner && !pulse && !thing && paddyTarget(scene, tile.x, tile.y, true);
   if (harvest) {
     const stand = approachPaddy(walk, from, harvest);
     if (!stand) return;
@@ -63,7 +83,7 @@ export function tapAt(scene, wx, wy) {
     });
   }
 
-  if (!person && !visitor && !pulse && !thing && !farm && !water && !decor) {
+  if (!person && !visitor && !owner && !pulse && !thing && !farm && !water && !decor) {
     if (tileOccupied(scene, tile.x, tile.y)) return;
     const path = findPath(walk, from, tile);
     if (path) {
@@ -89,6 +109,7 @@ export function tapAt(scene, wx, wy) {
       return;
     }
     if (visitor) return scene.extras.interactVisitor(visitor);
+    if (owner) return scene.extras.stallOwners.interact(owner);
     if (pulse) return scene.extras.interactEvent(pulse);
     if (prop) {
       if (scene.feast?.open()) return scene.touch(prop);
@@ -99,12 +120,14 @@ export function tapAt(scene, wx, wy) {
     scene.act();
   };
 
-  if (nearNow && (person || visitor || pulse)) {
+  if (nearNow && (person || visitor || owner || pulse)) {
     return finish(from.x === tile.x && from.y === tile.y ? scene.player.dir : dirTo(from, tile));
   }
 
-  const stand = standBeside(walk, from, tile);
+  const stand = owner
+    ? standForStallOwner(walk, from, tile, { x: owner.sx, y: owner.sy })
+    : standBeside(walk, from, tile);
   if (!stand) return;
-  scene.approaching = person || visitor || null;
+  scene.approaching = person || visitor || owner?.walker || null;
   scene.player.walk(stand.path, () => finish(stand.dir));
 }
