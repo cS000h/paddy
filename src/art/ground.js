@@ -173,6 +173,7 @@ function slabs(g, K, seed) {
   }
 }
 
+/** @type {Array<Array<[number, number, string]>>} */
 const TUFTS = [
   [
     [0, 1, 'm5'],
@@ -233,14 +234,14 @@ function details(g, K, kind, tx, ty, seed) {
     if (r(1) < 0.4) {
       const x = ox + 2 + Math.floor(r(2) * 11);
       const y = oy + 3 + Math.floor(r(3) * 10);
-      for (const [dx, dy, color] of [
+      for (const [dx, dy, color] of /** @type {Array<[number, number, string]>} */ ([
         [0, 0, 'm6'],
         [-1, -1, 'm5'],
         [1, -1, 'm5'],
         [-2, -2, 'm5'],
         [2, -2, 'm5'],
         [0, -2, 'm6'],
-      ])
+      ]))
         put(x + dx, y + dy, color, 'moss');
     }
     if (r(4) < 0.25) put(ox + Math.floor(r(5) * 14), oy + Math.floor(r(6) * 14), 'j3', 'moss');

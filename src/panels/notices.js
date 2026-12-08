@@ -6,7 +6,6 @@ import { rumorBlock } from './rumor.js';
 import { PEOPLE } from '../content/people.js';
 import { itemImg } from './icons.js';
 import { button, actions, close, title, para, esc } from './html.js';
-
 import { WECHAT_HINT } from '../shell/words.js';
 
 export function showWeChatHint(root, platform, run) {

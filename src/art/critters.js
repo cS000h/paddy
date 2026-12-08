@@ -10,6 +10,7 @@ const draw = (w, h, dots) => {
 };
 
 // 蝴蝶：翅膀张开、收拢两帧；三种颜色
+/** @type {Record<string, [number, number]>} */
 const WINGS = {
   white: [P.l0, P.ink4],
   yellow: [P.y0, P.y2],

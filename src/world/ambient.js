@@ -25,7 +25,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /**
- * @param {Phaser.Scene} scene 村庄场景（用它的 add、tweens、cameras、scenery）
+ * @param {import("./scene.js").VillageScene} scene 村庄场景（用它的 add、tweens、cameras、scenery）
  * @param {object} map 这张地图（content/maps）
  */
 export function createAmbient(scene, map) {

@@ -2,7 +2,7 @@
 import { signed } from '../content/text.js';
 
 export const WECHAT_HINT = {
-  text: '点右上角 ··· → 在浏览器打开，进度才存得住',
+  text: '点微信标题栏最右边的 ···，选在浏览器打开，进度才存得住',
   close: '关闭',
   dismiss: '不再提醒',
 };

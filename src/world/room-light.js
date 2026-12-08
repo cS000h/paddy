@@ -58,10 +58,10 @@ function layer(scene, name, w, h, depth, mode) {
 function tableLamps(scene, sources) {
   const lamps = sources.filter(s => s.kind === 'lamp');
   if (lamps.length)
-    for (const [key, draw] of [
+    for (const [key, draw] of /** @type {Array<[string, typeof oilLamp]>} */ ([
       ['lamp:bowl', oilLamp],
       ['lamp:flame', lampFlame],
-    ])
+    ]))
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, gridToCanvas(draw()));
   return lamps.map(s => {
     scene.add

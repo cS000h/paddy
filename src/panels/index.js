@@ -1,5 +1,7 @@
 // 界面面板：日期、身体、工具栏、提示、手记、各种小窗、触屏的摇杆圈和那枚“做”的印、冒出来的字。
 // 面板不改世界：要做事就发意图或调用 actions（由 app 提供），要显示就问端口。
+// 这个文件只管接线；常驻的几块在 hud.js，手记在 journal.js，小窗在 modals.js，
+// 摇杆圈在 stick.js，冒出来的字在 captions.js，得了成就、新衣时落下的纸条在 award.js。
 import { renderFeastTag } from './feast-tag.js';
 import { animateFishing } from './fishing.js';
 import { animateToss } from './toss.js';
@@ -207,7 +209,6 @@ export function createPanels({
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
       el.modal.querySelector('.main')?.focus();
   }
-
   let lastToast = null;
   function renderToast(state) {
     if (!state.toast) {
@@ -291,7 +292,6 @@ export function createPanels({
       if (node) shell.toast(node.getAttribute('title'));
     },
   };
-
   // 点击：按钮上写着 data-do（做什么）、data-tool（选哪件农具）或 data-slot（拿起行囊里哪一格）
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
