@@ -93,7 +93,10 @@ function start() {
   playlog.start(game.ask('clock').day, harvestArrival ? { startMode: 'qiushe' } : undefined);
   const intents = createIntents({ onError: report });
   shell = createShellState({ onError: report });
+  const url = document.querySelector('meta[name="voice-gateway"]')?.getAttribute('content')?.trim();
+  const voice = createNarrationVoice({ game, url });
   const world = createWorld({
+    voiceLine: voice.line,
     parent: document.getElementById('stage'),
     game,
     intents,
@@ -142,8 +145,6 @@ function start() {
   }
 
   // 面板上的按钮能做的事。按钮写 data-do="名字"，带的 data-* 会传进来。
-  const url = document.querySelector('meta[name="voice-gateway"]')?.getAttribute('content')?.trim();
-  const voice = createNarrationVoice({ game, url });
   const deps = { game, shell, platform, run, here, world, voice, report };
   const feastAfter = feastAfterFlow(deps, intents);
   const actions = {

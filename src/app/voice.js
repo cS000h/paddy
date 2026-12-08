@@ -2,6 +2,8 @@ import { createVoice } from '../platform/voice.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 import { VOICE_REV } from '../content/voice/prompts.js';
 
+export const VOICE_BATCH = 12;
+
 // 同一天同一个见闻键可能出现在两局里，缓存要连同交给模型的事实来认。
 const cachedAs = item =>
   JSON.stringify([
@@ -56,10 +58,17 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     return true;
   }
 
-  function send(fresh) {
-    const requestEpoch = epoch;
+  function sendBatch(fresh, previous, requestEpoch) {
     const request = (async () => {
-      const { items: received, cache } = await transport.request(fresh);
+      if (previous) await previous;
+      if (requestEpoch !== epoch) return false;
+      let result;
+      try {
+        result = await transport.request(fresh);
+      } catch {
+        return false;
+      }
+      const { items: received = [], cache } = result ?? {};
       if (requestEpoch !== epoch) return false;
       let updated = false;
       for (const { key, text } of received) {
@@ -84,6 +93,19 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
     return request;
   }
 
+  function send(fresh) {
+    const requestEpoch = epoch;
+    const batches = [];
+    // 后一批等前一批结束，各自校验；第一批失败也不能截断后面的台词。
+    for (let i = 0; i < fresh.length; i += VOICE_BATCH) {
+      const previous = batches.at(-1)?.catch(() => false);
+      batches.push(sendBatch(fresh.slice(i, i + VOICE_BATCH), previous, requestEpoch));
+    }
+    return Promise.allSettled(batches).then(results =>
+      results.some(result => result.status === 'fulfilled' && result.value),
+    );
+  }
+
   async function now(items, { onUpdate = () => {} } = {}) {
     if (!url) return;
     const day = game.ask('clock').day;
@@ -97,9 +119,10 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       if (!inFlight.has(key)) picked.set(key, item);
     }
     if (!picked.size) return;
-    stoveRequests.set(day, count + 1);
+    const fresh = [...picked.values()].slice(0, (30 - count) * VOICE_BATCH);
+    stoveRequests.set(day, count + Math.ceil(fresh.length / VOICE_BATCH));
     const requestEpoch = epoch;
-    if ((await send([...picked.values()])) && requestEpoch === epoch) onUpdate();
+    if ((await send(fresh)) && requestEpoch === epoch) onUpdate();
   }
 
   async function overnight(waitMs = 2000) {

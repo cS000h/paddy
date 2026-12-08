@@ -8,6 +8,9 @@ export const NARRATE_LIMITS = Object.freeze({
   dishCritique: 30,
   stoveThought: 20,
   newDishName: 6,
+  banter: 16,
+  greet: 16,
+  passer: 16,
 });
 
 export const NARRATE_BANNED = Object.freeze([

@@ -226,7 +226,8 @@ export function createPanels({
     }
     if (state.toast === lastToast) return;
     lastToast = state.toast;
-    captions.say(state.toast.text, state.toast.keep, state.toast.band, state.toast.who);
+    const { text, keep, band, who, ai } = state.toast;
+    captions.say(text, keep, band, who, ai);
     // 行囊满了：底下那排格子闪一下，看得出是哪儿满了
     if (/行囊满/.test(state.toast.text)) {
       el.slots.classList.remove('full');
