@@ -16,6 +16,7 @@ import { createCarryActors } from './carry-actors.js';
 import { createTableDishes } from './table-dishes.js';
 import { createStallOwners } from './stall-owners.js';
 import { createFairCrowd } from './fair-crowd.js';
+import { createWayfolk } from './wayfolk.js';
 import { feastVisitorSpot } from './feast-view.js';
 import { createFeastVisitors } from './feast-visitors.js';
 import { syncDecor, syncRack, syncBuilt, syncHook } from './decor.js';
@@ -73,6 +74,7 @@ export function createFieldExtras(scene) {
   const held = new HeldItem(scene);
   const tableDishes = createTableDishes(scene);
   const crowd = createFairCrowd(scene);
+  const wayfolk = createWayfolk(scene);
   const stallOwners = createStallOwners(scene);
   let eventMark = null,
     eventRing = null,
@@ -361,6 +363,7 @@ export function createFieldExtras(scene) {
     visitFeast.frame(delta);
     chatter.frame(delta);
     crowd.frame(delta);
+    wayfolk.frame(delta);
     stallOwners.frame(delta);
     signs.frame();
     tableDishes.frame();
@@ -369,6 +372,7 @@ export function createFieldExtras(scene) {
   function destroy() {
     ground.destroy();
     crowd.destroy();
+    wayfolk.destroy();
     stallOwners.destroy();
     fixes.destroy();
     keepsakes.destroy();
