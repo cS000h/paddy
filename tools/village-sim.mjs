@@ -52,13 +52,13 @@ function whyWords(d) {
 }
 
 /** 开一局：主角每局都用这一张落脚单，落了脚就什么也不做。 */
-function settle(seed) {
+function settle(seed, own = 'calm') {
   const game = createGame({ seed });
   game.dispatch('origin.settle', {
     reason: 'keeper',
     keepsake: 'sickle',
     family: 'boat',
-    own: 'calm',
+    own,
     friend: 'gui',
   });
   return game;
@@ -192,8 +192,8 @@ const FACT_FIELDS = {
  * 跑一局，按季记下每位村民的数，和查红线要看的东西。两类「有事」、红线怎么判在 village-stats.mjs。
  * 见闻每小时翻一遍，免得漏掉当天就传开的闲话；新增的知情人按传开的日子计数。
  */
-export function runSeed(seed, days) {
-  const game = settle(seed);
+export function runSeed(seed, days, { observe = () => {}, own } = {}) {
+  const game = settle(seed, own);
   const span = CALENDAR.seasonDays,
     count = Math.ceil(days / span);
   const seasonOf = day => Math.floor((day - 1) / span);
@@ -228,6 +228,7 @@ export function runSeed(seed, days) {
   game.onCommit(facts => {
     const day = game.ask('clock').day;
     for (const f of facts) {
+      observe(f, day);
       hash.update(f.type + JSON.stringify(f.data) + '\n');
       const d = f.data;
       if (f.type === 'purse.spent') {
@@ -262,6 +263,7 @@ export function runSeed(seed, days) {
   const scanHour = () => {
     w = game.save().state.world;
     scan(w);
+    observe(null, w.clock.day, w.witness);
   };
   for (let i = 0; i < days; i++) {
     scanHour();
@@ -289,7 +291,8 @@ export function runSeed(seed, days) {
       for (const a of ON_MAP)
         for (const b of ON_MAP)
           if (a !== b) seasons[s].opinions.push(game.ask('opinion', a, b).value);
-    game.dispatch('sleep', {});
+    const slept = game.dispatch('sleep', {});
+    if (own && !slept.ok) throw Error(`种子 ${seed} 第 ${day} 天过夜失败：${slept.reason}`);
   }
   watch.honest = ON_MAP.filter(id => w.persona[id].tempers.includes('honest'));
   return { seed, rows, seasons, watch, hash: hash.digest('hex').slice(0, 16) };

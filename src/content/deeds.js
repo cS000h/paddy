@@ -51,9 +51,33 @@ export const DEEDS = Object.freeze({
 export const DEED_ROLL = Object.freeze({ threshold: 25, jitter: 12 });
 
 /** 不是动作、但也留见闻的事：玩家昧下东西被看见、谁憋不住了、谁用毛病解闷。 */
+const SCENE_DOINGS = {
+  'door.ferry': '{a}在{place}拿了个主意，把挪货筐的事收了尾',
+  'year.flood': '{a}在{place}拿了个主意，应付那场积水',
+  'year.drought': '{a}在{place}拿了个主意，井边的争执散了',
+  'year.pest': '{a}在{place}拿了个主意，应付那阵虫',
+  'year.good': '{a}在{place}拿了个主意，分余菜的事有了下文',
+  'sheshu.dish': '{a}在{place}说了春社那两盘菜的事',
+  'sheshu.toast': '{a}在{place}应了春社举碗的话头',
+  'duanwu.drum': '{a}在{place}拿了个主意，定了划桨的节拍',
+  'duanwu.zongzi': '{a}在{place}把让粽子的事说开了',
+  'zhongqiu.riddle': '{a}在{place}接了中秋灯谜的话头',
+  'qiushe.bowl': '{a}在{place}拿了个主意，大家分着吃新米',
+  'qiushe.first': '{a}在{place}拿了个主意，圆桌开了席',
+  'dongzhi.cake': '{a}在{place}说了分冬至糕的事',
+  'dongzhi.tale': '{a}在{place}接了冬至河湾旧事的话头',
+  'chuxi.couplet': '{a}在{place}拿了个主意，写对子的事有了下文',
+  'chuxi.table': '{a}在{place}张罗了除夕守岁的事',
+  'scene.missed.door': '门边那件事没人接话，就这么过去了',
+  'scene.missed.year': '乡邻各忙各的，{place}那件事没人接手',
+  'scene.missed.feast': '席散了，{place}那件事也没人再提',
+};
+
 // prettier-ignore
 export const OTHER_DOINGS = Object.freeze({
   ...LEDGER_DOINGS,
+  ...Object.fromEntries(Object.entries(SCENE_DOINGS).map(([id, line]) =>
+    [id, { line, fade: 7, secret: false }])),
   cheat: { line: '{a}昧下了人家的东西', fade: 30, secret: true },
   snap:  { line: '{a}心里憋不住了', fade: 10, secret: false },
   cope:  { line: '{a}{coping}', fade: 6, secret: true },

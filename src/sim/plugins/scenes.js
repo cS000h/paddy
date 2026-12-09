@@ -27,6 +27,7 @@ import {
   SCENE_CHECK,
 } from '../../content/scenes.js';
 import { witnessLine } from './witness.js';
+import { settleScenes } from '../scene-alone.js';
 
 const IDS = Object.keys(SCENES);
 const rotate = (list, n) => list[Math.abs(n) % list.length];
@@ -124,6 +125,17 @@ export const scenes = {
         const w = s.world,
           S = w.scenes,
           day = w.clock.day;
+        for (const result of settleScenes(w, (d, slot) => residents.placesOn(w, d, slot), {
+          persona,
+          opinion,
+        })) {
+          const { by } = result.fact;
+          for (const [id, reason] of result.ties) opinion.note(w, id, by, reason);
+          // 常驻乡邻没有玩家的体况栏；用档案里已有的心烦反映心情，不碰做法记录。
+          if (by && result.mood) persona.vex(w, by, -result.mood);
+          witness.record(w, result.witness);
+          emit('scene.settled', result.fact);
+        }
         S.live = S.live.filter(x => x.until >= day);
         const door = DOOR_DAYS[day];
         if (door && !S.done[door]) open(w, door, day, emit);
@@ -210,7 +222,19 @@ export const scenes = {
           const by = SCENES[x.id].echo[0];
           return x.day === w.clock.day - 1 && (by === 'a' ? x.a : by) === to;
         });
-        if (x) r.value = SCENES[x.id].echo[1];
+        if (x) {
+          r.value = SCENES[x.id].echo[1];
+          return;
+        }
+        if (r.value) return;
+        const seen = witness
+          .knows(w, to)
+          .findLast(
+            row =>
+              row.day === w.clock.day &&
+              (Object.hasOwn(SCENES, row.act) || row.act.startsWith('scene.missed.')),
+          );
+        if (seen) r.value = witnessLine(seen) + '。';
       },
       { priority: 88 },
     );
