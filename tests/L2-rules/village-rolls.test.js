@@ -21,9 +21,9 @@ function toEvening(game) {
 }
 
 /** 存档读成一局；moved 为真时把存档里的随机数换一个，像是你这边多抽过几回签。 */
-function load(saved, moved) {
+function load(saved, advance = 0) {
   const copy = structuredClone(saved);
-  if (moved) copy.state.world.meta.seed = (copy.state.world.meta.seed + 12345) >>> 0;
+  copy.state.world.meta.seed = (copy.state.world.meta.seed + advance) >>> 0;
   return createGame({ saved: copy, debug: true });
 }
 
@@ -46,7 +46,9 @@ function dawn(game) {
   const out = game.dispatch('sleep', {});
   assert.equal(out.ok, true, out.reason);
   const w = game.save().state.world;
+  const { code, temperature } = game.ask('weather');
   return {
+    weather: { code, temperature },
     facts: out.facts.filter(f => VILLAGE_FACT.test(f.type)).map(f => [f.type, f.data]),
     purses: w.purses,
     debts: w.debts,
@@ -77,8 +79,20 @@ test('傍晚存的档换掉存档里的随机数，第二天清早村里的事�
     toEvening(game);
     if (EVENINGS.includes(day) || SEASON_ENDS.includes(day)) {
       const saved = game.save();
-      const a = dawn(load(saved, false)),
-        b = dawn(load(saved, true));
+      const a = dawn(load(saved));
+      let b = dawn(load(saved, 12345));
+      if (EVENINGS.includes(day)) {
+        // 天色和冷热本来就会改变村民办的事，单独比较换随机数带来的差异。
+        for (
+          let i = 2;
+          i <= 24 &&
+          (b.weather.code !== a.weather.code || b.weather.temperature !== a.weather.temperature);
+          i++
+        ) {
+          b = dawn(load(saved, 12345 * i));
+        }
+        assert.deepEqual(b.weather, a.weather, '对照清早要有相同的天色和温度');
+      }
       if (SEASON_ENDS.includes(day)) {
         const was = seasonStart(a);
         fortunes += was.facts.length;

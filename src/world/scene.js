@@ -1,4 +1,6 @@
 import { headPoint } from './screen.js';
+import { WEATHER_TYPES } from '../content/weather.js';
+import { RAIN_STARTED } from '../shell/words.js';
 import { daylight } from '../art/daylight.js';
 import { worldLighting } from './room-light.js';
 import { changeMap } from './doorway.js';
@@ -179,7 +181,13 @@ export class VillageScene extends Phaser.Scene {
     this.ambient.update(time, delta);
     this.extras.frame(delta);
     this.feast.frame(delta);
-    this.weatherFx.update(time, this.map.indoor ? 'sunny' : this.weather.code);
+    this.weatherFx.update(
+      time,
+      this.visualWeather,
+      !!this.map.indoor,
+      this.map,
+      this.deps.platform.audio,
+    );
     const dt = Math.min(0.05, delta / 1000);
     const { intents, shell } = this.deps;
     if (!shell.paused()) {
@@ -345,6 +353,14 @@ export class VillageScene extends Phaser.Scene {
       } else if (f.type === 'plot.cared' || f.type === 'weather.changed') {
         plots = true;
         this.retime(false);
+        if (
+          f.type === 'weather.changed' &&
+          d.cause === 'shift' &&
+          WEATHER_TYPES[d.to].tags.includes('wet') &&
+          !WEATHER_TYPES[d.to].tags.includes('snow') &&
+          !WEATHER_TYPES[d.from].tags.includes('wet')
+        )
+          this.deps.shell.toast(RAIN_STARTED);
       } else if (f.type === 'time.passed') this.retime(false);
       else if (f.type === 'origin.greeted') placePlayer(this, 'up');
       else if (f.type === 'day.started') {
@@ -366,16 +382,13 @@ export class VillageScene extends Phaser.Scene {
     const { minute, season, day } = this.deps.game.ask('clock');
     this.today = day;
     this.weather = this.deps.game.ask('weather');
-    this.ambient.setTime(minute, season, this.weather.tags);
-    this.effects.setSky(season, minute, this.weather.tags);
     // 换季才换贴图：每十分钟一次的走时也把上百个物件的贴图重设一遍，手机上会顿一下
     if (season !== this.season) {
       this.season = season;
       this.groundImage.setTexture(ensureGround(this, season));
       for (const s of this.scenery) this.dress(s);
     }
-    const light = daylight(minute, this.weather.code, !!this.map.indoor);
-    this.lighting(light, minute, this.weather.code);
+    this.retimeSky(minute, season);
     const residents = this.deps.game.ask('residents');
     const wet = this.weather.tags.includes('wet');
     for (const v of this.villagers)
@@ -386,6 +399,17 @@ export class VillageScene extends Phaser.Scene {
       );
     this.feast.sync();
     this.effects.setCooking((minute >= 660 && minute < 780) || (minute >= 1020 && minute < 1140));
+  }
+
+  retimeSky(minute, season) {
+    const code = this.deps.previewWeather() ?? this.weather.code;
+    const tags = WEATHER_TYPES[code].tags;
+    const indoor = !!this.map.indoor;
+    this.visualWeather = code;
+    this.ambient.setTime(minute, season, tags);
+    this.effects.setSky(season, minute, tags);
+    this.lighting(daylight(minute, code, indoor), minute, code);
+    this.deps.platform.audio.setRain(code, indoor);
   }
 
   /** 按季节和样子给一个物件换上贴图。 */

@@ -3,7 +3,7 @@
 //骨架只建一次，之后只改变了的字和数——原来每走一次时就把
 // 工具栏整个重建，手机上会顿一下，手指正按着的按钮也会被换掉，点了没反应。
 import { TOOLS, ITEMS } from '../content/items.js';
-import { heroPortraitUrl, toolIconUrl, itemIconUrl } from './icons.js';
+import { heroPortraitUrl, toolIconUrl, itemIconUrl, uiIconUrl } from './icons.js';
 import { servedImg } from './stove-picture.js';
 import { termOf } from '../content/calendar.js';
 import { esc } from './html.js';
@@ -74,7 +74,8 @@ export const HUD_HTML = `
     <div class="card date">
       <button class="seal" data-do="book" aria-label="查看我的人物页"><img class="pixel" data-id="portrait" alt=""></button>
       <span class="when"><b data-id="date"></b><small data-id="time"></small></span>
-      <button class="weather" data-do="weather" data-id="weather"></button>
+      <button class="weather" data-do="weather" data-id="weather"><img class="pixel"
+        data-id="weatherIcon" width="16" height="16" alt="" /><span data-id="weatherText"></span></button>
     </div>
     <button class="card next" data-do="next" data-id="next" hidden></button>
   </div>
@@ -185,7 +186,9 @@ export function renderHud(el, { game, shell }) {
   put(el.date, `${termOf(clock)} · 第 ${clock.dayOfSeason} 日`);
   put(el.time, `${clock.hour} ${clock.clock}`);
   attr(el.time, 'title', clock.period);
-  put(el.weather, `${weather.name} ${weather.temperature}° · ${game.ask('comfort').word}`);
+  const icon = weather.code === 'drizzle' ? 'rain' : weather.code;
+  attr(el.weatherIcon, 'src', uiIconUrl('weather_' + icon));
+  put(el.weatherText, `${weather.name} ${weather.temperature}° · ${game.ask('comfort').word}`);
   setGauge(
     el.energy,
     (hero.energy / hero.energyMax) * 100,

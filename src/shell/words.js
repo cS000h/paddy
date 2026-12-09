@@ -1,3 +1,5 @@
+export const RAIN_STARTED = '下起雨来了';
+
 // 世界的提示条和面板都要说的几句话，写在这一处，两边说法才一样。
 import { signed } from '../content/text.js';
 

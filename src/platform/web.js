@@ -109,6 +109,45 @@ function device(view) {
 function audio() {
   let ctx = null;
   let muted = false;
+  let rainCode = null;
+  let indoors = false;
+  let unlocked = false;
+  let loop = null;
+  let rainNoise = null;
+  const levels = { drizzle: 0.11, rain: 0.19, storm: 0.27 };
+
+  function syncRain() {
+    if (!unlocked || !ctx) return;
+    const level = levels[rainCode];
+    if (!level || muted) {
+      if (loop) {
+        loop.amp.disconnect();
+        loop.source.stop();
+        loop = null;
+      }
+      return;
+    }
+    if (!loop) {
+      if (!rainNoise) {
+        rainNoise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const data = rainNoise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const amp = ctx.createGain();
+      amp.gain.value = 0;
+      source.buffer = rainNoise;
+      source.loop = true;
+      filter.type = 'lowpass';
+      source.connect(filter).connect(amp).connect(ctx.destination);
+      source.start();
+      loop = { source, filter, amp };
+    }
+    const now = ctx.currentTime;
+    loop.amp.gain.setTargetAtTime(level * (indoors ? 0.41 : 1), now, 0.12);
+    loop.filter.frequency.setTargetAtTime(indoors ? 530 : 2700, now, 0.12);
+  }
   const ensure = () => {
     if (!ctx) {
       const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -132,7 +171,7 @@ function audio() {
     osc.start(at);
     osc.stop(at + time);
   };
-  const hiss = (time, gain, cutoff) => {
+  const hiss = (time, gain, cutoff, output = ctx.destination) => {
     const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * time), ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
@@ -143,7 +182,7 @@ function audio() {
     filter.frequency.value = cutoff;
     amp.gain.value = gain;
     src.buffer = buffer;
-    src.connect(filter).connect(amp).connect(ctx.destination);
+    src.connect(filter).connect(amp).connect(output);
     src.start();
   };
   const sounds = {
@@ -197,10 +236,24 @@ function audio() {
       if (muted || !ensure() || !sounds[name]) return;
       sounds[name]();
     },
-    unlock: ensure,
+    unlock() {
+      ensure();
+      unlocked = true;
+      syncRain();
+    },
+    setRain(code, indoor) {
+      if (rainCode === code && indoors === indoor) return;
+      rainCode = code;
+      indoors = indoor;
+      syncRain();
+    },
+    thunder() {
+      if (loop && rainCode === 'storm') hiss(1.8, 0.68, indoors ? 155 : 240, loop.amp);
+    },
     muted: () => muted,
     setMuted(value) {
       muted = value;
+      syncRain();
     },
   };
 }
@@ -266,6 +319,7 @@ export function createWebPlatform(root) {
       if (input.profile().touch && !quiet.matches) navigator.vibrate?.(pattern);
     },
     audio: audio(),
+    reducedMotion: () => quiet.matches,
     fullscreen: fullscreen(view),
     /** 窗口被切走或要关掉时调用 fn（用来存档、松开按键）。 */
     onHide(fn) {

@@ -66,7 +66,13 @@ export const SHIFTS = [
     text: '几朵厚云飘过来，日头时隐时现。',
   },
 ];
-export const WEATHER_RULES = { persist: 0.32, forecast: 0.5, lookBonus: 0.2, slotMinutes: 180 };
+export const WEATHER_RULES = {
+  persist: 0.32,
+  forecast: 0.5,
+  lookBonus: 0.2,
+  slotMinutes: 180,
+  firstRain: { day: 3, type: 'drizzle' },
+};
 /** @type {[number,string,string][]} */
 export const FEEL_BANDS = [
   [4, 'freezing', '冻得慌'],
