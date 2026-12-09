@@ -11,6 +11,14 @@ export const NARRATE_LIMITS = Object.freeze({
   banter: 16,
   greet: 16,
   passer: 16,
+  chat: 30,
+});
+
+export const CHAT_FALLBACK = Object.freeze({
+  good: '今儿心里敞亮，想多坐一会儿。',
+  ok: '这会儿得空，坐会儿也好。',
+  meh: '今儿提不起劲儿，且坐一会儿。',
+  low: '心里有些闷，我想静一静。',
 });
 
 export const NARRATE_BANNED = Object.freeze([

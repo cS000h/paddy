@@ -77,6 +77,7 @@ import { debts } from './plugins/debts.js';
 import { quietDeeds } from './plugins/quiet-deeds.js';
 import { narrate } from './plugins/narrate.js';
 import { narrateStove } from './plugins/narrate-stove.js';
+import { narrateChat } from './plugins/narrate-chat.js';
 import { narrateFeast } from './plugins/narrate-feast.js';
 import { reading } from './plugins/reading.js';
 import { display } from './plugins/display.js';
@@ -150,6 +151,7 @@ export const PLUGINS = Object.freeze([
   quietDeeds,
   narrate,
   narrateStove,
+  narrateChat,
   narrateFeast,
   reading,
   display,

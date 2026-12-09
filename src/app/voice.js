@@ -21,6 +21,7 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
   const session = new Map();
   const sessionAliases = new Map();
   const stoveRequests = new Map();
+  const chatRequests = new Map();
   let rejected = 0;
   let stale = 0;
   let epoch = 0;
@@ -109,8 +110,11 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
   async function now(items, { onUpdate = () => {} } = {}) {
     if (!url) return;
     const day = game.ask('clock').day;
-    const count = stoveRequests.get(day) ?? 0;
-    if (count >= 30) return;
+    const chat = items.some(item => item?.genre === 'chat');
+    const counts = chat ? chatRequests : stoveRequests;
+    const limit = chat ? 20 : 30;
+    const count = counts.get(day) ?? 0;
+    if (count >= limit) return;
     const picked = new Map();
     for (const item of items) {
       if (!item || read(item) || (item.genre === 'newDishName' && alias(item.facts.ordinary)))
@@ -119,8 +123,8 @@ export function createNarrationVoice({ game, url = '', transport = createVoice({
       if (!inFlight.has(key)) picked.set(key, item);
     }
     if (!picked.size) return;
-    const fresh = [...picked.values()].slice(0, (30 - count) * VOICE_BATCH);
-    stoveRequests.set(day, count + Math.ceil(fresh.length / VOICE_BATCH));
+    const fresh = [...picked.values()].slice(0, (limit - count) * (chat ? 1 : VOICE_BATCH));
+    counts.set(day, count + (chat ? fresh.length : Math.ceil(fresh.length / VOICE_BATCH)));
     const requestEpoch = epoch;
     if ((await send(fresh)) && requestEpoch === epoch) onUpdate();
   }

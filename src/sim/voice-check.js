@@ -151,6 +151,8 @@ export function checkNarration(
     return { ok: false, reason: 'invalid_item' };
   if (typeof text !== 'string' || !size(text)) return { ok: false, reason: 'empty' };
   if (unsupported.test(text)) return { ok: false, reason: 'characters' };
+  if (item.genre === 'chat' && [...text].length > item.limit)
+    return { ok: false, reason: 'too_long' };
   if (size(text) > item.limit) return { ok: false, reason: 'too_long' };
   if (text.split(sentenceEnd).some(part => size(part) > NARRATE_CLAUSE)) {
     return { ok: false, reason: 'clause_too_long' };
