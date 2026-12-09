@@ -1,9 +1,18 @@
-// 这层只摆精灵；不把它们放进村民或过客列表，也不替规则发事。
-import { Walker } from './actors.js';
-import { findPath } from './logic.js';
+// 只摆画面：不登记成可交互的人，不发命令，不进存档。
+import { wareArt } from '../art/index.js';
 import { actAt, walkable } from '../content/maps/index.js';
 import { isFairDay } from '../content/calendar.js';
-import { WAYFOLK, WAYFOLK_RULES as R, WAYFOLK_LOOKS, WAYFOLK_TALK } from '../content/wayfolk.js';
+import {
+  WAYFOLK,
+  WAYFOLK_RULES as R,
+  WAYFOLK_LOOKS,
+  WAYFOLK_TALK,
+  WAYFOLK_WEIGHTS,
+} from '../content/wayfolk.js';
+import { Walker } from './actors.js';
+import { createCarryLayers } from './carry-actors.js';
+import { findPath } from './logic.js';
+import { gridToCanvas } from './textures.js';
 
 /** @param {number[]} range */
 const rand = ([a, b]) => a + Math.random() * (b - a);
@@ -11,78 +20,123 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const period = minute =>
   minute < R.morningEnd ? 'morning' : minute < R.eveningAt ? 'day' : 'evening';
 
+function weighted(stops, weights) {
+  let n = Math.random() * stops.reduce((sum, stop) => sum + weights[stop.reason], 0);
+  return stops.find(stop => (n -= weights[stop.reason]) < 0) ?? stops.at(-1);
+}
+
 export function createWayfolk(scene) {
   const spec = WAYFOLK[scene.map.id];
   if (!spec) return { frame() {}, destroy() {} };
 
   const { game, shell } = scene.deps;
   const walk = (x, y) => walkable(scene.map, x, y) && !actAt(scene.map, x, y)?.to;
-  const stops = spec.stops.filter(([x, y]) => walk(x, y)).map(([x, y]) => ({ x, y }));
-  const guest = Math.random() < R.guestChance;
-  const guestLook = guest ? pick(WAYFOLK_LOOKS.guest) : null;
-  const startLook = Math.floor(Math.random() * WAYFOLK_LOOKS.local.length);
+  const route = (from, to) => findPath(walk, from, to);
   const people = [];
-  let chat = rand(R.every);
   let targetCount = 0;
-  let weather = null,
-    dayAt = null,
-    minuteAt = null,
-    wet = false;
+  let hour = period(0);
+  const guestLook = Math.random() < R.guestChance ? pick(WAYFOLK_LOOKS.guest) : null;
+  let lookIndex = Math.floor(Math.random() * WAYFOLK_LOOKS.local.length);
+  let arrivalsIn = 0;
+  let chat = rand(R.every);
+  let weather = null;
+  let dayAt = null;
+  let minuteAt = null;
+  let wet = false;
 
-  function remove(index) {
-    const [{ w }] = people.splice(index, 1);
-    w.sprite.destroy();
-    w.shadow.destroy();
+  function phase(person, key) {
+    person.phase = key;
+    person.w.sprite.setData('wayfolkPhase', key);
   }
 
-  function fade(delta) {
-    // 还没淡完就恢复人数时，沿着当前透明度反向走，不重复生成。
-    for (let i = people.length - 1; i >= 0; i--) {
-      const { w } = people[i];
-      const staying = i < targetCount;
-      const alpha = w.sprite.alpha + (staying ? delta : -delta) / R.fade;
-      if (!staying && alpha <= 0) remove(i);
-      else {
-        const shown = Math.max(0, Math.min(1, alpha));
-        w.sprite.setAlpha(shown);
-        w.shadow.setAlpha(shown);
-      }
-    }
+  function dropWare(person) {
+    const { w, carry } = person;
+    if (!carry) return;
+    if (w.sprite.scene) carry.layers.destroy(w);
+    carry.ware.destroy();
+    person.carry = null;
   }
 
-  function population(day, minute) {
-    const index = minute < R.morningEnd ? 0 : minute < R.eveningAt ? 1 : 2;
+  function remove(person) {
+    people.splice(people.indexOf(person), 1);
+    dropWare(person);
+    person.w.sprite.destroy();
+    person.w.shadow.destroy();
+  }
+
+  function showWare(person) {
+    const { w, stop } = person;
+    if (!stop.ware) return;
+    const key = 'held:' + stop.ware;
+    if (!scene.textures.exists(key))
+      scene.textures.addCanvas(key, gridToCanvas(wareArt(stop.ware).grid));
+    const ware = scene.add.image(0, 0, key);
+    person.carry = { ware, layers: createCarryLayers(scene, ware) };
+    person.carry.layers.show(w);
+  }
+
+  function arrive(person) {
+    const { w, stop } = person;
+    phase(person, 'stop');
+    w.face(stop.dir);
+    w.setPose(stop.pose);
+    person.wait = rand(stop.seconds) * (wet ? R.wetStay : 1);
+    showWare(person);
+  }
+
+  function leave(person, nearest = false) {
+    const { w, gate } = person;
+    // 正常办完从另一端走；减员时按实际步数找近出口，可原路返回。
+    const paths = spec.gates
+      .filter(exit => nearest || exit !== gate)
+      .map(exit => route(w.tile, exit))
+      .filter(path => path !== null)
+      .sort((a, b) => a.length - b.length);
+    if (!paths.length) return;
+    dropWare(person);
+    w.setPose(null);
+    phase(person, 'leave');
+    w.walk(paths[0], () => phase(person, 'fade'));
+  }
+
+  function spawn() {
+    const used = new Set(people.filter(p => ['enter', 'stop'].includes(p.phase)).map(p => p.stop));
+    const available = spec.stops.filter(s => s.hours.includes(hour) && !used.has(s));
+    const sheltered = wet ? available.filter(s => s.cover) : [];
+    const candidates = sheltered.length ? sheltered : available;
+    const stop = weighted(candidates, WAYFOLK_WEIGHTS[hour]);
+    if (!stop) return;
+    const gate = pick(spec.gates);
+    const path = route(gate, stop);
+    if (!path?.length) return;
+
+    const outsider = !!guestLook && people.length === 1 && !people.some(p => p.outsider);
+    const look = outsider
+      ? guestLook
+      : WAYFOLK_LOOKS.local[lookIndex++ % WAYFOLK_LOOKS.local.length];
+    const w = new Walker(scene, look, gate.x, gate.y);
+    w.sprite.setName('wayfolk').setAlpha(0).setData('wayfolkGate', gate);
+    w.shadow.setName('wayfolk-shadow').setAlpha(0);
+    w.speed = R.speed;
+    const person = { w, gate, stop, outsider, phase: 'enter', wait: 0, alpha: 0, carry: null };
+    phase(person, 'enter');
+    people.push(person);
+    w.walk(path, () => arrive(person));
+  }
+
+  function refresh(day, minute) {
+    hour = period(minute);
+    const index = hour === 'morning' ? 0 : hour === 'day' ? 1 : 2;
     const total =
       minute < R.close ? Math.max(0, spec.count[index] - (isFairDay(day) ? R.fairLess : 0)) : 0;
-    targetCount = Math.min(stops.length, wet ? Math.floor(total * R.wetScale) : total);
-    const occupied = new Set(people.map(p => p.at));
-    while (people.length < targetCount) {
-      const index = people.length;
-      const at = pick(stops.filter(s => !occupied.has(s)));
-      const outsider = index === 1 && guest;
-      const look = outsider
-        ? guestLook
-        : WAYFOLK_LOOKS.local[(startLook + index) % WAYFOLK_LOOKS.local.length];
-      const w = new Walker(scene, look, at.x, at.y, 'down');
-      w.sprite.setName('wayfolk').setAlpha(0);
-      w.shadow.setName('wayfolk-shadow').setAlpha(0);
-      w.speed = R.speed;
-      people.push({ w, at, outsider, wait: rand(R.linger) });
-      occupied.add(at);
-    }
+    const before = targetCount;
+    targetCount = wet ? Math.floor(total * R.wetScale) : total;
+    if (targetCount >= before) return;
+    const active = people.filter(p => ['enter', 'stop'].includes(p.phase));
+    for (const p of active.slice(targetCount)) leave(p, true);
   }
 
-  function wander(p) {
-    const taken = new Set(people.map(other => other.at));
-    const next = pick(stops.filter(s => !taken.has(s)));
-    if (!next) return;
-    const path = findPath(walk, p.w.tile, next);
-    if (!path?.length) return;
-    p.at = next;
-    p.w.walk(path, () => (p.wait = rand(R.linger)));
-  }
-
-  function speak(when) {
+  function speak() {
     const { modal, journal, veil, feastPick, feastStage } = shell.get();
     if (
       !scene.player ||
@@ -99,12 +153,17 @@ export function createWayfolk(scene) {
       return;
     if (scene.map.id === 'tea' && game.ask('banquet').open) return;
     const me = scene.player.tile;
-    const nearby = people
-      .slice(0, targetCount)
-      .filter(({ w }) => Math.max(Math.abs(w.tile.x - me.x), Math.abs(w.tile.y - me.y)) <= R.hear);
+    const nearby = people.filter(
+      ({ w, alpha, phase }) =>
+        phase !== 'fade' &&
+        alpha === 1 &&
+        Math.max(Math.abs(w.tile.x - me.x), Math.abs(w.tile.y - me.y)) <= R.hear,
+    );
     if (!nearby.length) return;
-    const talk = WAYFOLK_TALK[pick(nearby).outsider ? 'guest' : 'local'];
-    shell.toast(`${talk.name}：“${pick(talk[wet ? 'wet' : when])}”`);
+    const p = pick(nearby);
+    const name = WAYFOLK_TALK[p.outsider ? 'guest' : 'local'];
+    const reason = wet ? 'shelter' : p.stop.reason;
+    shell.toast(`${name}：“${pick(WAYFOLK_TALK[reason])}”`);
   }
 
   function frame(delta) {
@@ -113,34 +172,43 @@ export function createWayfolk(scene) {
       dayAt = day;
       minuteAt = minute;
       weather = scene.weather;
-      wet = (weather ?? game.ask('weather')).tags.includes('wet');
-      population(day, minute);
+      const nextWet = (weather ?? game.ask('weather')).tags.includes('wet');
+      if (nextWet && !wet) for (const p of people) if (p.phase === 'stop') p.wait *= R.wetStay;
+      wet = nextWet;
+      refresh(day, minute);
     }
-    fade(delta);
-    if (!people.length) return;
+    if (shell.paused()) return;
 
     const dt = delta / 1000;
-    if (!shell.paused()) {
-      for (const p of people.slice(0, targetCount)) {
-        if (p.w.follow(dt)) continue;
-        p.wait -= dt;
-        if (p.wait <= 0) {
-          p.wait = rand(R.linger);
-          wander(p);
-        }
+    arrivalsIn = Math.max(0, arrivalsIn - delta);
+    if (people.length < targetCount && arrivalsIn === 0) {
+      spawn();
+      arrivalsIn = R.betweenArrivals;
+    }
+    for (const p of [...people]) {
+      const leaving = p.phase === 'fade';
+      const step = delta / R.fade;
+      p.alpha = leaving ? Math.max(0, p.alpha - step) : Math.min(1, p.alpha + step);
+      if (leaving && p.alpha === 0) {
+        remove(p);
+        continue;
       }
+      if (!p.carry) p.w.sprite.setAlpha(p.alpha);
+      p.w.shadow.setAlpha(p.alpha);
+      if (p.phase === 'enter' || p.phase === 'leave') p.w.follow(dt);
+      else if (p.phase === 'stop' && (p.wait -= dt) <= 0) leave(p);
     }
     chat -= dt;
     if (chat <= 0) {
       chat = rand(R.every);
-      speak(period(minute));
+      speak();
     }
   }
 
   return {
     frame,
     destroy: () => {
-      while (people.length) remove(people.length - 1);
+      while (people.length) remove(people.at(-1));
     },
   };
 }

@@ -6,14 +6,14 @@ import { WAYFOLK, WAYFOLK_RULES as R, WAYFOLK_TALK } from '../../src/content/way
 import { newGame, settle } from '../helpers.js';
 import { frames, launch, serve, shot, until } from './browser.js';
 
-async function start(browser, port, map, weather = 'sunny', minute = R.morningEnd + 5) {
+async function start(browser, port, map, minute, weather = 'sunny') {
   const g = newGame(1);
   settle(g);
   const save = structuredClone(g.save());
   const w = save.state.world;
   w.clock.minute = minute;
   w.weather.now = weather;
-  const [x, y] = weather === 'sunny' ? [13, 15] : [15, 17];
+  const [x, y] = weather === 'sunny' ? [15, 16] : [16, 14];
   Object.assign(w.people.hero, { map, x, y, dir: 'up' });
   const page = await browser.newPage({
     viewport: { width: 844, height: 390 },
@@ -30,33 +30,50 @@ async function start(browser, port, map, weather = 'sunny', minute = R.morningEn
   return page;
 }
 
-const sprites = page =>
-  page.evaluate(() =>
-    window.__dao.world
-      .scene()
-      .children.list.filter(x => x.name === 'wayfolk' && x.visible)
-      .map(s => ({ x: s.x, y: s.y })),
-  );
+const match = (a, b) => a.x === b.x && a.y === b.y;
 
-async function advance(page, target) {
-  await page.evaluate(minute => {
-    const { game, shell } = window.__dao;
-    while (game.ask('clock').minute < minute) {
-      const minutes = Math.min(120, minute - game.ask('clock').minute);
-      const out = game.dispatch('clock.advance', { minutes });
-      if (!out.ok) throw Error(out.reason);
+async function visit(page) {
+  return page.evaluate(() => {
+    const s = window.__dao.world.scene();
+    const folk = () => s.children.list.filter(o => o.name === 'wayfolk' && o.visible);
+    s.extras.frame(0);
+    const f = folk()[0];
+    const tile = ({ x, y }) => ({ x: Math.floor(x / 16), y: Math.floor(y / 16) });
+    const entry = f.getData('wayfolkGate');
+    const first = { phase: f.getData('wayfolkPhase'), ...tile(f) };
+    let stop, stays, exit;
+    for (let i = 0; i < 500 && f.scene; i++) {
+      s.extras.frame(100);
+      if (!f.scene) break;
+      if (!stop && f.getData('wayfolkPhase') === 'stop') {
+        stop = tile(f);
+        const pose = f.frame.name;
+        s.extras.frame(500);
+        stays =
+          f.getData('wayfolkPhase') === 'stop' &&
+          f.frame.name === pose &&
+          tile(f).x === stop.x &&
+          tile(f).y === stop.y;
+      }
+      if (f.getData('wayfolkPhase') === 'fade') exit = tile(f);
     }
-    shell.set({ modal: null, toast: null });
-  }, target);
-  await frames(page, 5);
+    return { entry, first, stop, stays, exit, destroyed: !f.scene };
+  });
 }
 
 async function cross(page) {
   const x = await page.evaluate(() => {
     const s = window.__dao.world.scene();
-    const folk = s.children.list.find(
-      o => o.name === 'wayfolk' && o.visible && [-20, 0, 12].every(dx => !s.blocked(o.x + dx, o.y)),
-    );
+    let folk;
+    for (let i = 0; !folk && i < 250; i++) {
+      s.extras.frame(100);
+      folk = s.children.list.find(
+        o =>
+          o.name === 'wayfolk' &&
+          o.getData('wayfolkPhase') !== 'fade' &&
+          [-20, 0, 12].every(dx => !s.blocked(o.x + dx, o.y)),
+      );
+    }
     if (!folk) throw Error('找不到横穿路人的可走路段');
     s.player.stop();
     s.player.px = folk.x - 20;
@@ -79,55 +96,68 @@ async function cross(page) {
 
 async function churnChat(page) {
   return page.evaluate(
-    ({ secs, names, close }) => {
-      const { shell, world, game } = window.__dao;
+    names => {
+      const { shell, world } = window.__dao;
       const s = world.scene();
-      const folk = s.children.list.find(o => o.name === 'wayfolk' && o.visible);
-      const samePlace = () => {
-        s.player.stop();
-        s.player.px = folk.x;
-        s.player.py = folk.y;
-        s.player.sync();
-      };
       const saw = [];
       const off = shell.subscribe(state => {
         if (names.some(name => state.toast?.text.startsWith(name + '：')))
           saw.push(state.toast.text);
       });
-      for (let i = 0; i < 3 && game.ask('clock').minute < close; i++) {
-        samePlace();
-        s.extras.frame(secs * 1000);
+      for (let i = 0; i < 450 && !saw.length; i++) {
+        const f = s.children.list.find(o => o.name === 'wayfolk');
+        if (f) {
+          s.player.stop();
+          s.player.px = f.x;
+          s.player.py = f.y;
+          s.player.sync();
+        }
+        s.extras.frame(250);
       }
       off();
       return saw;
     },
-    { secs: R.every[1] + 1, names: Object.values(WAYFOLK_TALK).map(t => t.name), close: R.close },
+    [WAYFOLK_TALK.local, WAYFOLK_TALK.guest],
   );
 }
 
-async function transition(page, minute) {
-  return page.evaluate(
-    ({ minute, fade }) => {
-      const { game, world } = window.__dao;
-      const s = world.scene();
-      const alphas = () => s.children.list.filter(x => x.name === 'wayfolk').map(x => x.alpha);
-      const before = alphas();
-      const out = game.dispatch('clock.advance', { minutes: minute - game.ask('clock').minute });
-      if (!out.ok) throw Error(out.reason);
-      s.extras.frame(0);
-      const start = alphas();
-      s.extras.frame(fade / 2);
-      const midway = alphas();
-      s.extras.frame(fade / 2 + 1);
-      return { before, start, midway, after: alphas() };
-    },
-    { minute, fade: R.fade },
-  );
+async function closeRoad(page) {
+  return page.evaluate(close => {
+    const { game, world } = window.__dao;
+    const s = world.scene();
+    const folk = () => s.children.list.filter(o => o.name === 'wayfolk' && o.visible);
+    while (game.ask('clock').minute < close) {
+      const minutes = Math.min(120, close - game.ask('clock').minute);
+      if (!game.dispatch('clock.advance', { minutes }).ok) throw Error('不能推进到收摊');
+    }
+    const before = folk().length;
+    s.extras.frame(0);
+    const phases = folk().map(o => o.getData('wayfolkPhase'));
+    for (let i = 0; i < 250 && folk().length; i++) s.extras.frame(100);
+    return { before, phases, after: folk().length };
+  }, R.close);
 }
 
-const journalOpen = page => page.evaluate(() => window.__dao.shell.get().journal);
+async function stagePhoto(page, needsBowl = false) {
+  return page.evaluate(needsBowl => {
+    const s = window.__dao.world.scene();
+    const folk = () => s.children.list.filter(o => o.name === 'wayfolk' && o.visible);
+    const stopped = () => folk().filter(o => o.getData('wayfolkPhase') === 'stop');
+    for (let i = 0; i < 800; i++) {
+      s.extras.frame(100);
+      if (!stopped().length) continue;
+      if (needsBowl && !s.children.list.some(o => o.visible && o.texture?.key === 'held:bowl_held'))
+        continue;
+      return {
+        count: folk().length,
+        stops: stopped().map(o => ({ x: Math.floor(o.x / 16), y: Math.floor(o.y / 16) })),
+      };
+    }
+    throw Error('没有路人在事由点停下来');
+  }, needsBowl);
+}
 
-test('溪边路人会走、不挡路，手记中不说话，夜里和院里看不见', async t => {
+test('路人从入口进、顺路做事再走，手记禁话，雨天减员，夜间走光', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
@@ -136,58 +166,57 @@ test('溪边路人会走、不挡路，手记中不说话，夜里和院里看�
   const server = await serve(out);
   t.after(() => server.close());
   const port = server.address().port;
-  const creek = await start(browser, port, 'creek', 'sunny', R.morningEnd - 5);
-  await frames(creek, 35);
-  const arrival = await transition(creek, R.morningEnd);
-  const added = WAYFOLK.creek.count[1] - WAYFOLK.creek.count[0];
-  assert.deepEqual(arrival.start.slice(-added), Array(added).fill(0));
-  assert.deepEqual(arrival.midway.slice(-added), Array(added).fill(0.5));
-  assert.deepEqual(arrival.after, Array(WAYFOLK.creek.count[1]).fill(1));
-  const initial = await sprites(creek);
-  assert.equal(initial.length, WAYFOLK.creek.count[1]);
-  await shot(creek, '223-creek-day.png');
-  await cross(creek);
-  await frames(creek, Math.ceil(60 * (R.linger[1] + 1)));
-  assert.notDeepEqual(await sprites(creek), initial, '白天路人动过');
-  const journal = creek.getByRole('button', { name: '手记', exact: true });
-  assert.equal(await journalOpen(creek), false);
-  await journal.click();
-  assert.equal(await journalOpen(creek), true);
-  assert.ok(await creek.locator('[data-id="journal"]').isVisible());
-  assert.deepEqual(await churnChat(creek), []);
-  await creek.getByRole('button', { name: '收起手记' }).click();
-  assert.equal(await journalOpen(creek), false);
-  assert.ok((await churnChat(creek)).length > 0, '同地点收起手记后可听到闲话');
-
-  await advance(creek, R.close - 5);
-  await frames(creek, 35);
-  const departure = await transition(creek, R.close);
-  assert.equal(departure.start.length, WAYFOLK.creek.count[2]);
-  assert.ok(departure.start.every(alpha => alpha === 1));
-  assert.ok(departure.midway.every(alpha => alpha === 0.5));
-  assert.deepEqual(departure.after, []);
-  await advance(creek, R.close + 60);
-  await frames(creek, 120);
-  await shot(creek, '223-creek-night.png');
+  const creek = await start(browser, port, 'creek', 7 * 60);
+  const photo = await stagePhoto(creek);
+  assert.ok(photo.stops.some(p => WAYFOLK.creek.stops.some(stop => match(p, stop))));
+  await shot(creek, '223-creek-morning.png');
   await creek.close();
 
-  const rain = await start(browser, port, 'creek', 'drizzle');
-  await frames(rain, 45);
-  assert.equal((await sprites(rain)).length, WAYFOLK.creek.count[1] * R.wetScale);
+  const day = await start(browser, port, 'creek', R.morningEnd + 5);
+  const trip = await visit(day);
+  assert.equal(trip.first.phase, 'enter');
+  assert.ok(WAYFOLK.creek.gates.some(g => match(g, trip.entry)));
+  assert.ok(WAYFOLK.creek.stops.some(p => match(p, trip.stop)));
+  assert.ok(trip.stays && trip.destroyed);
+  assert.ok(WAYFOLK.creek.gates.some(g => match(g, trip.exit)));
+  assert.ok(!match(trip.entry, trip.exit));
+  await cross(day);
+  const journal = day.getByRole('button', { name: '手记', exact: true });
+  await journal.click();
+  assert.equal(await day.evaluate(() => window.__dao.shell.get().journal), true);
+  assert.deepEqual(await churnChat(day), []);
+  await day.getByRole('button', { name: '收起手记' }).click();
+  assert.equal(await day.evaluate(() => window.__dao.shell.get().journal), false);
+  assert.ok((await churnChat(day)).length > 0, '收起手记后，同一场景能听到路人');
+  const closed = await closeRoad(day);
+  assert.ok(closed.before > 0 && closed.phases.every(p => p === 'leave' || p === 'fade'));
+  assert.equal(closed.after, 0);
+  await day.close();
+
+  const rain = await start(browser, port, 'creek', R.morningEnd + 5, 'drizzle');
+  const wet = await stagePhoto(rain);
+  assert.equal(wet.count, WAYFOLK.creek.count[1] * R.wetScale);
+  assert.ok(wet.stops.every(p => WAYFOLK.creek.stops.some(s => s.cover && match(p, s))));
   await shot(rain, '223-creek-wet.png');
   await rain.close();
 
-  const tea = await start(browser, port, 'tea');
-  await frames(tea, 5);
-  assert.equal((await sprites(tea)).length, WAYFOLK.tea.count[1]);
-  await shot(tea, '223-tea-day.png');
+  const tea = await start(browser, port, 'tea', 12 * 60);
+  await stagePhoto(tea, true);
+  await shot(tea, '223-tea-noon.png');
   await tea.evaluate(() => {
     const { game, world } = window.__dao;
     window.oldFolk = world.scene().children.list.filter(o => o.name === 'wayfolk');
     game.dispatch('travel.to', { to: 'yard' });
   });
   await until(tea, () => window.__dao.world.scene().map.id === 'yard');
-  assert.deepEqual(await sprites(tea), []);
-  assert.equal(await tea.evaluate(() => window.oldFolk.every(o => !o.scene)), true);
+  assert.equal(
+    await tea.evaluate(() => {
+      const here = window.__dao.world.scene();
+      return (
+        window.oldFolk.every(o => !o.scene) && !here.children.list.some(o => o.name === 'wayfolk')
+      );
+    }),
+    true,
+  );
   await tea.close();
 });

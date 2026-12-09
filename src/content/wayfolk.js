@@ -1,49 +1,88 @@
-// 路人是画面上的乡邻，不是存档里的过客。落脚点选在路边空格，避开路牌和工位。
+// 路人是画面上的乡邻，不是存档里的过客；入口和事由点都避开交互物件。
 import { MARKET_CLOSE_MINUTE } from './fair-crowd.js';
 import { outfitLook } from './wardrobe.js';
 
+/** @typedef {'morning' | 'day' | 'evening'} Hour */
+/** @typedef {'field' | 'rest' | 'home' | 'shelter'} Reason */
+/** @typedef {'up' | 'down' | 'left' | 'right'} Direction */
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {Reason} reason
+ * @param {Direction} dir
+ * @param {'stand' | 'raise' | 'strike'} pose
+ * @param {number[]} seconds
+ * @param {Hour[]} hours
+ * @param {{ cover?: boolean, ware?: string }} [extra]
+ */
+const stop = (x, y, reason, dir, pose, seconds, hours, extra = {}) => ({
+  x,
+  y,
+  reason,
+  dir,
+  pose,
+  seconds,
+  hours,
+  cover: false,
+  ware: null,
+  ...extra,
+});
+
+/** @param {number} x @param {number} y */
+const gate = (x, y) => ({ x, y });
+/** @type {Hour[]} */
+const allDay = ['morning', 'day', 'evening'];
+
 export const WAYFOLK = {
   creek: {
-    stops: [
-      [7, 15],
-      [10, 14],
-      [13, 15],
-      [16, 14],
-      [21, 15],
-      [24, 15],
-    ],
+    gates: [gate(0, 15), gate(27, 15), gate(12, 4)],
     count: [2, 4, 2],
+    stops: [
+      // 溪岸洗衣、用水罐提水，桥上望水，傍晚沿路回家。
+      stop(18, 13, 'field', 'right', 'strike', [3, 5], ['morning', 'day']),
+      stop(23, 13, 'field', 'left', 'raise', [3, 5], ['morning'], { ware: 'claypot_held' }),
+      stop(21, 14, 'rest', 'up', 'stand', [4, 7], allDay),
+      stop(17, 11, 'shelter', 'down', 'stand', [3, 5], allDay, { cover: true }),
+      stop(9, 14, 'home', 'left', 'stand', [2, 4], allDay),
+      stop(24, 13, 'home', 'right', 'stand', [2, 4], allDay),
+      stop(24, 17, 'shelter', 'left', 'stand', [2, 5], allDay, { cover: true }),
+    ],
   },
   tea: {
-    stops: [
-      [7, 15],
-      [10, 14],
-      [13, 15],
-      [17, 14],
-      [20, 15],
-      [22, 14],
-    ],
+    gates: [gate(0, 15), gate(27, 15), gate(14, 19)],
     count: [1, 3, 2],
+    stops: [
+      stop(18, 13, 'rest', 'up', 'raise', [5, 8], allDay, { ware: 'bowl_held' }),
+      stop(8, 15, 'rest', 'up', 'stand', [5, 8], allDay),
+      stop(19, 16, 'field', 'down', 'stand', [3, 5], ['morning', 'day']),
+      stop(23, 14, 'home', 'right', 'stand', [2, 4], allDay),
+      stop(24, 6, 'shelter', 'down', 'stand', [3, 6], allDay, { cover: true }),
+      stop(10, 7, 'shelter', 'left', 'stand', [3, 6], allDay, { cover: true }),
+    ],
   },
   river: {
-    stops: [
-      [7, 14],
-      [10, 15],
-      [12, 12],
-      [14, 15],
-      [18, 14],
-    ],
+    gates: [gate(0, 15), gate(12, 5), gate(22, 15)],
     count: [1, 3, 2],
+    stops: [
+      stop(18, 14, 'rest', 'right', 'stand', [5, 8], allDay),
+      stop(11, 14, 'field', 'right', 'stand', [3, 4], ['morning', 'day']),
+      stop(6, 17, 'shelter', 'down', 'stand', [3, 6], allDay, { cover: true }),
+      stop(4, 6, 'shelter', 'down', 'stand', [3, 6], allDay, { cover: true }),
+      stop(7, 15, 'home', 'left', 'stand', [2, 4], allDay),
+      stop(21, 15, 'home', 'right', 'stand', [2, 4], allDay),
+    ],
   },
   hill: {
-    stops: [
-      [7, 15],
-      [10, 15],
-      [12, 13],
-      [15, 15],
-      [18, 15],
-    ],
+    gates: [gate(0, 15), gate(27, 15), gate(12, 19)],
     count: [1, 3, 1],
+    stops: [
+      stop(9, 12, 'field', 'up', 'stand', [3, 5], ['morning', 'day']),
+      stop(13, 7, 'rest', 'up', 'stand', [4, 7], allDay),
+      stop(13, 6, 'shelter', 'up', 'stand', [3, 6], allDay, { cover: true }),
+      stop(12, 6, 'shelter', 'up', 'stand', [3, 6], allDay, { cover: true }),
+      stop(18, 15, 'home', 'right', 'stand', [2, 4], allDay),
+      stop(10, 15, 'home', 'left', 'stand', [2, 4], allDay),
+    ],
   },
 };
 
@@ -53,12 +92,19 @@ export const WAYFOLK_RULES = {
   close: MARKET_CLOSE_MINUTE,
   wetScale: 0.5,
   fairLess: 1,
-  guestChance: 0.3, // 每张图抽一次；有外乡人也只占一个位置。
-  speed: 32,
+  guestChance: 0.3,
+  speed: 44,
   fade: 500,
-  linger: [3, 8],
+  betweenArrivals: 650,
+  wetStay: 0.5,
   every: [28, 46],
   hear: 4,
+};
+
+export const WAYFOLK_WEIGHTS = {
+  morning: { field: 9, rest: 2, home: 1, shelter: 1 },
+  day: { field: 2, rest: 9, home: 1, shelter: 1 },
+  evening: { field: 1, rest: 2, home: 9, shelter: 1 },
 };
 
 export const WAYFOLK_LOOKS = {
@@ -73,18 +119,10 @@ export const WAYFOLK_LOOKS = {
 };
 
 export const WAYFOLK_TALK = {
-  local: {
-    name: '路过的乡邻',
-    morning: ['早啊，趁凉快走两步。', '慢慢走，别踩着露水。'],
-    day: ['走累了就歇歇脚。', '这边树荫里好走。'],
-    evening: ['不赶了，慢慢往回走。', '趁看得清，再走一小段。'],
-    wet: ['地滑，落脚慢些。', '找片檐下避一避吧。'],
-  },
-  guest: {
-    name: '赶路人',
-    morning: ['趁早走，路上凉快。', '我沿这条路再走走。'],
-    day: ['借道，您慢走。', '我歇会儿脚，再往前走。'],
-    evening: ['天色暗了，得走稳些。', '不多留了，我接着赶路。'],
-    wet: ['先找个干处，再往前赶。', '石头上的水滑，您当心。'],
-  },
+  local: '路过的乡邻',
+  guest: '赶路人',
+  field: ['趁早凉快，往地边去。', '路还早，慢慢走。'],
+  rest: ['在这儿歇歇脚。', '在水边站一会儿也好。'],
+  home: ['不赶了，慢慢往回走。', '趁看得清，再走一小段。'],
+  shelter: ['地滑，落脚慢些。', '找个干处歇一歇。'],
 };
