@@ -50,13 +50,13 @@ export const FIELD_OVERVIEW = Object.freeze({
   items: Object.freeze([
     ['ripe', '能收'],
     ['soggy', '积水'],
+    ['paused', '停长'],
     ['thirsty', '该浇'],
     ['dry', '干'],
-    ['paused', '停长'],
   ]),
 });
 
-/** 左上角「地里」那一行：只拼不是 0 的，按能收 > 积水 > 该浇 > 干 > 停长排序；全 0 给空字符串。 */
+/** 左上角「地里」那一行：只拼不是 0 的，按能收 > 积水 > 停长 > 该浇 > 干排序；全 0 给空字符串。 */
 export function fieldOverviewText(overview, withLabel = false) {
   if (!overview) return '';
   const parts = FIELD_OVERVIEW.items

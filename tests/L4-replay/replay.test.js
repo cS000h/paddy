@@ -69,8 +69,8 @@ export function randomPlay(seed, steps) {
 // #101 加入水田状态、割稻后的见闻与粳糯收获，存档改为 v54。
 // #106 新增长桌宴席及次日见闻，存档改为 v55。
 // #108 过夜留下结构化的说书记录，公开风闻会给主角增加见闻。
-// #68 清早便条加入地里干湿/积水/停长提示，手记加入施肥与开沟两项目标。
-const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '2a72357b' };
+// #68 清早便条加入地里干湿/积水/停长提示（空地不提），手记加入施肥与开沟两项目标。
+const GOLDEN = { seed: 20261113, steps: 600, fingerprint: 'b90b9f05' };
 
 test('乱玩 12 局、每局 400 步：每种命令都真的成功过，世界始终合法', () => {
   const seen = {};
@@ -126,8 +126,7 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
 });
 
 // #149 锁住秋社次日的存档，避免旧便条被后续清早覆盖后，长回放看不出差别。
-// #68 跨日到第 48 日期间清早便条新增地里提醒，更新 after 指纹（atTable、atDawn 不变）。
-const GOLDEN_FEAST = { atTable: '4fe34614', atDawn: '48d9ab22', after: '2c141b4e' };
+const GOLDEN_FEAST = { atTable: '4fe34614', atDawn: '48d9ab22', after: '417b5f2c' };
 
 test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，两次存档相同', () => {
   const run = () => {

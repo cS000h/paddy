@@ -322,14 +322,14 @@ test('面前地块一句话，成熟、停长和水分先于虫草', () => {
   assert.ok(plotWords({ ...p, name: '霜打豌豆苗', soil: 'soggy' }).length <= 12);
 });
 
-test('左上角地里一行：全零返回空串，其余按能收>积水>该浇>干>停长拼接', async () => {
+test('左上角地里一行：全零返回空串，其余按能收>积水>停长>该浇>干拼接', async () => {
   const { FIELD_OVERVIEW, fieldOverviewText } = await import('../../src/shell/words.js');
   assert.equal(FIELD_OVERVIEW.label, '地里');
   assert.equal(fieldOverviewText(null), '');
   assert.equal(fieldOverviewText({ ripe: 0, thirsty: 0, soggy: 0, dry: 0, paused: 0 }), '');
   assert.equal(
     fieldOverviewText({ ripe: 2, soggy: 1, thirsty: 3, dry: 0, paused: 4 }),
-    '能收 2 · 积水 1 · 该浇 3 · 停长 4',
+    '能收 2 · 积水 1 · 停长 4 · 该浇 3',
   );
   assert.equal(
     fieldOverviewText({ ripe: 0, soggy: 0, thirsty: 2, dry: 1, paused: 0 }, true),

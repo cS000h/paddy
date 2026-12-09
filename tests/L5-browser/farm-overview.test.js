@@ -45,11 +45,21 @@ test('左上角地里一行显隐、全目标完成后保留及三端布局与�
       '未锄地不应显示地里一行',
     );
 
-    // 锄一格并浇润：全零时仍不显示
+    // 锄一格未种的干空地（water=0），再浇润：没种菜时不显示「地里」一行
     await p.evaluate(() => {
       const { game } = window.__dao;
       const at = { x: 6, y: 18, dir: 'down' };
       game.dispatch('farm.till', { x: 6, y: 19, at });
+    });
+    await frames(p, 5);
+    assert.equal(
+      await p.locator('[data-id="next"] [data-field]').count(),
+      0,
+      '锄过没种的空地不显示地里一行',
+    );
+    await p.evaluate(() => {
+      const { game } = window.__dao;
+      const at = { x: 6, y: 18, dir: 'down' };
       game.dispatch('farm.water', { x: 6, y: 19, at });
     });
     await frames(p, 5);

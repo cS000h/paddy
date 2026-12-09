@@ -51,7 +51,11 @@ test('清早便条：下雨免浇、不下雨报该浇、积水未开沟提醒�
   const p2 = { x: 7, y: 19, at: { x: 7, y: 18, dir: 'down' } };
   const p3 = { x: 8, y: 19, at: { x: 8, y: 18, dir: 'down' } };
   const p4 = { x: 9, y: 19, at: { x: 9, y: 18, dir: 'down' } };
-  for (const p of [p1, p2, p3, p4]) must(g, 'farm.till', p);
+  for (const p of [p1, p2, p3, p4]) {
+    must(g, 'farm.till', p);
+    must(g, 'farm.water', p);
+    must(g, 'farm.sow', p);
+  }
   g = editSave(g, w => {
     w.weather.history = ['sunny'];
     w.weather.tomorrow = 'sunny';
@@ -88,13 +92,33 @@ test('清早便条：下雨免浇、不下雨报该浇、积水未开沟提醒�
   text = yardNotes(s);
   assert.match(text, /入夏了，1畦菜过了时令停着不长，入秋接着长。/);
 
-  // 5. 还没锄地（0 畦）时，即使下雨也不出田地便条句子
+  // 5. 还没锄地（0 畦）或只锄了没种的空地（无论干、积水、下雨）：便条不提、地里不报数
   let empty = newGame(2);
   empty = editSave(empty, w => {
     w.weather.tomorrow = 'rain';
   });
   must(empty, 'sleep');
   assert.equal(yardNotes(empty).includes(DAWN_FIELD.rainToday), false);
+
+  let bare = newGame(2);
+  must(bare, 'farm.till', p1);
+  must(bare, 'farm.till', p2);
+  bare = editSave(bare, w => {
+    w.weather.history = ['sunny'];
+    w.weather.tomorrow = 'fog';
+    w.land.yard.plots['6,19'].water = 2; // 干空地
+    w.land.yard.plots['7,19'].water = SOIL.waterMax; // 积水未开沟空地
+  });
+  assert.deepEqual(bare.ask('farm.overview'), {
+    ripe: 0,
+    thirsty: 0,
+    soggy: 0,
+    dry: 0,
+    paused: 0,
+  });
+  must(bare, 'sleep');
+  const bareText = yardNotes(bare);
+  assert.doesNotMatch(bareText, /该浇|积了水|不用浇/);
 });
 
 test('手记目标：施肥与开沟做成后勾选，被拒时不勾选；旧档兼容新目标', () => {
@@ -142,7 +166,7 @@ test('手记目标：施肥与开沟做成后勾选，被拒时不勾选；旧�
   assert.equal(hasDone(old, 'drain'), false);
 });
 
-test('farm.overview 只数自家院里，每畦只算一类且按 能收 > 积水 > 该浇 > 干 > 停长 归类', () => {
+test('farm.overview 只数自家院里，空地不算，有菜一畦按 能收 > 积水 > 停长 > 该浇 > 干 归类', () => {
   let g = newGame();
   assert.deepEqual(g.ask('farm.overview'), { ripe: 0, thirsty: 0, soggy: 0, dry: 0, paused: 0 });
 
@@ -165,21 +189,24 @@ test('farm.overview 只数自家院里，每畦只算一类且按 能收 > 积�
       '6,19': { ...base, crop: 'qingcai', age: 3, water: SOIL.waterMax },
       // 2. 既积水又过季停长：积水优先 -> soggy
       '7,19': { ...base, crop: 'qingcai', age: 1, water: SOIL.waterMax },
-      // 3. 润着但明天不够长（cucumber need=12，14-6=8 < 12）：该浇 -> thirsty
-      '8,19': { ...base, crop: 'cucumber', age: 1, water: 14 },
-      // 4. 既干又过季停长（water=2 < 8）：干优先于停长 -> dry
-      '9,19': { ...base, crop: 'qingcai', age: 1, water: 2 },
-      // 5. 过季停长且水分够：停长 -> paused
-      '10,19': { ...base, crop: 'qingcai', age: 1, water: 20 },
+      // 3. 过季的菜、土是干的：停长优先于干与该浇 -> paused
+      '8,19': { ...base, crop: 'qingcai', age: 1, water: 2 },
+      // 4. 当季润着但明天不够长（cucumber need=12，14-6=8 < 12）：该浇 -> thirsty
+      '9,19': { ...base, crop: 'cucumber', age: 1, water: 14 },
+      // 5. 当季干土（water=2 < 12）：干 -> dry
+      '10,19': { ...base, crop: 'cucumber', age: 1, water: 2 },
       // 6. 当季润着正常长：不计入以上五类
       '11,19': { ...base, crop: 'cucumber', age: 1, water: 20 },
+      // 7. 锄过没种的空地（干土与积水都不算进地里提示）
+      '12,19': { ...base, crop: null, water: 0 },
+      '13,19': { ...base, crop: null, water: SOIL.waterMax },
     };
   });
   assert.deepEqual(g.ask('farm.overview'), {
     ripe: 1,
     soggy: 1,
+    paused: 1,
     thirsty: 1,
     dry: 1,
-    paused: 1,
   });
 });
