@@ -1,5 +1,5 @@
 // 同一份只读选项给按钮和点击时的复核使用。各条命令仍由原玩法在自己的事务里结算。
-import { ENCOUNTER_WORDS as words } from '../../content/encounters.js';
+import { ENCOUNTER_WORDS as words, RESIDENT_MENU as menu } from '../../content/encounters.js';
 import { TOPICS } from '../../content/talk.js';
 import { near } from './people.js';
 
@@ -49,12 +49,71 @@ function forVisitor(v, ask, at) {
   }
   return choices;
 }
+function ranked(row, category, rank = menu.rank[category]) {
+  return { ...row, category, rank };
+}
+
+function situationRank(row, late) {
+  const ranks = menu.situation;
+  if (row.command === 'visit.meet') return ranks.appointment;
+  if (row.command === 'scene.choose') return ranks.scene;
+  if (row.command === 'debt.do') {
+    const kind = row.input.kind;
+    if (kind === 'dun' || (kind === 'repay' && late)) return ranks.dueDebt;
+    if (kind === 'lend') return ranks.today;
+  }
+  if (menu.today.includes(row.command)) return ranks.today;
+  return ranks.regular;
+}
+
+function menuRows(options, late) {
+  const rows = options
+    .map(row => {
+      if (row.command === 'talk') return ranked(row, 'chat');
+      if (row.command === 'gift') return ranked(row, 'gift');
+      if (row.command === 'invite') return ranked(row, 'meet');
+      if (row.plot || menu.services.some(id => row.command === id || row.key.startsWith(id)))
+        return ranked(row, 'other');
+      return ranked(row, 'situation', situationRank(row, late));
+    })
+    .sort((a, b) => a.rank - b.rank);
+  const situations = rows.filter(row => row.category === 'situation');
+  const pin = situations[0];
+  if (pin) {
+    delete pin.group;
+    for (const row of situations) if (row !== pin) row.group = menu.more;
+  }
+
+  // 独立服务组沿用现有入口，不能让看畦误走普通组选项。
+  const serviceGroups = new Set(
+    rows.filter(row => row.category === 'other' && row.group).map(row => row.group),
+  );
+  const groups = new Map();
+  for (const row of rows) {
+    const key = row.group || row;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  // 「还有」也占一个入口；没有它时，首个移入的入口不减少总数。
+  for (const [key, group] of [...groups].reverse()) {
+    if (groups.size <= menu.limit) break;
+    if (key === menu.more || serviceGroups.has(key) || group.includes(pin)) continue;
+    if (!groups.has(menu.more)) groups.set(menu.more, []);
+    for (const row of group) row.group = menu.more;
+    groups.delete(key);
+  }
+  return rows;
+}
+
 function forResident(person, ask, at, walking, compute) {
   const to = person.id,
     bond = ask('bonds').find(b => b.id === to);
-  const options = walking
-    ? []
-    : compute.run('resident.options', { person, ask, at, day: ask('clock').day }, []);
+  const day = ask('clock').day;
+  const finish = options => {
+    const late = ask('debts').owe.some(debt => debt.who === to && day >= debt.due);
+    return menuRows(options, late);
+  };
+  const options = walking ? [] : compute.run('resident.options', { person, ask, at, day }, []);
   const visits = ask('visits'),
     visit = visits.active;
   if (visit?.due && visit.npc === to && person.waiting && !walking)
@@ -94,7 +153,7 @@ function forResident(person, ask, at, walking, compute) {
         result: 'appointment.made',
       });
   }
-  if (bond.giftedToday) return options;
+  if (bond.giftedToday) return finish(options);
   for (const i of ask('goods', at).filter(i => i.gift && i.carried > 0))
     options.push({
       key: 'gift.' + i.id,
@@ -116,7 +175,7 @@ function forResident(person, ask, at, walking, compute) {
       input: { to, dish: d.id },
       result: 'gift.given',
     });
-  return options;
+  return finish(options);
 }
 export const interactions = {
   id: 'sim.interactions',
