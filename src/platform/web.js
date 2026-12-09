@@ -106,9 +106,48 @@ function device(view) {
 }
 
 // 声音：不带音频文件，用振荡器和噪声现合成几种短促的响动。头一次有输入之后才能出声。
-function audio() {
+function audio(pageVisible) {
   let ctx = null;
   let muted = false;
+  let rainCode = null;
+  let indoors = false;
+  let unlocked = false;
+  let loop = null;
+  let rainNoise = null;
+  const levels = { drizzle: 0.11, rain: 0.19, storm: 0.27 };
+
+  function syncRain() {
+    if (!unlocked || !ctx) return;
+    const level = levels[rainCode];
+    if (!level || muted || !pageVisible) {
+      if (loop) {
+        loop.amp.disconnect();
+        loop.source.stop();
+        loop = null;
+      }
+      return;
+    }
+    if (!loop) {
+      if (!rainNoise) {
+        rainNoise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const data = rainNoise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const amp = ctx.createGain();
+      amp.gain.value = 0;
+      source.buffer = rainNoise;
+      source.loop = true;
+      filter.type = 'lowpass';
+      source.connect(filter).connect(amp).connect(ctx.destination);
+      source.start();
+      loop = { source, filter, amp };
+    }
+    const now = ctx.currentTime;
+    loop.amp.gain.setTargetAtTime(level * (indoors ? 0.41 : 1), now, 0.12);
+    loop.filter.frequency.setTargetAtTime(indoors ? 530 : 2700, now, 0.12);
+  }
   const ensure = () => {
     if (!ctx) {
       const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -132,7 +171,7 @@ function audio() {
     osc.start(at);
     osc.stop(at + time);
   };
-  const hiss = (time, gain, cutoff) => {
+  const hiss = (time, gain, cutoff, output = ctx.destination) => {
     const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * time), ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
@@ -143,7 +182,7 @@ function audio() {
     filter.frequency.value = cutoff;
     amp.gain.value = gain;
     src.buffer = buffer;
-    src.connect(filter).connect(amp).connect(ctx.destination);
+    src.connect(filter).connect(amp).connect(output);
     src.start();
   };
   const sounds = {
@@ -197,10 +236,28 @@ function audio() {
       if (muted || !ensure() || !sounds[name]) return;
       sounds[name]();
     },
-    unlock: ensure,
+    unlock() {
+      ensure();
+      unlocked = true;
+      syncRain();
+    },
+    setRain(code, indoor) {
+      if (rainCode === code && indoors === indoor) return;
+      rainCode = code;
+      indoors = indoor;
+      syncRain();
+    },
+    setPageVisible(value) {
+      pageVisible = value;
+      syncRain();
+    },
+    thunder() {
+      if (loop && rainCode === 'storm') hiss(1.8, 0.68, indoors ? 155 : 240, loop.amp);
+    },
     muted: () => muted,
     setMuted(value) {
       muted = value;
+      syncRain();
     },
   };
 }
@@ -235,6 +292,7 @@ export function createWebPlatform(root) {
   rotatedScroll(root, view);
   const input = device(view);
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const sound = audio(document.visibilityState === 'visible');
   const firstHarvest = location.hash === '#qiushe-begin';
   const startMode = location.hash === '#qiushe' || firstHarvest ? 'qiushe' : 'spring';
   const storageFor = mode => createStorage(undefined, mode);
@@ -265,17 +323,31 @@ export function createWebPlatform(root) {
     haptic(pattern = 12) {
       if (input.profile().touch && !quiet.matches) navigator.vibrate?.(pattern);
     },
-    audio: audio(),
+    audio: sound,
+    reducedMotion: () => quiet.matches,
     fullscreen: fullscreen(view),
     /** 窗口被切走或要关掉时调用 fn（用来存档、松开按键）。 */
     onHide(fn) {
-      const handler = () => document.visibilityState === 'hidden' && fn();
+      const hidden = event => {
+        // 保留场景报来的天气，回来时用最近一次的雨势和室内外状态恢复。
+        sound.setPageVisible(false);
+        fn(event);
+      };
+      const updateVisibility = () => {
+        sound.setPageVisible(document.visibilityState === 'visible');
+      };
+      const handler = () => {
+        if (document.visibilityState === 'hidden') hidden();
+        else updateVisibility();
+      };
       document.addEventListener('visibilitychange', handler);
-      addEventListener('pagehide', fn);
+      addEventListener('pagehide', hidden);
+      addEventListener('pageshow', updateVisibility);
       addEventListener('blur', fn);
       return () => {
         document.removeEventListener('visibilitychange', handler);
-        removeEventListener('pagehide', fn);
+        removeEventListener('pagehide', hidden);
+        removeEventListener('pageshow', updateVisibility);
         removeEventListener('blur', fn);
       };
     },

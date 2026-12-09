@@ -1,6 +1,7 @@
 // 进度：导出、导入（先读一遍确认是能玩的存档再替换）、退回某天清早、坏档时取回原档、重新开始，
 // 以及把这次打开以来的出错记录导出来。
 import { createGame } from '../port/game.js';
+import { OldSaveError } from '../port/save.js';
 
 /** 存档文字里写的是第几日；读不出来是 0。 */
 function dayOf(text) {
@@ -151,8 +152,12 @@ export function saveActions({
           '导入并继续',
           day => `这是第 ${day} 日的进度。确认后会替换当前游戏；当前浏览器的原档会另留一份备份。`,
         );
-      } catch {
-        show('这份文件不是能读取的《稻》存档。当前进度没有改变。');
+      } catch (error) {
+        show(
+          error instanceof OldSaveError
+            ? `${error.message}。当前进度没有改变。`
+            : '这份文件不是能读取的《稻》存档。当前进度没有改变。',
+        );
       }
     },
     restoreDawn({ index }) {
@@ -165,8 +170,12 @@ export function saveActions({
           day =>
             `退回到第 ${day} 日清早刚醒来的时候。之后做的事都不算了；现在的进度会另留一份备份。`,
         );
-      } catch {
-        show('这份清早的进度读不了，当前进度没有改变。');
+      } catch (error) {
+        show(
+          error instanceof OldSaveError
+            ? `${error.message}。当前进度没有改变。`
+            : '这份清早的进度读不了，当前进度没有改变。',
+        );
       }
     },
     importConfirmed() {

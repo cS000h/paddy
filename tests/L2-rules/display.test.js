@@ -2,7 +2,6 @@
 // 进院的乡邻再搭话时点名夸摆着的东西和换过的摆设（G-34 的串门夸奖），和院里成就摆件那句隔天错开。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createGame } from '../../src/port/game.js';
 import { newGame, must, refused, stored, carried, near, travel, CUPBOARD } from '../helpers.js';
 import { SPOTS, ON_SHOW, DECOR_PRAISE, DISPLAY_TEXT } from '../../src/content/display.js';
@@ -121,12 +120,4 @@ test('进院的石伯再搭话：隔天提一回屋里摆的樟木或换过的�
     must(plain, 'talk', { to: 'shi', at: { x: shi.x + 1, y: shi.y, dir: 'left' } });
     assert.ok(!mine.includes(plain.ask('resident.greeting', 'shi')));
   }
-});
-
-test('旧档升上来：展陈位都空着', () => {
-  const saved = JSON.parse(
-    readFileSync(new URL('../fixtures/save-v46.json', import.meta.url), 'utf8'),
-  );
-  const g = createGame({ saved, debug: true });
-  assert.ok(g.ask('display').spots.every(s => s.item === null));
 });

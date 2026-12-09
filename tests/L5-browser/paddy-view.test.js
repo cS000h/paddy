@@ -45,8 +45,12 @@ test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，�
     if (day === 38 || dates.some(d => d[0] === day)) {
       const saved = structuredClone(game.save());
       Object.assign(saved.state.world.people.hero, { x: 29, y: 18, dir: 'down' });
-      // 各阶段同一光线比较水色；秋社的真实操作则从清早开始。
-      if (day !== 38) saved.state.world.clock.minute = 720;
+      // 各阶段同一光线比较水色；秋社从凉爽的清早操作，保留从割到舂所需的体力。
+      if (day === 38) {
+        Object.assign(saved.state.world.weather, { now: 'cloudy', today: 'cloudy', jitter: 2 });
+      } else {
+        saved.state.world.clock.minute = 720;
+      }
       snapshots.set(day, saved);
     }
     must(game, 'sleep');

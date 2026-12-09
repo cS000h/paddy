@@ -4,7 +4,7 @@
 import { rng } from './chaos.js';
 
 /** 读档时“说得清”的拒绝。 */
-export const CLEAN_REFUSAL = /存档无法通过检查|这不是《稻》的存档|认不出来/;
+export const CLEAN_REFUSAL = /存档无法通过检查|这不是《稻》的存档|认不出来|很早以前的版本/;
 
 /** JSON 里每一个位置（对象的键、数组的下标）。 */
 function paths(value, prefix = [], out = []) {

@@ -9,10 +9,10 @@ export function fieldActions({ game, shell, run, here, world, report }) {
       run('sky.look', { at: here() });
     },
     seeds() {
-      shell.set({ modal: { kind: 'seeds' } });
+      shell.set({ seedBar: !shell.get().seedBar, modal: null, peek: null });
     },
     seedChoose({ seed }) {
-      shell.set({ seed, tool: 'seed', manualTool: true, modal: null });
+      shell.set({ seed: seed || null, held: null, tool: 'seed', manualTool: true, seedBar: false });
     },
     field() {
       const scene = world.scene();

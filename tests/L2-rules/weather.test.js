@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, must, refused, growOne, FIELD, HOME, wait, stocked, STOVE } from '../helpers.js';
+import {
+  newGame,
+  must,
+  refused,
+  FIELD,
+  HOME,
+  wait,
+  stocked,
+  STOVE,
+  plant,
+  settle,
+} from '../helpers.js';
+import { createGame } from '../../src/port/game.js';
 import { CROPS } from '../../src/content/items.js';
 
 test('看天每天一次：提高预报把握、增长看天本事，不能重复刷经验', () => {
@@ -13,6 +25,57 @@ test('看天每天一次：提高预报把握、增长看天本事，不能重�
   must(g, 'sleep');
   assert.equal(g.ask('weather').looked, false);
   must(g, 'sky.look');
+});
+
+test('原本第三天不下雨的新档，第二天预告补雨，第三天读档后也会下小雨', () => {
+  const g = newGame(2);
+  settle(g);
+  const advance = () => {
+    for (let i = 0; i < 8; i++) must(g, 'clock.advance', { minutes: 120 });
+    must(g, 'sleep');
+  };
+  advance();
+  assert.equal(g.save().state.world.weather.tomorrow, 'sunny');
+  assert.equal(g.ask('weather').forecast.name, '小雨');
+  must(g, 'sky.look', { at: HOME });
+  assert.equal(g.ask('weather').forecast.name, '小雨');
+  const loaded = createGame({ saved: g.save(), debug: true });
+  must(g, 'sleep');
+  must(loaded, 'sleep');
+  assert.deepEqual(loaded.ask('weather'), g.ask('weather'));
+  assert.equal(g.ask('clock').day, 3);
+  assert.equal(g.ask('weather').code, 'drizzle');
+});
+
+test('前两天已下过雨，第三天沿用原天气', () => {
+  const g = newGame();
+  must(g, 'sleep');
+  const saved = structuredClone(g.save());
+  // 普通开局第二天固定多云；用存档布置已经下过雨的第二天。
+  Object.assign(saved.state.world.weather, {
+    history: ['sunny', 'drizzle'],
+    now: 'drizzle',
+    today: 'drizzle',
+    tomorrow: 'sunny',
+  });
+  const loaded = createGame({ saved, debug: true });
+  must(loaded, 'sleep');
+  assert.equal(loaded.ask('weather').code, 'sunny');
+});
+
+test('第三天补小雨时，第四天的连晴仍从原本的晴天推算', () => {
+  const g = newGame();
+  must(g, 'sleep');
+  const saved = structuredClone(g.save());
+  // 固定原本的第三天晴，以及下一次持续判定会沿用当天的抽签状态。
+  saved.state.world.weather.tomorrow = 'sunny';
+  saved.state.world.meta.seed = 8;
+  const loaded = createGame({ saved, debug: true });
+  must(loaded, 'sleep');
+  assert.equal(loaded.ask('weather').code, 'drizzle');
+  assert.equal(loaded.save().state.world.weather.tomorrow, 'sunny');
+  must(loaded, 'sleep');
+  assert.equal(loaded.ask('weather').code, 'sunny');
 });
 
 test('七种作物按时令下种，十四天换季', () => {
@@ -34,7 +97,7 @@ test('七种作物按时令下种，十四天换季', () => {
 
 test('浇地与排水各有用处；施肥取灶灰，重复操作不扣资源', () => {
   const g = newGame();
-  growOne(g);
+  plant(g);
   must(g, 'farm.care', { ...FIELD, kind: 'drain' });
   assert.equal(g.ask('farm.detail', 6, 19).drained, true);
   const saved = JSON.stringify(g.save());

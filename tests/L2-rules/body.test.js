@@ -119,7 +119,7 @@ test('饿着干活更费体力、心情往下掉，空着肚子睡歇不回来�
   must(g, 'eat', { item: 'cake' });
   must(g, 'eat', { item: 'cake' });
   assert.equal(g.ask('body').hunger, 10 + 28);
-  assert.deepEqual(cost(g, 'hoe').parts, []);
+  assert.deepEqual(cost(g, 'hoe').parts, [{ id: 'weather.wet', label: '雨天路滑', delta: 2 }]);
 });
 
 test('渴了干活也更费体力，渴得厉害心情往下掉；喝了水就好', () => {

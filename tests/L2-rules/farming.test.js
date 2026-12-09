@@ -87,8 +87,9 @@ test('土里的水会保留，雨水补湿，足够湿润的青菜能生长', ()
 for (const seedItem of ['seed.qingcai', 'seedCuke']) {
   test(seedItem + ' 连晴两天：首日照长并提示该浇，次日缺水停长', () => {
     const summer = seedItem === 'seedCuke';
-    let g = newGame(summer ? 13 : 5);
-    for (let day = 0; day < (summer ? 14 : 1); day++) must(g, 'sleep');
+    let g = newGame(summer ? 13 : 8);
+    // 春季的晴天对照从第三天下过小雨后开始。
+    for (let day = 0; day < (summer ? 14 : 2); day++) must(g, 'sleep');
     if (summer) {
       // 夏初的对照局只备一包黄瓜种，锄、种、浇和过夜仍走真实命令。
       const saved = structuredClone(g.save());
@@ -120,13 +121,18 @@ for (const seedItem of ['seed.qingcai', 'seedCuke']) {
 }
 
 test('开过沟的菜地连下两场大雨仍然生长，两天都不用浇', () => {
-  const g = newGame(57);
+  let g = newGame(57);
+  must(g, 'sleep');
   must(g, 'sleep');
   must(g, 'farm.till', FIELD);
   must(g, 'farm.sow', FIELD);
   must(g, 'farm.care', { ...FIELD, kind: 'drain' });
   must(g, 'farm.water', FIELD);
   for (let morning = 1; morning <= 2; morning++) {
+    // 用待下大雨的存档布置场景，土壤仍由真实过夜命令推进。
+    const saved = structuredClone(g.save());
+    saved.state.world.weather.tomorrow = 'rain';
+    g = createGame({ saved, debug: true });
     must(g, 'sleep');
     assert.equal(g.ask('weather').code, 'rain');
     const plot = g.ask('farm.detail', FIELD.x, FIELD.y);

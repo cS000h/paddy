@@ -4,6 +4,7 @@ import { VillageScene } from './scene.js';
 import { guardFrames } from './safety.js';
 import { PADDY } from '../content/paddy.js';
 import { doPaddy } from './paddy.js';
+import { WEATHER_TYPES } from '../content/weather.js';
 import { work } from './interactions.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 
@@ -27,7 +28,8 @@ export function createWorld(deps) {
     },
     ...rest
   } = deps;
-  const sceneDeps = { ...rest, report, voiceLine };
+  let preview = null;
+  const sceneDeps = { ...rest, report, voiceLine, previewWeather: () => preview };
   const view = deps.platform.viewport;
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
@@ -85,8 +87,19 @@ export function createWorld(deps) {
       const s = scene();
       if (s?.player) return doPaddy(s, { ...PADDY.mortar, mode: 'pound' }, item);
     },
+    previewWeather(code) {
+      if (code !== null && !Object.hasOwn(WEATHER_TYPES, code)) return false;
+      preview = code;
+      const s = scene();
+      if (s?.player) {
+        const { minute, season } = deps.game.ask('clock');
+        s.retimeSky(minute, season);
+      }
+      return true;
+    },
     scene,
     destroy() {
+      deps.platform.audio.setRain(null, false);
       offResize();
       phaser.events.off(Phaser.Core.Events.READY, ready);
       phaser.destroy(true);

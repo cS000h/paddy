@@ -56,6 +56,21 @@ function offPalette(grid) {
   return [...strays];
 }
 
+test('七种天气图标已登记，像素来自调色板', () => {
+  const icons = ['sunny', 'cloudy', 'overcast', 'rain', 'storm', 'snow', 'fog'];
+  const hashes = new Set();
+  for (const code of icons) {
+    const id = 'weather_' + code;
+    assert.ok(art.UI_ICONS.includes(id));
+    const icon = art.uiIcon(id);
+    assert.deepEqual([icon.w, icon.h], [16, 16]);
+    assert.deepEqual(offPalette(icon), []);
+    assert.ok(icon.data.some(Boolean));
+    hashes.add(createHash('sha256').update(icon.bytes()).digest('hex'));
+  }
+  assert.equal(hashes.size, icons.length);
+});
+
 test('同一个种子画出来的图一模一样（存档里不用存图，换台机器看到的也一样）', () => {
   assert.deepEqual(art.paintGround(tiles, 7).data, art.paintGround(tiles, 7).data);
   assert.notDeepEqual(art.paintGround(tiles, 7).data, art.paintGround(tiles, 8).data);
