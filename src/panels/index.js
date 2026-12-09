@@ -106,7 +106,7 @@ export function createPanels({
   }
   const small = profile => profile.narrow || profile.compact;
   const touch = () => platform.device.profile().touch;
-  let journalOpen = false;
+  let journalOpen = shell.get().journal;
   let journalTab = 'goals';
   let chronicleShown = CHRONICLE_PAGE;
   const chronicle = createChronicle(game, voiceLine);
@@ -211,9 +211,10 @@ export function createPanels({
     if (!el.seedBar.hidden) fill(el.seedBar, seedBar(game, here()));
     root.classList.toggle('feast-stage', state.feastStage);
     el.feastSkip.hidden = !state.feastStage;
-    if (state.modal && journalOpen) {
-      journalOpen = false;
-      renderAll();
+    if (state.journal !== journalOpen) {
+      journalOpen = state.journal;
+      if (journalOpen) chronicleShown = CHRONICLE_PAGE;
+      renderAll(journalOpen);
     }
     const panel =
       state.modal?.kind === 'book' && state.modal.tab === 'persona' ? 'person' : state.modal?.kind;
@@ -295,10 +296,7 @@ export function createPanels({
     },
     journal() {
       if (shell.get().modal?.kind === 'menu') shell.set({ modal: null });
-      journalOpen = !journalOpen;
-      if (journalOpen) chronicleShown = CHRONICLE_PAGE;
-      renderAll(journalOpen);
-      renderShell(shell.get());
+      shell.set({ journal: !shell.get().journal });
     },
     mute() {
       platform.audio.setMuted(!platform.audio.muted());
@@ -421,7 +419,7 @@ export function createPanels({
       renderToast(state);
     }),
     platform.device.onChange(profile => {
-      if (small(profile) && journalOpen) journalOpen = false;
+      if (small(profile) && journalOpen) shell.set({ journal: false });
       // 键鼠和触屏说“怎么做”的话不一样，手记和“下一步”跟着重写
       renderAll();
       renderShell(shell.get());
@@ -436,6 +434,7 @@ export function createPanels({
     refresh: renderAll,
     destroy() {
       offs.forEach(off => off());
+      shell.set({ journal: false });
       awards.stop();
       captions.destroy();
       root.innerHTML = '';

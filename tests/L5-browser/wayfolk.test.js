@@ -6,14 +6,15 @@ import { WAYFOLK, WAYFOLK_RULES as R, WAYFOLK_TALK } from '../../src/content/way
 import { newGame, settle } from '../helpers.js';
 import { frames, launch, serve, shot, until } from './browser.js';
 
-async function start(browser, port, map, weather = 'sunny') {
+async function start(browser, port, map, weather = 'sunny', minute = R.morningEnd + 5) {
   const g = newGame(1);
   settle(g);
   const save = structuredClone(g.save());
   const w = save.state.world;
-  w.clock.minute = R.morningEnd + 5;
+  w.clock.minute = minute;
   w.weather.now = weather;
-  Object.assign(w.people.hero, { map, x: 13, y: 15, dir: 'up' });
+  const [x, y] = weather === 'sunny' ? [13, 15] : [15, 17];
+  Object.assign(w.people.hero, { map, x, y, dir: 'up' });
   const page = await browser.newPage({
     viewport: { width: 844, height: 390 },
     isMobile: true,
@@ -87,7 +88,6 @@ async function churnChat(page) {
         s.player.px = folk.x;
         s.player.py = folk.y;
         s.player.sync();
-        document.querySelectorAll('.caption').forEach(node => node.remove());
       };
       const saw = [];
       const off = shell.subscribe(state => {
@@ -105,6 +105,28 @@ async function churnChat(page) {
   );
 }
 
+async function transition(page, minute) {
+  return page.evaluate(
+    ({ minute, fade }) => {
+      const { game, world } = window.__dao;
+      const s = world.scene();
+      const alphas = () => s.children.list.filter(x => x.name === 'wayfolk').map(x => x.alpha);
+      const before = alphas();
+      const out = game.dispatch('clock.advance', { minutes: minute - game.ask('clock').minute });
+      if (!out.ok) throw Error(out.reason);
+      s.extras.frame(0);
+      const start = alphas();
+      s.extras.frame(fade / 2);
+      const midway = alphas();
+      s.extras.frame(fade / 2 + 1);
+      return { before, start, midway, after: alphas() };
+    },
+    { minute, fade: R.fade },
+  );
+}
+
+const journalOpen = page => page.evaluate(() => window.__dao.shell.get().journal);
+
 test('溪边路人会走、不挡路，手记中不说话，夜里和院里看不见', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
@@ -114,8 +136,13 @@ test('溪边路人会走、不挡路，手记中不说话，夜里和院里看�
   const server = await serve(out);
   t.after(() => server.close());
   const port = server.address().port;
-  const creek = await start(browser, port, 'creek');
-  await frames(creek, 4);
+  const creek = await start(browser, port, 'creek', 'sunny', R.morningEnd - 5);
+  await frames(creek, 35);
+  const arrival = await transition(creek, R.morningEnd);
+  const added = WAYFOLK.creek.count[1] - WAYFOLK.creek.count[0];
+  assert.deepEqual(arrival.start.slice(-added), Array(added).fill(0));
+  assert.deepEqual(arrival.midway.slice(-added), Array(added).fill(0.5));
+  assert.deepEqual(arrival.after, Array(WAYFOLK.creek.count[1]).fill(1));
   const initial = await sprites(creek);
   assert.equal(initial.length, WAYFOLK.creek.count[1]);
   await shot(creek, '223-creek-day.png');
@@ -123,22 +150,31 @@ test('溪边路人会走、不挡路，手记中不说话，夜里和院里看�
   await frames(creek, Math.ceil(60 * (R.linger[1] + 1)));
   assert.notDeepEqual(await sprites(creek), initial, '白天路人动过');
   const journal = creek.getByRole('button', { name: '手记', exact: true });
+  assert.equal(await journalOpen(creek), false);
   await journal.click();
+  assert.equal(await journalOpen(creek), true);
   assert.ok(await creek.locator('[data-id="journal"]').isVisible());
   assert.deepEqual(await churnChat(creek), []);
   await creek.getByRole('button', { name: '收起手记' }).click();
+  assert.equal(await journalOpen(creek), false);
   assert.ok((await churnChat(creek)).length > 0, '同地点收起手记后可听到闲话');
 
-  await advance(creek, R.close);
-  assert.deepEqual(await sprites(creek), []);
+  await advance(creek, R.close - 5);
+  await frames(creek, 35);
+  const departure = await transition(creek, R.close);
+  assert.equal(departure.start.length, WAYFOLK.creek.count[2]);
+  assert.ok(departure.start.every(alpha => alpha === 1));
+  assert.ok(departure.midway.every(alpha => alpha === 0.5));
+  assert.deepEqual(departure.after, []);
   await advance(creek, R.close + 60);
   await frames(creek, 120);
   await shot(creek, '223-creek-night.png');
   await creek.close();
 
   const rain = await start(browser, port, 'creek', 'drizzle');
-  await frames(rain, 3);
+  await frames(rain, 45);
   assert.equal((await sprites(rain)).length, WAYFOLK.creek.count[1] * R.wetScale);
+  await shot(rain, '223-creek-wet.png');
   await rain.close();
 
   const tea = await start(browser, port, 'tea');

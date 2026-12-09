@@ -55,6 +55,7 @@ export const WAYFOLK_RULES = {
   fairLess: 1,
   guestChance: 0.3, // 每张图抽一次；有外乡人也只占一个位置。
   speed: 32,
+  fade: 500,
   linger: [3, 8],
   every: [28, 46],
   hear: 4,
