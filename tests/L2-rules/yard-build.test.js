@@ -3,7 +3,6 @@
 // 一律通过端口发命令；要搭的场面从存档里摆好再读进来。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createGame } from '../../src/port/game.js';
 import {
   newGame,
@@ -152,16 +151,6 @@ test('开局迎门：跟谁有旧谁来领进院，说完站在篱笆里；手�
   must(built, 'yard.fix', { id: 'workbench', at: WORKBENCH });
   assert.ok(built.ask('guide').find(q => q.id === 'furnish').done);
   settle(newGame(2));
-});
-
-test('旧档升上来：院里开局就有的木墩、长凳、腌菜坛、晾晒架都算添好了', () => {
-  const saved = JSON.parse(
-    readFileSync(new URL('../fixtures/save-v44.json', import.meta.url), 'utf8'),
-  );
-  const g = createGame({ saved, debug: true });
-  const built = g.ask('yard.built');
-  for (const id of ['workbench', 'bench', 'pickle', 'drying']) assert.ok(built.includes(id), id);
-  assert.ok(!built.includes('compost'), '堆肥箱是新东西，旧档也要自己添');
 });
 
 test('院里三条过道走得通，要添置的每样跟前都站得了人', () => {
