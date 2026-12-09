@@ -12,6 +12,7 @@
 
 /**
  * 一件局面：kind 哪一种；a 找谁来演（村民编号，或 {tempers} 有这几样性情之一的人），b 另一个人（可没有）；
+ * playerOnly 只由玩家接，错过直接过期；
  * place、spot、slots 那人这几段站在哪儿（不写就在原处，说上话就能碰上）；doing 看人页上那一句；
  * say 他开口那一句（轮换），bsay b 插的那一句（说话时并在前头），story 碰上那一下冒在画面下方的旁白；
  * opts 你能怎么做；echo 第二天谁见面提一句 [谁, 话]（'a' 就是演 a 的那位）。
@@ -27,28 +28,24 @@
 export const SCENES = Object.freeze({
   // —— 头三天找上门的事（G-27 第三节）——
   'door.salt': {
-    kind: 'door', a: 'gui', place: 'yard', spot: 'gate.0', slots: [0, 1, 2],
+    kind: 'door', a: 'gui', place: 'yard', spot: 'gate.0', slots: [0, 1, 2], playerOnly: true,
     doing: '端着空盐罐站在你院门口',
     say: ['“新邻居，盐罐见底借半勺盐？顺嘴跟你说句村里新鲜事……”', '“借点盐应应急！刚听见茶摊说阿满和石伯的事，你可别外传……”'],
     gossip: ['听说阿满上回帮镇上垫菜钱差点被拖黄，急得在茶摊拍桌子呢！', '还有呀，石伯嫌杂货铺新菜种贵了一文，跟小乔拌了半晌嘴！'],
     opts: [
       { key: 'chat', label: '借盐也跟着细聊', temper: 'gregarious', tags: ['chat'], cost: { salt: 1 },
-        alone: '{by}在盐罐边多聊了两句。',
         reply: '“哈哈我就爱跟爽快人唠嗑！盐明儿还你，咱常走动！”', like: [['a', 'warm']], gossip: true },
       { key: 'quiet', label: '借盐，笑笑不接话', temper: 'calm', cost: { salt: 1 },
-        alone: '{by}问清借盐的事，笑笑就各忙各的。',
         reply: '“哟，你倒嘴严稳当！行，盐收着，嫂子不耽误你干活。”', like: [['a', 'helped']] },
       { key: 'hush', label: '劝别往外头乱传', temper: 'honest', tags: ['fair'], cost: { salt: 1 },
-        alone: '{by}劝了一句，乡邻的事不要传远。',
         reply: '“哎呀说得对，都是自家乡邻，嫂子这张嘴以后收敛些！”', like: [['a', 'helped'], ['aman', 'fair'], ['shi', 'fair']] },
       { key: 'pry', label: '顺嘴反套更多底细', temper: 'paranoid', tags: ['pry'], cost: { salt: 1 },
-        alone: '{by}问了两句，闲话到这里就打住了。',
         reply: '“瞧你打听得这么细，放心吧，咱村人大多实在着呢！”', news: true },
     ],
     echo: ['aman', '“昨儿桂嫂是不是去你院门口唠嗑了？她那大喇叭全村都听得见！”'],
   },
   'door.coins': {
-    kind: 'door', a: 'qiao', place: 'market', slots: [0, 1, 2, 3],
+    kind: 'door', a: 'qiao', place: 'market', slots: [0, 1, 2, 3], playerOnly: true,
     doing: '低头数着钱匣里的铜板',
     say: ['“咦，钱匣对不上数……刚才是不是多找了谁？”'], // 补
     story: ['刚出杂货铺两步，低头一数，小乔忙乱间竟多找了你三文钱。', '小乔正忙着抱下货架上的掌柜，塞进你手心的铜板多出了三文。'],

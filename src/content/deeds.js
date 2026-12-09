@@ -52,7 +52,6 @@ export const DEED_ROLL = Object.freeze({ threshold: 25, jitter: 12 });
 
 /** 不是动作、但也留见闻的事：玩家昧下东西被看见、谁憋不住了、谁用毛病解闷。 */
 const SCENE_DOINGS = {
-  'door.salt': '{a}在{place}把借盐的事说开了',
   'door.ferry': '{a}在{place}拿了个主意，把挪货筐的事收了尾',
   'year.flood': '{a}在{place}拿了个主意，应付那场积水',
   'year.drought': '{a}在{place}拿了个主意，井边的争执散了',

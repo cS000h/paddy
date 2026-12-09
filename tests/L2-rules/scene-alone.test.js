@@ -89,16 +89,17 @@ function dawn(live) {
 
 test('真实过夜排掉旧局面，记见闻但不记缘由、不发玩家奖惩', () => {
   const before = dawn([]);
-  const after = dawn([scene('door.salt', 'gui'), ...expired.slice(3, 5)]);
-  assert.deepEqual(after.settled, dawn([scene('door.salt', 'gui')]).settled);
+  const live = [scene('year.flood', 'shi')];
+  const after = dawn([...live, scene('hope.gui', 'gui')]);
+  assert.deepEqual(after.settled, dawn(live).settled);
   assert.equal(after.settled.length, 1);
-  assert.equal(after.settled[0].by, 'gui');
-  assert.equal(after.settled[0].pick, 'chat');
+  assert.equal(after.settled[0].by, 'shi');
+  assert.equal(after.settled[0].pick, 'dig');
   assert.ok(after.settled[0].why.includes('at.temper'));
   const w = after.g.save().state.world;
   const ref = before.g.save().state.world;
   assert.equal(w.witness.seq, ref.witness.seq + 1);
-  const item = w.witness.list.find(x => x.act === 'door.salt');
+  const item = w.witness.list.find(x => x.act === 'year.flood');
   assert.ok(item && !Object.hasOwn(item, 'why') && !Object.hasOwn(item, 'line'));
   assert.deepEqual(w.scenes.done, ref.scenes.done);
   assert.deepEqual(w.scenes.echo, ref.scenes.echo);
@@ -107,6 +108,15 @@ test('真实过夜排掉旧局面，记见闻但不记缘由、不发玩家奖�
   assert.deepEqual(after.g.ask('pack'), before.g.ask('pack'));
   assert.equal(w.vitals.hero.energy, ref.vitals.hero.energy);
   assert.ok(!w.scenes.live.some(e => e.until < w.clock.day));
+});
+
+test('只给玩家的借盐和多找钱到期不自行了结，也不留见闻', () => {
+  const before = dawn([]);
+  const after = dawn([scene('door.salt', 'gui'), scene('door.coins', 'qiao')]);
+  assert.deepEqual(after.settled, []);
+  const w = after.g.save().state.world;
+  assert.deepEqual(w.witness, before.g.save().state.world.witness);
+  assert.ok(!w.scenes.live.some(e => e.id === 'door.salt' || e.id === 'door.coins'));
 });
 
 test('乡邻自行了结的见闻能在原有招呼里说出来', () => {

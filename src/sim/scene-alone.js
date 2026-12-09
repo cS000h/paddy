@@ -92,13 +92,13 @@ function finish(e, def, people, top, closest) {
   };
 }
 
-/** 一位乡邻一早至多接一件；不替玩家接多找的钱，也不碰盼头。 */
+/** 一位乡邻一早至多接一件；不碰只给玩家的局面和盼头。 */
 export function settleScenes(w, positions, api) {
   const busy = new Set();
   const result = [];
   for (const e of w.scenes.live) {
     const def = SCENES[e.id];
-    if (e.until >= w.clock.day || def.kind === 'hope' || e.id === 'door.coins') continue;
+    if (e.until >= w.clock.day || def.kind === 'hope' || def.playerOnly) continue;
     const people = candidates(def, e, positions);
     const scores = sceneScores(w, e, people, busy, api);
     const eligible = scores.filter(x => x.eligible);
