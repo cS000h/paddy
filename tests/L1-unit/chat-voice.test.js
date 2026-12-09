@@ -78,11 +78,12 @@ test('见闻只取说话人知道且没有参与的事，同日闲聊排在后�
   assert.match(chatVoice(w, 'aman', 'good').facts.hearsay, /闲聊/u);
 });
 
-test('只有当天首次聊新闻会附送一句并发请求', () => {
+test('先打招呼后首次聊近况仍会附送一句并发请求，重复问被拒后不发请求', () => {
   const pack = { fallback: '听说桂嫂给小乔捎了点吃的。' };
   let requested = 0;
   let modal = { kind: 'talk', who: 'aman' };
   let row;
+  let askedNews = false;
   const actions = encounterActions({
     game: { ask: query => (query === 'chat.voice' ? pack : [row]) },
     shell: {
@@ -100,16 +101,22 @@ test('只有当天首次聊新闻会附送一句并发请求', () => {
         requested++;
       },
     },
-    run: (_command, input) => ({
-      ok: true,
-      facts: [{ type: 'person.talked', data: { ...input, line: '原话。' } }],
-    }),
+    run: (_command, input) => {
+      if (input.topic === 'news' && askedNews) return { ok: false, reason: '今天已经聊过了。' };
+      if (input.topic === 'news') askedNews = true;
+      return {
+        ok: true,
+        facts: [{ type: 'person.talked', data: { ...input, line: '原话。' } }],
+      };
+    },
   });
   const pick = (topic, gained) => {
     row = { key: topic, command: 'talk', result: 'person.talked', input: { topic, gained } };
     actions.encounterPick({ key: topic });
   };
-  pick('news', true);
+  pick('life', true);
+  assert.equal(modal.chat, null);
+  pick('news', false);
   assert.equal(modal.line, '原话。');
   assert.equal(modal.chat.text, pack.fallback);
   const render = chat => encounterView({ ...modal, chat }, { ask: () => [] }, {});
@@ -118,9 +125,8 @@ test('只有当天首次聊新闻会附送一句并发请求', () => {
   assert.match(render({ ...modal.chat, ai: true }), /原话。<\/p><p class="say">.*AI 生成/u);
   pick('news', false);
   assert.equal(modal.chat, null);
-  pick('life', false);
-  assert.equal(modal.chat, null);
-  pick('life', true);
+  assert.equal(modal.line, '今天已经聊过了。');
+  pick('sky', false);
   assert.equal(modal.chat, null);
   assert.equal(requested, 1);
 });

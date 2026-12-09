@@ -28,10 +28,9 @@ export function encounterActions({ game, shell, run, here, world, voice, report 
       if (!out.ok) return edit(m, { line: out.reason, pending: null, group: '' });
       const result = out.facts.find(f => f.type === row.result)?.data;
       const line = result?.line || row.line;
+      // 「聊近况」一天只能成功一次，打招呼已经结算过的好感不影响附句。
       const item =
-        result?.topic === 'news' && result.gained
-          ? game.ask('chat.voice', result.to, m.opening ?? m.line)
-          : null;
+        result?.topic === 'news' ? game.ask('chat.voice', result.to, m.opening ?? m.line) : null;
       if (row.command === 'visit.meet') {
         shell.set({ modal: null });
         world.perform('sip', { then: () => shell.toast(line) });
