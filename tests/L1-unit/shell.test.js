@@ -199,6 +199,26 @@ test('自动农具：先锄、润土、下种、看地，成熟时优先采收',
   assert.equal(fieldTool({ crop: 'qingcai', water: 0, age: 3 }), 'hand');
 });
 
+test('自动印章：收和浇优先，有草先拔，天黑才能捉虫', () => {
+  const plot = {
+    crop: 'qingcai',
+    age: 1,
+    wet: true,
+    needsWater: true,
+    weeds: true,
+    bugs: true,
+    options: [{ kind: 'bugs', reason: '晚上打着灯再捉' }],
+  };
+  assert.equal(fieldTool({ ...plot, age: 3 }), 'hand');
+  assert.equal(fieldTool(plot), 'can');
+  plot.needsWater = false;
+  assert.equal(fieldTool(plot), 'weed');
+  plot.weeds = false;
+  assert.equal(fieldTool(plot), null);
+  plot.options[0].reason = null;
+  assert.equal(fieldTool(plot), 'bugs');
+});
+
 test('小工具：格子换算、朝向、天色', () => {
   assert.deepEqual(tileOf(40, 31), { x: 2, y: 1 });
   assert.equal(dirTo({ x: 1, y: 1 }, { x: 4, y: 2 }), 'right');

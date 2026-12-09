@@ -16,6 +16,7 @@ export function createShellState({ onError = null } = {}) {
     held: null, // 拿在手里的是行囊里哪一格（pack 查询里 slots 的 key），null 是空着手
     servings: null, // 灶台上一锅拨几份，记着上回选的；null 是照下锅几样定
     modal: null, // 弹着的东西：null，或 {kind: 'talk' | 'sleep' | 'sign' | 'notes', …}
+    peek: null, // 看地小卡跟着地块和站位走，不影响暂停
     hint: null, // 面前这一格能做什么：{text, ok}
     feastPick: null, // 还没确认的宴席选择，不进存档
     feastStage: false, // 开席放映期间隐藏事件线索提示
@@ -30,6 +31,7 @@ export function createShellState({ onError = null } = {}) {
     /** 改一部分状态；没有变化就不通知。 */
     set(patch) {
       const next = { ...state, ...patch };
+      if (next.modal) next.peek = null;
       if (Object.keys(next).every(k => next[k] === state[k])) return;
       state = Object.freeze(next);
       notifyAll(listeners, [state], onError, 'shell');

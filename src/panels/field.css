@@ -1,0 +1,135 @@
+.field-peek {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(310px, calc(100% - 12px));
+  max-height: calc(100% - 12px);
+  overflow: auto;
+  padding: 7px 9px;
+  border: 2px solid #846446;
+  border-radius: 4px;
+  background: #fff4da;
+  color: #493a2a;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: auto;
+}
+
+.field-peek header,
+.field-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.field-peek header strong {
+  color: #483522;
+}
+
+.field-peek header button:last-child {
+  margin-left: auto;
+}
+
+.field-peek button {
+  display: inline-block;
+  padding: 2px 5px;
+  color: inherit;
+  border: 1px solid #c6a980;
+  background: #fbebc8;
+  font: inherit;
+}
+
+.field-peek .field-uproot {
+  color: #756351;
+  background: transparent;
+}
+
+.field-growth {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.field-growth i {
+  width: 6px;
+  height: 8px;
+  border: 1px solid #a39984;
+  background: #e5dbc6;
+}
+
+.field-growth .grown {
+  background: #86a15c;
+}
+
+.field-effects {
+  margin: 5px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.field-effects span {
+  display: inline-block;
+  width: 14px;
+}
+
+.field-effects .good {
+  color: #52623e;
+}
+
+.field-effects .warn,
+.field-effects .bad {
+  color: #8e381d;
+}
+
+.field-peek p {
+  margin: 4px 0 0;
+}
+
+.field-peek summary {
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.field-peek .field-expand {
+  display: none;
+}
+
+.compact .field-peek:not([data-expanded='true']) > :not(header),
+.field-short:not([data-expanded='true']) > :not(header) {
+  display: none;
+}
+
+.compact .field-peek .field-expand,
+.field-short .field-expand {
+  display: inline-block;
+}
+
+.compact .field-peek[data-expanded='true'],
+.field-short[data-expanded='true'] {
+  width: min(205px, calc(100% - 12px));
+  max-height: 40%;
+}
+.field-effects .field-icon {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 1px;
+  border: 1px solid currentColor;
+  vertical-align: 1px;
+}
+
+.field-icon[data-effect='water'] {
+  border-radius: 65% 65% 65% 10%;
+  transform: rotate(-45deg);
+}
+
+.field-icon[data-effect='fert'] {
+  box-shadow: inset 0 -3px currentColor;
+}
+
+.field-icon[data-effect='pests'] {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px #fff4da,
+    inset 0 0 0 5px currentColor;
+}

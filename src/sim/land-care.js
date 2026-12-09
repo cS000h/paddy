@@ -1,5 +1,6 @@
 import { pauseOf } from './sowing.js';
 import { SOWING } from '../content/sowing.js';
+import { FIELD_EFFECTS as E } from '../content/field-effects.js';
 import { FIELD_ADVICE } from '../content/encounters.js';
 import { CROPS, SOIL, isRipe } from '../content/items.js';
 import { FIELD_ODDS } from '../content/quality.js';
@@ -44,6 +45,37 @@ export function fieldAdvice(p, day) {
             : p.weeds
               ? FIELD_ADVICE.weeds
               : FIELD_ADVICE.watered;
+}
+
+function effectsOf(p, soil, resumes) {
+  const effects = [];
+  if (resumes) effects.push({ id: 'season', tone: 'warn', text: E.season(resumes) });
+  else if (p.crop && !isRipe(p.crop, p.age)) {
+    const tone = { moist: 'good', thirsty: 'warn', dry: 'bad', soggy: 'bad' };
+    effects.push({ id: 'water', tone: tone[soil], text: E[soil] });
+  }
+  const fert =
+    p.fert === 0
+      ? 'spent'
+      : p.fert <= SOIL.fertPoor
+        ? 'poor'
+        : p.fert >= SOIL.fertRich
+          ? 'rich'
+          : 'normal';
+  const tone = { spent: 'bad', poor: 'warn', rich: 'good', normal: 'plain' };
+  effects.push({
+    id: 'fert',
+    tone: tone[fert],
+    text: fert === 'normal' ? E.normal(SOIL.fertRich) : E[fert],
+  });
+  if (p.weeds || p.bugs) {
+    effects.push({
+      id: 'pests',
+      tone: 'warn',
+      text: [p.weeds && E.weeds, p.bugs && E.bugs].filter(Boolean).join('；'),
+    });
+  }
+  return effects;
 }
 
 export function installLandCare(ctx, plotAt) {
@@ -102,11 +134,14 @@ export function installLandCare(ctx, plotAt) {
     const p = plotAt(w, people.me(w).map, x, y);
     if (!p) return null;
     const c = p.crop ? CROPS[p.crop] : null;
+    const pause = pauseOf(p, w.clock.day);
+    const soil = soilOf(p, w.clock.day);
     return {
       ...p,
-      ...pauseOf(p, w.clock.day),
+      ...pause,
       advice: fieldAdvice(p, w.clock.day),
-      soil: soilOf(p, w.clock.day),
+      soil,
+      effects: effectsOf(p, soil, pause.resumes),
       daysLeft: daysLeft(p),
       needsWater: needsWater(p, w.clock.day),
       name: c?.name || '空地',

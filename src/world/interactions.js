@@ -227,6 +227,16 @@ export function hintFor(scene, t) {
   const care = careNote(plot);
   if (!tool)
     return { text: care || '看看这格地', verb: '看地', tool: null, ok: true, care: !!care };
+  if (tool === 'weed' || tool === 'bugs') {
+    const cost = game.ask('action.cost', tool);
+    return {
+      tool,
+      verb: cost.label,
+      text: `${cost.label} · ${costText(cost)}`,
+      ok: true,
+      care: true,
+    };
+  }
   const reason = game.ask('farm.why', tool, t.x, t.y, scene.at(), state.seed);
   const cost = costText(game.ask('action.cost', tool));
   const text = (reason || `${toolVerb(tool)} · ${cost}`) + (care ? ` · ${care}` : '');

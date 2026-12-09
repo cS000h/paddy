@@ -16,6 +16,9 @@ import { PEOPLE } from '../content/people.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
 import './chronicle.css';
+import './field.css';
+import { fieldView } from './field.js';
+import { bindFieldPeek } from './field-peek.js';
 import './feast-stage.css';
 import { bindStick } from './stick.js';
 import { createCaptions, typeOut } from './captions.js';
@@ -42,6 +45,7 @@ const worthSaying = e => {
  * @param {object} deps.actions 按钮名字 → 做什么（app 提供）
  * @param {() => object|undefined} deps.here 操控的人此刻站在哪一格
  * @param {(who?: string) => ({x: number, y: number}|null)} [deps.spot] 人物头顶的画面位置
+ * @param {(peek: object) => object | null | undefined} [deps.fieldScreen] 田地的界面位置
  * @param {(error: unknown, where: string) => void} [deps.report] 面板里出错交给谁（默认抛出）
  * @param {(visible: Array<string | undefined>) => void} [deps.onPlaylogPanels]
  *   向试玩记录报告当前打开的面板；列表里的 undefined 表示没有面板。
@@ -61,6 +65,7 @@ export function createPanels({
   voiceLine = offlineVoiceLine,
   voiceAlias = () => undefined,
   spot = () => null,
+  fieldScreen = () => null,
   skipFeast = () => {},
   report = error => {
     throw error;
@@ -68,6 +73,7 @@ export function createPanels({
 }) {
   root.innerHTML = `${HUD_HTML}
     <aside class="card journal" data-id="journal" hidden></aside>
+    <aside class="field-peek" data-id="fieldPeek" hidden aria-label="看地"></aside>
     <div class="hint" data-id="hint" hidden></div>
     <div class="feast-tag" data-id="feastTag" hidden></div>
     <div class="feast-bar" data-id="feastPick" hidden></div>
@@ -82,6 +88,19 @@ export function createPanels({
   const speakerName = id => PEOPLE[id]?.name ?? game.ask('passers').find(p => p.id === id)?.name;
   const captions = createCaptions(root, spot, speakerName);
   const awards = createAwards(root, slip => slip.sound && platform.audio.play(slip.sound));
+  const peek = bindFieldPeek(el, platform.viewport, fieldScreen, report);
+  function renderField(state) {
+    const card = state.peek && !state.modal && !root.classList.contains('drawer-open');
+    if (card) {
+      const oddsOpen = el.fieldPeek.querySelector('details')?.open;
+      fill(el.fieldPeek, fieldView(state.peek, game, here()));
+      const odds = el.fieldPeek.querySelector('details');
+      if (odds && oddsOpen) odds.open = true;
+      const expand = el.fieldPeek.querySelector('.field-expand');
+      if (expand && el.fieldPeek.dataset.expanded === 'true') expand.textContent = '收拢';
+    } else fill(el.fieldPeek, '');
+    peek.show(card ? state.peek : null);
+  }
   const small = profile => profile.narrow || profile.compact;
   const touch = () => platform.device.profile().touch;
   let journalOpen = false;
@@ -211,6 +230,7 @@ export function createPanels({
     }
     syncStamp(el.do, state.feastPick ? feastStamp : state.hint);
     syncToolbar(el, state);
+    renderField(state);
     renderModal(state);
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
       /** @type {HTMLElement} */ (el.modal.querySelector('.main'))?.focus();
@@ -249,6 +269,7 @@ export function createPanels({
 
   // 只和这块屏幕有关的几件事，面板自己办：开合手记、声音、全屏、菜单、看身上的数
   const LOCAL = {
+    fieldExpand: () => peek.expand(),
     journalTab({ tab }) {
       if (tab !== journalTab) chronicleShown = CHRONICLE_PAGE;
       journalTab = tab;
@@ -361,6 +382,7 @@ export function createPanels({
   let lastNext = '';
 
   const offs = [
+    peek.destroy,
     animateFishing(root, shell, actions, platform),
     animateToss(root, shell, actions),
     animateFire(root, shell, actions, game, platform),
@@ -378,6 +400,7 @@ export function createPanels({
       const goal = el.next.querySelector('[data-step]')?.getAttribute('data-step');
       if (goal && goal !== lastNext) nudgeNext();
       lastNext = goal;
+      if (shell.get().peek) renderField(shell.get());
       if (shell.get().modal) renderModal(shell.get(), true);
     }),
     shell.subscribe(state => {

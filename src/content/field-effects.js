@@ -1,0 +1,16 @@
+export const FIELD_EFFECTS = {
+  moist: '明早够长',
+  thirsty: '明早晴天就不够',
+  dry: '不浇明早不长',
+  soggy: '泡着不长',
+  rich: '多收一份',
+  poor: '少收一份',
+  spent: '少收一份，还隔天才长',
+  normal: n => `施肥到 ${n} 多收一份`,
+  weeds: '有草：隔天才长',
+  bugs: '有虫：少收一份，天黑才捉得到',
+  night: '天黑后再来捉',
+  season: resumes => `过季了，${resumes}`,
+  drain: '开沟：大雨天不积水，菜不泡根；一格挖一回，管到底',
+  manure: (loss, rich) => `施肥：收一茬地力掉 ${loss}，地力 ${rich} 以上多收一份`,
+};

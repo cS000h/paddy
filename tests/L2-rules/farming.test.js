@@ -212,7 +212,9 @@ test('收过第一茬以后地里会长草：画地的答案里看得见，拔�
     plot = plotAt(g, FIELD.x, FIELD.y);
   }
   assert.equal(plot.weeds, true, '一个月里总该长一回草');
-  assert.equal(plot.weeds, g.ask('farm.detail', FIELD.x, FIELD.y).weeds);
+  const detail = () => g.ask('farm.detail', FIELD.x, FIELD.y);
+  assert.equal(plot.weeds, detail().weeds);
+  assert.match(detail().effects.find(e => e.id === 'pests').text, /有草：隔天才长/);
   must(g, 'farm.care', { ...FIELD, kind: 'weed' });
   assert.equal(plotAt(g, FIELD.x, FIELD.y).weeds, false);
 });
@@ -237,6 +239,15 @@ test('春末青菜能播，过夏停长且不催浇水，入秋恢复；南瓜�
       assert.deepEqual(
         [p.age, p.paused, p.resumes, p.needsWater],
         [0, 'season', '入秋接着长', false],
+      );
+      assert.deepEqual(p.effects[0], {
+        id: 'season',
+        tone: 'warn',
+        text: '过季了，入秋接着长',
+      });
+      assert.equal(
+        p.effects.some(e => e.id === 'water'),
+        false,
       );
       assert.equal(plotAt(g, FIELD.x, FIELD.y).paused, 'season');
     } else assert.equal(p.paused, null);
@@ -330,6 +341,7 @@ test('连续大雨泡田，查询显示积水；成熟作物剩零个清早', ()
   const p = g.ask('farm.detail', FIELD.x, FIELD.y);
   assert.ok(p.water > 28);
   assert.equal(p.soil, 'soggy');
+  assert.deepEqual(p.effects[0], { id: 'water', tone: 'bad', text: '泡着不长' });
   assert.equal(plotAt(g, FIELD.x, FIELD.y).soil, p.soil);
   const ripe = newGame();
   growOne(ripe);

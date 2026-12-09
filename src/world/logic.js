@@ -110,8 +110,10 @@ export function sideSpot(walk, from, target, toll = null) {
 export function fieldTool(plot) {
   if (!plot) return 'hoe';
   if (plot.crop && isRipe(plot.crop, plot.age)) return 'hand';
-  if (!plot.crop) return plot.wet ? 'seed' : 'can';
-  return plot.needsWater ? 'can' : null;
+  if (plot.needsWater || (!plot.crop && !plot.wet)) return 'can';
+  if (plot.weeds) return 'weed';
+  if (plot.bugs && plot.options?.some(o => o.kind === 'bugs' && !o.reason)) return 'bugs';
+  return plot.crop ? null : 'seed';
 }
 
 /** 工具 → 对应的命令。 */
