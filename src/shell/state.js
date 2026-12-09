@@ -10,7 +10,8 @@ import { notifyAll } from './notify.js';
  */
 export function createShellState({ onError = null } = {}) {
   let state = Object.freeze({
-    seed: 'seed.qingcai',
+    seed: null,
+    seedBar: false,
     tool: TOOLS[0].id, // 当前工具
     manualTool: false,
     held: null, // 拿在手里的是行囊里哪一格（pack 查询里 slots 的 key），null 是空着手

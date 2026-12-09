@@ -10,7 +10,7 @@ export const GOALS = Object.freeze([
   {
     id: 'sow',
     on: 'plot.sown',
-    text: '润土，撒下一把青菜种',
+    text: '润土，撒下一把菜种',
     hint: '先给松好的土浇水，再面朝润过的地{do}；水壶空了去井边打水',
   },
   {
@@ -49,7 +49,7 @@ export const GOALS = Object.freeze([
   {
     id: 'harvest',
     on: 'crop.harvested',
-    text: '收第一棵青菜',
+    text: '收第一茬菜',
     hint: '每天浇水，三个早晨之后就能收',
   },
   {

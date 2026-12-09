@@ -1,9 +1,12 @@
 // 看天、挑菜种、看一格地并照料它。
-import { CROPS, ITEMS, SOIL } from '../content/items.js';
+import { SEED_TEXT } from '../content/sowing.js';
+import { seedLabel } from '../shell/seeds.js';
+import { CROPS, SOIL } from '../content/items.js';
 import { FIELD_WEATHER_TIP } from '../content/weather.js';
 import { CALENDAR } from '../content/calendar.js';
 import { FIELD_EFFECTS } from '../content/field-effects.js';
-import { button, actions, close, esc, title, para, itemRow, itemList } from './html.js';
+import { button, actions, close, esc, title, para } from './html.js';
+import { itemImg } from './icons.js';
 
 export function weatherView(m, game) {
   const w = game.ask('weather');
@@ -29,31 +32,25 @@ export function weatherView(m, game) {
     )}`;
 }
 
-export function seedsView(m, game, at) {
+export function seedBar(game, at) {
+  const { season } = game.ask('clock');
   const rows = game
     .ask('farm.seeds', at)
-    .map(({ seed, crop: id, n, where, why, canSow, inTime }) => {
-      const crop = CROPS[id];
-      const when = crop.seasons.map(i => CALENDAR.seasons[i]).join('、');
-      const grow = `${when} · ${crop.days}日长成${crop.regrow ? ' · 留根再长' : ''}`;
-      return itemRow({
-        icon: crop.seed,
-        name: ITEMS[crop.seed].name,
-        count: n,
-        notes: [
-          grow,
-          why ||
-            (inTime ? (where === 'home' ? '从橱柜取' : '先用行囊里的') : '季末了，这茬来不及长成'),
-        ],
-        acts: button('seedChoose', '拿来播种', {
-          data: { seed: crop.seed },
-          disabled: !canSow,
-        }),
-      });
-    });
-  return `${title('挑菜种', '在自家院里，也能用橱柜里的菜种')}
-    ${itemList(rows, '')}
-    ${actions(close('收好', false))}`;
+    .filter(row => row.n)
+    .map(row =>
+      button('seedChoose', row.name, {
+        cls: row.inTime ? 'seed-choice' : 'seed-choice seed-late',
+        data: { seed: row.seed },
+        disabled: !row.canSow,
+        html: `${itemImg(row.seed)}<span>${esc(row.name)} ×${row.n}
+          ${row.where === 'home' ? `<b>${SEED_TEXT.home}</b>` : ''}
+          <small>${esc(seedLabel(row, season))}</small></span>`,
+      }),
+    );
+  return `<div class="seed-choices">
+      ${button('seedChoose', SEED_TEXT.auto, { data: { seed: '' } })}
+      ${rows.join('') || `<span>${SEED_TEXT.empty}</span>`}
+    </div>${para(SEED_TEXT.sources)}`;
 }
 
 const CARE = {
