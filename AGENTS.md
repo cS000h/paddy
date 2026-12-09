@@ -53,44 +53,46 @@ npm run art:sheet # 不开浏览器，把整张场景和素材导出到 .cache/ 
 
 ## 改动放在哪儿
 
-| 想做的事                               | 改哪里                                                                                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 改提示词或人物口吻                     | `src/content/voice/prompts.js`，并把 `VOICE_REV` 加一                                                                                                    |
-| 改文案字数或禁用词                     | `src/content/voice/rules.js`，网关和游戏同时生效                                                                                                         |
-| 改叙事网关                             | `server/`                                                                                                                                                |
-| 加一种作物、物品、台词，调数值         | `src/content/`                                                                                                                                           |
-| 改浇水、干湿、天气给地加减的水         | `src/content/items.js` 的 `SOIL`、`src/content/weather.js`；跑 `node tools/farm-sim.mjs 100 all` 看四季                                                  |
-| 改乡邻去哪儿、几点回家                 | `src/content/people.js` 的 `ROUTINES`、`ROUTINE_DAY`                                                                                                     |
-| 改做完一件事后的那段话                 | `src/content/life-text.js`；规则把它写进事实的 `line`，画面照着显示                                                                                      |
-| 加一条玩法规则                         | `src/sim/plugins/` 里加一个插件，列进 `src/sim/index.js` 的 `PLUGINS`；验收：新玩法至少有一个[玩家可见出口](docs/玩法出口表.md)，PR 写明是哪一个。       |
-| 让画面知道一件新的事                   | 规则里 `fact(...)` 发事实，或 `queries.define(...)` 定义查询；再更新 L3 的端口清单                                                                       |
-| 加一张地图、一种物件                   | `src/content/maps/`（数据）+ `src/art/`（画法，登记进 `art/index.js`）                                                                                   |
-| 换一张图的画法，或换成手绘图           | `src/art/index.js` 里换它的来源，别处不动                                                                                                                |
-| 加一个村民会做的动作（借、帮、传……）   | 数和见闻的话在 `src/content/deeds.js`（新动作往 `DEEDS` 末尾加），能不能做、做了改什么在 `src/sim/deeds.js`                                              |
-| 村民拿主意要看一样新的处境             | 在 `src/sim/deeds.js` 的 `SITUATION` 和 `READ` 各加一项，再在要用它的动作（`src/content/deeds.js`）的 `at` 里写权重                                      |
-| 有热闹时让村民围过去                   | 在自己插件的 `'resident.positions'` 接口里调 `src/sim/crowd.js` 的 `gather`，站位写进那张地图的 `spots`                                                  |
-| 院里加一处能修的地方、修好招谁进院     | 名单、材料、话和进院的人在 `src/content/yard-fix.js`，修好的图在 `src/art/yard-fix-sketches.js`                                                          |
-| 院里加一件成就摆件、稻穗纪念           | 哪个成就、摆哪儿、谁看见说什么在 `src/content/keepsakes.js`（稻穗那三件在 `achievement-text.js` 的 `RICE_MARKS`），图在 `src/art/keepsake-sketches.js`   |
-| 改各户的营生、年景、大开销             | `src/content/purse.js`；跑 `node tools/village-sim.mjs` 看一季下来各户的钱                                                                               |
-| 改本事长得快慢、升级要多少经验         | `src/content/growth.js` 的 `LEVELS`、`XP`；跑 `node tools/growth-curve.mjs` 看几种玩法的曲线                                                             |
-| 改食材归哪一类、膳食结构、口味         | `src/content/diet.js`（数和话）；规则在 `src/sim/plugins/diet.js`，口味怎么判在 `src/sim/taste.js`                                                       |
-| 改没有菜谱的菜怎么起名                 | `src/sim/cuisine-words.js`；有名有姓的菜谱在 `src/content/recipes.js` 的 `RECIPES`                                                                       |
-| 改心烦怎么涨落、哪件事算什么做法       | `src/content/stress.js`；性情顺着、违着哪些做法在 `src/content/traits.js`                                                                                |
-| 加一件找上门、碰上的事（局面）         | 谁在场、什么性情、选项和后果在 `src/content/scenes.js`；什么时候冒出来在 `src/sim/plugins/scenes.js`                                                     |
-| 改节令、年景                           | `src/content/almanac.js`（节日、年景的话和哪户受累），聚人和传话在 `src/sim/plugins/almanac.js`                                                          |
-| 改村民的盼头                           | `src/content/hopes.js`；你能插手的那一件在 `scenes.js` 的 `hope.*`                                                                                       |
-| 改头半个月怎么攒出性情                 | `src/content/leaning.js`（攒多少冒一句、跟家里性情顶着的话）                                                                                             |
-| 改借钱还钱、接济、传闲话、顺手拿       | 做不做的权重在 `src/content/deeds.js`，别的数和话在 `debts.js`（开口借、还钱的在 `purse-lines.js`）；规则在 `src/sim/plugins/debts.js`、`quiet-deeds.js` |
-| 调村里的数以后，看改了多少             | 子 Issue 写明 `--focus`，一批种子调数，换 `--from 201` 确认，PR 贴两张比较表。命令见 `tools/village-sim.mjs` 开头                                        |
-| 村民拿主意时要用随机                   | 在 `src/sim/streams.js` 的 `STREAM` 末尾登一个新编号、写一句用在哪儿，再调 `roll`；别用 `core.random`，也别拿 `meta.seed` 当种子                         |
-| 让一件活在世界里演出来（采、劈、做饭） | 动作帧画在 `src/art/acts-*.js`（共用的小人在 `worker.js`）；演哪几步写在 `src/world/scripts.js`                                                          |
-| 支持一种新的输入设备（比如手柄）       | `src/world/input.js` 里加一个适配器，发的还是那几种意图                                                                                                  |
-| 上一个新的运行环境（桌面壳、小游戏）   | 照 `src/platform/web.js` 的形状再写一个平台                                                                                                              |
-| 加一种小窗                             | 在 `src/panels/` 写视图函数、登记进 `modals.js` 的 `VIEWS`，用 `panels/html.js` 拼                                                                       |
-| 小窗按钮要做的事                       | `src/app/` 里按主题分的 `*Actions`（行囊吃喝在 `home.js`），`main.js` 只负责组装                                                                         |
-| 世界提示条和面板都要说的话             | `src/shell/words.js`（例如体力价钱的写法）                                                                                                               |
-| 程序出错时怎么记、怎么告诉玩家         | `src/app/problems.js`；画面一侧的保护在 `src/world/safety.js`                                                                                            |
-| 换引擎或换镜头                         | 只动 `src/world/`                                                                                                                                        |
+| 想做的事                               | 改哪里                                                                                                                                                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 改提示词或人物口吻                     | `src/content/voice/prompts.js`，并把 `VOICE_REV` 加一                                                                                                                                                           |
+| 让模型参与一件会改世界的事             | 用到它的那个插件：挂槽位、具名命令、锁定兜底，照「运行时 AI 接入」                                                                                                                                              |
+| 加一种村里的外人                       | 先分清是哪一类：外乡过客（`sim/plugins/passers.js`，手写的故事，一人一段剧情）；流动过客（`sim/plugins/visitors.js`，随机拼的、住几天就走，#86 在它上面加档案）；路人（`world/wayfolk.js`，只在画面，不进存档） |
+| 改文案字数或禁用词                     | `src/content/voice/rules.js`，网关和游戏同时生效                                                                                                                                                                |
+| 改叙事网关                             | `server/`                                                                                                                                                                                                       |
+| 加一种作物、物品、台词，调数值         | `src/content/`                                                                                                                                                                                                  |
+| 改浇水、干湿、天气给地加减的水         | `src/content/items.js` 的 `SOIL`、`src/content/weather.js`；跑 `node tools/farm-sim.mjs 100 all` 看四季                                                                                                         |
+| 改乡邻去哪儿、几点回家                 | `src/content/people.js` 的 `ROUTINES`、`ROUTINE_DAY`                                                                                                                                                            |
+| 改做完一件事后的那段话                 | `src/content/life-text.js`；规则把它写进事实的 `line`，画面照着显示                                                                                                                                             |
+| 加一条玩法规则                         | `src/sim/plugins/` 里加一个插件，列进 `src/sim/index.js` 的 `PLUGINS`；验收：新玩法至少有一个[玩家可见出口](docs/玩法出口表.md)，PR 写明是哪一个。                                                              |
+| 让画面知道一件新的事                   | 规则里 `fact(...)` 发事实，或 `queries.define(...)` 定义查询；再更新 L3 的端口清单                                                                                                                              |
+| 加一张地图、一种物件                   | `src/content/maps/`（数据）+ `src/art/`（画法，登记进 `art/index.js`）                                                                                                                                          |
+| 换一张图的画法，或换成手绘图           | `src/art/index.js` 里换它的来源，别处不动                                                                                                                                                                       |
+| 加一个村民会做的动作（借、帮、传……）   | 数和见闻的话在 `src/content/deeds.js`（新动作往 `DEEDS` 末尾加），能不能做、做了改什么在 `src/sim/deeds.js`                                                                                                     |
+| 村民拿主意要看一样新的处境             | 在 `src/sim/deeds.js` 的 `SITUATION` 和 `READ` 各加一项，再在要用它的动作（`src/content/deeds.js`）的 `at` 里写权重                                                                                             |
+| 有热闹时让村民围过去                   | 在自己插件的 `'resident.positions'` 接口里调 `src/sim/crowd.js` 的 `gather`，站位写进那张地图的 `spots`                                                                                                         |
+| 院里加一处能修的地方、修好招谁进院     | 名单、材料、话和进院的人在 `src/content/yard-fix.js`，修好的图在 `src/art/yard-fix-sketches.js`                                                                                                                 |
+| 院里加一件成就摆件、稻穗纪念           | 哪个成就、摆哪儿、谁看见说什么在 `src/content/keepsakes.js`（稻穗那三件在 `achievement-text.js` 的 `RICE_MARKS`），图在 `src/art/keepsake-sketches.js`                                                          |
+| 改各户的营生、年景、大开销             | `src/content/purse.js`；跑 `node tools/village-sim.mjs` 看一季下来各户的钱                                                                                                                                      |
+| 改本事长得快慢、升级要多少经验         | `src/content/growth.js` 的 `LEVELS`、`XP`；跑 `node tools/growth-curve.mjs` 看几种玩法的曲线                                                                                                                    |
+| 改食材归哪一类、膳食结构、口味         | `src/content/diet.js`（数和话）；规则在 `src/sim/plugins/diet.js`，口味怎么判在 `src/sim/taste.js`                                                                                                              |
+| 改没有菜谱的菜怎么起名                 | `src/sim/cuisine-words.js`；有名有姓的菜谱在 `src/content/recipes.js` 的 `RECIPES`                                                                                                                              |
+| 改心烦怎么涨落、哪件事算什么做法       | `src/content/stress.js`；性情顺着、违着哪些做法在 `src/content/traits.js`                                                                                                                                       |
+| 加一件找上门、碰上的事（局面）         | 谁在场、什么性情、选项和后果在 `src/content/scenes.js`；什么时候冒出来在 `src/sim/plugins/scenes.js`                                                                                                            |
+| 改节令、年景                           | `src/content/almanac.js`（节日、年景的话和哪户受累），聚人和传话在 `src/sim/plugins/almanac.js`                                                                                                                 |
+| 改村民的盼头                           | `src/content/hopes.js`；你能插手的那一件在 `scenes.js` 的 `hope.*`                                                                                                                                              |
+| 改头半个月怎么攒出性情                 | `src/content/leaning.js`（攒多少冒一句、跟家里性情顶着的话）                                                                                                                                                    |
+| 改借钱还钱、接济、传闲话、顺手拿       | 做不做的权重在 `src/content/deeds.js`，别的数和话在 `debts.js`（开口借、还钱的在 `purse-lines.js`）；规则在 `src/sim/plugins/debts.js`、`quiet-deeds.js`                                                        |
+| 调村里的数以后，看改了多少             | 子 Issue 写明 `--focus`，一批种子调数，换 `--from 201` 确认，PR 贴两张比较表。命令见 `tools/village-sim.mjs` 开头                                                                                               |
+| 村民拿主意时要用随机                   | 在 `src/sim/streams.js` 的 `STREAM` 末尾登一个新编号、写一句用在哪儿，再调 `roll`；别用 `core.random`，也别拿 `meta.seed` 当种子                                                                                |
+| 让一件活在世界里演出来（采、劈、做饭） | 动作帧画在 `src/art/acts-*.js`（共用的小人在 `worker.js`）；演哪几步写在 `src/world/scripts.js`                                                                                                                 |
+| 支持一种新的输入设备（比如手柄）       | `src/world/input.js` 里加一个适配器，发的还是那几种意图                                                                                                                                                         |
+| 上一个新的运行环境（桌面壳、小游戏）   | 照 `src/platform/web.js` 的形状再写一个平台                                                                                                                                                                     |
+| 加一种小窗                             | 在 `src/panels/` 写视图函数、登记进 `modals.js` 的 `VIEWS`，用 `panels/html.js` 拼                                                                                                                              |
+| 小窗按钮要做的事                       | `src/app/` 里按主题分的 `*Actions`（行囊吃喝在 `home.js`），`main.js` 只负责组装                                                                                                                                |
+| 世界提示条和面板都要说的话             | `src/shell/words.js`（例如体力价钱的写法）                                                                                                                                                                      |
+| 程序出错时怎么记、怎么告诉玩家         | `src/app/problems.js`；画面一侧的保护在 `src/world/safety.js`                                                                                                                                                   |
+| 换引擎或换镜头                         | 只动 `src/world/`                                                                                                                                                                                               |
 
 ## 写一个规则插件
 
@@ -139,6 +141,47 @@ export const example = {
 端口、外壳状态、输入意图的听众都各自隔开，一个出错不连累别的；画面每一帧、场景的 `update`
 和定时回调都包了一层（`src/world/safety.js`），一帧出错下一帧照常。新写的定时回调、异步按钮
 也照这样包：定时回调里用 `scene.guard(fn)`，按钮动作由面板统一接住。
+
+## 运行时 AI 接入
+
+模型是「第二个玩家」：它说的话、出的主意，和玩家的操作一样，要么只进画面，要么经过规则校验才算数。
+没有网关、断网、超时、回包不合格，游戏都照常往下走，玩家只是看不到润色和新花样。
+village-sim、乱玩测试和离线单文件版都不调模型，它们看到的世界必须和联网时一样完整。
+
+先分清是哪一类：
+
+| 类别                         | 例子                       | 走哪条路                                                            | 进存档吗             |
+| ---------------------------- | -------------------------- | ------------------------------------------------------------------- | -------------------- |
+| 表达类：只换说法，不改世界   | 风闻、灶台品鉴、村志、聊聊 | `src/app/voice.js` 的 `now()` / `overnight()`，规则出事实包和兜底句 | 不进，只进浏览器缓存 |
+| 提案类：会改世界、要记进存档 | 流动过客的档案（#86）      | 规则先挂槽位，模型经具名命令改写，到日子规则锁定                    | 进                   |
+
+**表达类**照「写一个规则插件」里那条：回包经 `narrate.check(item, text)` 校验，`stale` 就丢弃。
+表达类带出的数值变化（聊一次加好感、记「今天聊过」）仍走原来的规则命令，模型只出文字。
+
+**提案类只用这一种做法：提前挂槽位，到日子锁定。**
+
+1. **规则先开槽位，并且提前。** 要在第 N+1 天用到的东西，最晚第 N 天由规则写进存档：
+   `{ id, day: N+1, fallback, ai: null, locked: false }`。`fallback` 用规则自己的随机数现拼好，
+   和不接模型时一模一样。槽位由用到它的那个插件自己拥有（写进它的 `writes` 切片）。
+2. **模型只能改写没锁的槽位，而且只能走具名命令。** 命令按插件和动作命名，比如 `visitor.describe`，
+   不做 `ai.propose` 这种什么都能装的口袋。命令输入要自带完整内容，不引用浏览器缓存。
+3. **命令要校验语义，不看全局版本号。** 端口发命令时自己填当前 revision，所以不会因为回包晚到
+   报 `Stale command`；真正要防的是局面变了，模型是照着旧局面写的。命令要查：槽位还在、没锁、
+   日子对得上、牵涉到的人和地方都还在；任何一项不对就拒绝，app 丢掉这份回包，不重试。
+4. **到日子，规则在 `day.started` 里锁定。** 有通过校验的 `ai` 就用它，没有就用 `fallback`。
+   锁定后再来的命令一律拒绝。锁定这一步不能拒绝，也不能等模型。
+5. **字段分两类。** 规则会读的字段（身份、性情、目的这类）只能从 `src/content/` 里现成的表里选，
+   表外的值拒绝。自由文字（来历、口头禅）只拿来显示，规则不读也不解析；它不能进说书人、风闻、
+   村民接话的素材（`narrate.requests`、`talk.news`），也不能提村里人的名字，免得模型编的事被当成事实传下去。
+6. **存进去的模型文字要能经受坏档和分享。** 每个字段限长，只收中文和常用标点；写进 `validate`，
+   L3-03 会随机弄坏它；界面上标「AI 生成」。
+7. **收口：存档只留还在用的。** 槽位锁定时，内容搬进正式的实体（比如当天进村的过客），槽位随即删掉；
+   实体离开时一并删掉。同时开着的槽位有上限，过了日子还没锁的槽位清早直接清掉。
+   长局（L4-03）里存档大小不能随天数一直涨。
+8. **测试不调模型。** L2 至少测：锁定前写入生效、锁定后拒绝、日子不对拒绝、表外值拒绝、
+   不发命令时用 `fallback`、锁定后槽位已清理。在 `tests/chaos.js` 里教乱玩的人用写死的样例调这条命令；
+   第一次教会它时回放指纹会变，写明原因。
+9. **额度另算。** 网关给提案类单独留一份每日额度，不和润色抢；不在白天为每个局面实时请求模型。
 
 ## 测试
 
