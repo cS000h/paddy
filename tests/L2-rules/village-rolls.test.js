@@ -20,10 +20,11 @@ function toEvening(game) {
     must(game, 'clock.advance', { minutes: CALENDAR.tickMinutes * 6 });
 }
 
-/** 存档读成一局；moved 为真时把存档里的随机数换一个，像是你这边多抽过几回签。 */
-function load(saved, advance = 0) {
+/** 用同一份存档的天气和村况，只替换可被玩家操作扰动的 meta.seed。 */
+function load(saved, seed, tomorrow = saved.state.world.weather.tomorrow) {
   const copy = structuredClone(saved);
-  copy.state.world.meta.seed = (copy.state.world.meta.seed + advance) >>> 0;
+  copy.state.world.weather.tomorrow = tomorrow;
+  copy.state.world.meta.seed = seed;
   return createGame({ saved: copy, debug: true });
 }
 
@@ -48,7 +49,9 @@ function dawn(game) {
   const w = game.save().state.world;
   const { code, temperature } = game.ask('weather');
   return {
-    weather: { code, temperature },
+    weather: { ...w.weather, code, temperature },
+    moods: w.moods,
+    seed: w.meta.seed,
     facts: out.facts.filter(f => VILLAGE_FACT.test(f.type)).map(f => [f.type, f.data]),
     purses: w.purses,
     debts: w.debts,
@@ -79,19 +82,15 @@ test('傍晚存的档换掉存档里的随机数，第二天清早村里的事�
     toEvening(game);
     if (EVENINGS.includes(day) || SEASON_ENDS.includes(day)) {
       const saved = game.save();
-      const a = dawn(load(saved));
-      let b = dawn(load(saved, 12345));
+      // 两份存档用同一个预报。固定种子让清早的天色、预报和乡邻心情一致，
+      // 同时保持不同的随机数状态，不按结果在运行中重抽。换季只对照上一季的年景。
+      const tomorrow = EVENINGS.includes(day) ? 'cloudy' : undefined;
+      const a = dawn(load(saved, 3117, tomorrow));
+      const b = dawn(load(saved, 166045, tomorrow));
+      assert.notEqual(b.seed, a.seed, '两份存档的随机数状态仍须不同');
       if (EVENINGS.includes(day)) {
-        // 天色和冷热本来就会改变村民办的事，单独比较换随机数带来的差异。
-        for (
-          let i = 2;
-          i <= 24 &&
-          (b.weather.code !== a.weather.code || b.weather.temperature !== a.weather.temperature);
-          i++
-        ) {
-          b = dawn(load(saved, 12345 * i));
-        }
-        assert.deepEqual(b.weather, a.weather, '对照清早要有相同的天色和温度');
+        assert.deepEqual(b.weather, a.weather, '对照清早要有相同的天气');
+        assert.deepEqual(b.moods, a.moods, '对照清早要有相同的乡邻心情');
       }
       if (SEASON_ENDS.includes(day)) {
         const was = seasonStart(a);

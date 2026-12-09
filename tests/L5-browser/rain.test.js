@@ -116,6 +116,26 @@ test('雨势三档、三种窗口，雨声随室内外和静音切换，第三�
         await tap(page, 8, 12);
         await until(page, () => window.__dao.world.scene().map.id === 'yard');
         assert.equal((await audio()).cutoff, 2700);
+
+        // 无界面 Chrome 切标签不一定改变可见性，直接驱动页面的可见性事件。
+        const setVisibility = state =>
+          page.evaluate(state => {
+            Object.defineProperty(document, 'visibilityState', {
+              value: state,
+              configurable: true,
+            });
+            document.dispatchEvent(new Event('visibilitychange'));
+          }, state);
+        const foreground = await audio();
+        await setVisibility('hidden');
+        assert.equal((await audio()).stopped, foreground.stopped + 1);
+        await preview('rain');
+        assert.equal((await audio()).started, foreground.started);
+        await setVisibility('visible');
+        const resumed = await audio();
+        assert.equal(resumed.started, foreground.started + 1);
+        assert.equal(resumed.cutoff, 2700);
+        assert.equal(resumed.gain, volumes[1]);
       }
       await preview(null);
       assert.equal(await page.evaluate(() => window.__dao.world.scene().visualWeather), actual);

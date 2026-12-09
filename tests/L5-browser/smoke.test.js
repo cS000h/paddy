@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { CROPS } from '../../src/content/items.js';
 import {
   root,
   launch,
@@ -130,7 +129,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
     await tap(page, 8, 20); // 先润土
     await frames(page, 40);
     await page.locator('[data-slot="seeds"]').click();
-    await tag.waitFor({ state: 'hidden' });
+    await page.locator('.seed-bar').waitFor();
     await page.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
     await tap(page, 8, 20); // 拿着挑好的菜种在湿润的空地上播种
     await frames(page, 40);
@@ -518,9 +517,15 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
         .evaluateAll(buttons => buttons.map(button => button.dataset.seed));
       assert.deepEqual(
         seeds.sort(),
-        Object.values(CROPS)
-          .map(crop => crop.seed)
-          .sort(),
+        await p.evaluate(() =>
+          [
+            '',
+            ...window.__dao.game
+              .ask('farm.seeds')
+              .filter(row => row.n)
+              .map(row => row.seed),
+          ].sort(),
+        ),
       );
       await p.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
       // 沿用已种好的田；点击种植完的地会走近，朝向该格。
@@ -528,16 +533,21 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await frames(p, 1600);
       if (session === wide) await p.locator('[data-do="menu"]').click();
       await p.locator('[data-do="field"]:visible').click();
-      await p.locator('[data-do="fieldCare"][data-kind="drain"]').click();
+      const card = p.locator('[data-id="fieldPeek"]');
+      await card.waitFor({ state: 'visible' });
+      assert.equal(await p.evaluate(() => window.__dao.shell.paused()), false);
+      const expand = card.locator('[data-do="fieldExpand"]');
+      if (await expand.isVisible()) await expand.click();
+      await card.locator('[data-do="fieldCare"][data-kind="drain"]').click();
       assert.equal(
         await p.evaluate(() => window.__dao.game.ask('farm.detail', 8, 20).drained),
         true,
       );
       await p.waitForTimeout(250);
-      const box = await p.locator('.sheet').boundingBox();
+      const box = await card.boundingBox();
       assert.ok(box.y >= 0 && box.y + box.height <= p.viewportSize().height);
       await shot(p, session === desk ? 'm5-field-desktop.png' : 'm5-field-phone.png');
-      await p.locator('[data-do="close"]').click();
+      await card.locator('[data-do="fieldClose"]').click();
       assert.deepEqual(session.errors, []);
     }
     // M6与小屋：不通过传送调试接口，沿真实路口走过每张地图。

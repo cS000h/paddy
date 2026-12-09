@@ -1,9 +1,12 @@
 // 看天、挑菜种、看一格地并照料它。
-import { CROPS, ITEMS, SOIL } from '../content/items.js';
+import { SEED_TEXT } from '../content/sowing.js';
+import { seedLabel } from '../shell/seeds.js';
+import { CROPS, SOIL } from '../content/items.js';
 import { FIELD_WEATHER_TIP } from '../content/weather.js';
 import { CALENDAR } from '../content/calendar.js';
-import { costText } from '../shell/words.js';
-import { button, actions, close, title, para, itemRow, itemList } from './html.js';
+import { FIELD_EFFECTS } from '../content/field-effects.js';
+import { button, actions, close, esc, title, para } from './html.js';
+import { itemImg } from './icons.js';
 
 export function weatherView(m, game) {
   const w = game.ask('weather');
@@ -29,69 +32,97 @@ export function weatherView(m, game) {
     )}`;
 }
 
-export function seedsView(m, game, at) {
+export function seedBar(game, at) {
+  const { season } = game.ask('clock');
   const rows = game
     .ask('farm.seeds', at)
-    .map(({ seed, crop: id, n, where, why, canSow, inTime }) => {
-      const crop = CROPS[id];
-      const when = crop.seasons.map(i => CALENDAR.seasons[i]).join('、');
-      const grow = `${when} · ${crop.days}日长成${crop.regrow ? ' · 留根再长' : ''}`;
-      return itemRow({
-        icon: crop.seed,
-        name: ITEMS[crop.seed].name,
-        count: n,
-        notes: [
-          grow,
-          why ||
-            (inTime ? (where === 'home' ? '从橱柜取' : '先用行囊里的') : '季末了，这茬来不及长成'),
-        ],
-        acts: button('seedChoose', '拿来播种', {
-          data: { seed: crop.seed },
-          disabled: !canSow,
-        }),
-      });
-    });
-  return `${title('挑菜种', '在自家院里，也能用橱柜里的菜种')}
-    ${itemList(rows, '')}
-    ${actions(close('收好', false))}`;
+    .filter(row => row.n)
+    .map(row =>
+      button('seedChoose', row.name, {
+        cls: row.inTime ? 'seed-choice' : 'seed-choice seed-late',
+        data: { seed: row.seed },
+        disabled: !row.canSow,
+        html: `${itemImg(row.seed)}<span>${esc(row.name)} ×${row.n}
+          ${row.where === 'home' ? `<b>${SEED_TEXT.home}</b>` : ''}
+          <small>${esc(seedLabel(row, season))}</small></span>`,
+      }),
+    );
+  return `<div class="seed-choices">
+      ${button('seedChoose', SEED_TEXT.auto, { data: { seed: '' } })}
+      ${rows.join('') || `<span>${SEED_TEXT.empty}</span>`}
+    </div>${para(SEED_TEXT.sources)}`;
 }
 
-const CARE = { weed: '拔草', bugs: '捉虫', drain: '开排水沟', manure: '施肥' };
+const CARE = {
+  can: '浇水',
+  hand: '采收',
+  weed: '拔草',
+  bugs: '捉虫',
+  drain: '开沟',
+  manure: '施肥',
+  uproot: '铲掉',
+};
 
-/** 这格地的干湿，和规则用同一份界限（content/items.js 的 SOIL）。 */
-const moisture = water => (water < SOIL.wet ? '干了' : water > SOIL.soggy ? '积水' : '湿润');
-
-/** 照现在的样子收，出极品的把握有多大；底下一行小字写是哪几样加减的（数由规则算好）。 */
 function oddsView(odds) {
   if (!odds) return '';
   const sign = d => (d > 0 ? '+' : '−') + Math.abs(d);
   const parts = odds.parts.map(p => `${p.label} ${p.id === 'base' ? p.delta : sign(p.delta)}`);
   const sum = odds.parts.reduce((n, p) => n + p.delta, 0);
   const edge = sum > odds.value ? '，到顶了' : sum < odds.value ? '，最少也有这些' : '';
-  return `${para(`收下来是极品的把握：${odds.value}%${edge}`)}${para(parts.join('　'), 'aside')}`;
+  return `<details><summary>出极品的把握 ${odds.value}%</summary>
+    ${para(parts.join('　') + edge, 'aside')}</details>`;
 }
 
-export function fieldView(m, game) {
-  const p = game.ask('farm.detail', m.x, m.y);
-  if (!p) return `${para('还没有锄过的地。走到菜地边，先锄一格。')}${actions(close())}`;
-  const state = [
-    p.weeds ? '杂草抢着长。' : '地里没有杂草。',
-    p.bugs ? '叶子被虫啃了，晚间来捉。' : '叶子没有虫眼。',
-    p.drained ? '水沟已经开好。' : '连雨时可以开沟防涝。',
-  ].join('');
-  const rows = p.options
-    .filter(o => Object.hasOwn(CARE, o.kind))
-    .map(o =>
-      itemRow({
-        name: CARE[o.kind],
-        notes: [o.reason || costText(o.cost)],
-        acts: button('fieldCare', '动手', { data: { kind: o.kind }, disabled: !!o.reason }),
-      }),
-    );
-  return `${title(p.name, p.crop ? `已长 ${p.age}/${p.days} 日` : '等你下种')}
-    ${para(`水分 ${p.water}/${SOIL.waterMax}（${moisture(p.water)}） · 地力 ${p.fert}/${SOIL.fertMax}`)}
-    ${para(state)}
-    ${oddsView(p.odds)}
-    ${itemList(rows, '')}
-    ${actions(close('继续忙', false))}`;
+export function fieldView(peek, game, at) {
+  const { x, y, confirm } = peek;
+  const p = game.ask('farm.detail', x, y);
+  if (!p) return '';
+  const growth = p.resumes
+    ? FIELD_EFFECTS.season(p.resumes)
+    : p.daysLeft === null
+      ? '等你下种'
+      : p.daysLeft === 0
+        ? '能收了'
+        : p.daysLeft === 1
+          ? '明早能收'
+          : `再长 ${p.daysLeft} 日`;
+  const dots = Array.from(
+    { length: p.days },
+    (_, i) => `<i class="${!p.paused && i < p.age ? 'grown' : ''}"></i>`,
+  ).join('');
+  const effects = p.effects
+    .filter(e => e.id !== 'season')
+    .map(
+      e =>
+        `<li class="${esc(e.tone)}"><span class="field-icon" data-effect="${esc(e.id)}" aria-hidden="true"></span>
+      ${esc(e.text)}</li>`,
+    )
+    .join('');
+  const farm = ['can', 'hand'].map(kind => ({
+    kind,
+    reason: game.ask('farm.why', kind, x, y, at),
+    cost: game.ask('action.cost', kind),
+  }));
+  const energy = game.ask('hero').energy;
+  const buttons = [...farm, ...p.options]
+    .filter(o => !o.reason && o.cost.value <= energy)
+    .map(o => {
+      const label = o.kind === 'uproot' && confirm ? '再点一下铲掉' : CARE[o.kind];
+      return button('fieldCare', `${label} · ${o.cost.value} 体力`, {
+        data: { kind: o.kind },
+        cls: o.kind === 'uproot' ? 'field-uproot' : '',
+      });
+    })
+    .join('');
+  const night = p.bugs && p.options.some(o => o.kind === 'bugs' && o.reason);
+  return `<header><strong>${esc(p.name)}</strong>
+      <span class="field-growth" aria-hidden="true">${dots}</span><span>${esc(growth)}</span>
+      ${button('fieldExpand', '展开', { cls: 'field-expand' })}
+      ${button('fieldClose', '×', { title: '收起看地卡' })}</header>
+    <ul class="field-effects">${effects}</ul>
+    <div class="field-actions">${buttons}</div>
+    ${night ? para(FIELD_EFFECTS.night) : ''}
+    ${!p.drained ? para(FIELD_EFFECTS.drain) : ''}
+    ${!p.fed ? para(FIELD_EFFECTS.manure(2, SOIL.fertRich)) : ''}
+    ${oddsView(p.odds)}`;
 }

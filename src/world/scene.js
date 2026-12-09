@@ -1,4 +1,4 @@
-import { headPoint } from './screen.js';
+import { headPoint, pointOnScreen } from './screen.js';
 import { WEATHER_TYPES } from '../content/weather.js';
 import { RAIN_STARTED } from '../shell/words.js';
 import { daylight } from '../art/daylight.js';
@@ -219,7 +219,8 @@ export class VillageScene extends Phaser.Scene {
   updateHint() {
     const { game, shell } = this.deps;
     const t = this.target();
-    const { tool, seed, manualTool, held } = shell.get();
+    const { tool, seed, manualTool, held, peek } = shell.get();
+    if (peek && !this.matchesFieldPeek(peek, t)) shell.set({ peek: null });
     const key = [t.kind, t.person?.id, t.x, t.y, tool, seed, manualTool, held, game.revision()];
     if (key.join(':') === this.hintKey) return;
     this.hintKey = key.join(':');
@@ -235,6 +236,39 @@ export class VillageScene extends Phaser.Scene {
       shell.set({ hint });
     this.cursor.setVisible(!!hint).setPosition(t.x * TILE, t.y * TILE);
     if (hint) this.cursor.setTexture(hint.ok ? 'cursor:ok' : 'cursor:no');
+  }
+  matchesFieldPeek(peek, target = this.target()) {
+    const { x, y } = this.player.tile;
+    return (
+      peek.map === this.map.id &&
+      peek.fromX === x &&
+      peek.fromY === y &&
+      peek.x === target.x &&
+      peek.y === target.y &&
+      peek.dir === this.player.dir
+    );
+  }
+  openFieldPeek(t) {
+    const { x, y } = this.player.tile;
+    this.deps.shell.set({
+      modal: null,
+      seedBar: false,
+      peek: {
+        x: t.x,
+        y: t.y,
+        fromX: x,
+        fromY: y,
+        map: this.map.id,
+        dir: this.player.dir,
+        confirm: 0,
+      },
+    });
+  }
+  fieldScreen(peek) {
+    if (!this.player || !this.matchesFieldPeek(peek)) return null;
+    const tile = pointOnScreen(this, (peek.x + 0.5) * TILE, (peek.y + 0.5) * TILE);
+    const player = pointOnScreen(this, this.player.px, this.player.py);
+    return { tile, player, size: TILE * this.cameras.main.zoom };
   }
   headOnScreen(actor = this.player) {
     return headPoint(this, actor);
@@ -264,10 +298,11 @@ export class VillageScene extends Phaser.Scene {
     const action = hintFor(this, t);
     if (!action.ok) return this.refuse(action.text);
     const tool = action.tool;
-    if (!tool) return shell.set({ modal: { kind: 'field', x: t.x, y: t.y } });
-    const seed = shell.get().seed;
+    if (!tool) return this.openFieldPeek(t);
+    if (tool === 'weed' || tool === 'bugs') return this.send('farm.care', t, { kind: tool });
+    const seed = action.seed;
     if (hold) this.heldPlot = { x: t.x, y: t.y, tool, next: this.time.now + 745 };
-    return swing(this, tool, () => this.send(COMMAND_OF[tool], t, { seed }));
+    return swing(this, tool, () => this.send(COMMAND_OF[tool], t, seed ? { seed } : {}));
   }
   send(type, t, extra = {}) {
     const out = this.deps.game.dispatch(type, { x: t.x, y: t.y, at: this.at(), ...extra });

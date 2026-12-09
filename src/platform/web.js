@@ -106,7 +106,7 @@ function device(view) {
 }
 
 // 声音：不带音频文件，用振荡器和噪声现合成几种短促的响动。头一次有输入之后才能出声。
-function audio() {
+function audio(pageVisible) {
   let ctx = null;
   let muted = false;
   let rainCode = null;
@@ -119,7 +119,7 @@ function audio() {
   function syncRain() {
     if (!unlocked || !ctx) return;
     const level = levels[rainCode];
-    if (!level || muted) {
+    if (!level || muted || !pageVisible) {
       if (loop) {
         loop.amp.disconnect();
         loop.source.stop();
@@ -247,6 +247,10 @@ function audio() {
       indoors = indoor;
       syncRain();
     },
+    setPageVisible(value) {
+      pageVisible = value;
+      syncRain();
+    },
     thunder() {
       if (loop && rainCode === 'storm') hiss(1.8, 0.68, indoors ? 155 : 240, loop.amp);
     },
@@ -288,6 +292,7 @@ export function createWebPlatform(root) {
   rotatedScroll(root, view);
   const input = device(view);
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const sound = audio(document.visibilityState === 'visible');
   const firstHarvest = location.hash === '#qiushe-begin';
   const startMode = location.hash === '#qiushe' || firstHarvest ? 'qiushe' : 'spring';
   const storageFor = mode => createStorage(undefined, mode);
@@ -318,18 +323,31 @@ export function createWebPlatform(root) {
     haptic(pattern = 12) {
       if (input.profile().touch && !quiet.matches) navigator.vibrate?.(pattern);
     },
-    audio: audio(),
+    audio: sound,
     reducedMotion: () => quiet.matches,
     fullscreen: fullscreen(view),
     /** 窗口被切走或要关掉时调用 fn（用来存档、松开按键）。 */
     onHide(fn) {
-      const handler = () => document.visibilityState === 'hidden' && fn();
+      const hidden = event => {
+        // 保留场景报来的天气，回来时用最近一次的雨势和室内外状态恢复。
+        sound.setPageVisible(false);
+        fn(event);
+      };
+      const updateVisibility = () => {
+        sound.setPageVisible(document.visibilityState === 'visible');
+      };
+      const handler = () => {
+        if (document.visibilityState === 'hidden') hidden();
+        else updateVisibility();
+      };
       document.addEventListener('visibilitychange', handler);
-      addEventListener('pagehide', fn);
+      addEventListener('pagehide', hidden);
+      addEventListener('pageshow', updateVisibility);
       addEventListener('blur', fn);
       return () => {
         document.removeEventListener('visibilitychange', handler);
-        removeEventListener('pagehide', fn);
+        removeEventListener('pagehide', hidden);
+        removeEventListener('pageshow', updateVisibility);
         removeEventListener('blur', fn);
       };
     },

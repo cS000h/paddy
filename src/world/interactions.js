@@ -1,4 +1,5 @@
-import { BODY } from '../content/body.js';
+import { BODY, ENERGY_LINES } from '../content/body.js';
+import { fieldAction } from './field-action.js';
 import { PEOPLE } from '../content/people.js';
 import { POKES } from '../content/pokes.js';
 import { SEARCH_LINES } from '../content/search.js';
@@ -6,7 +7,7 @@ import { farmable } from '../content/maps/index.js';
 import { giftable } from '../content/pantry.js';
 import { costText, careNote } from '../shell/words.js';
 import { doPaddy, paddyHint, paddyThing } from './paddy.js';
-import { dirTo, toolVerb, fieldTool } from './logic.js';
+import { dirTo, fieldTool } from './logic.js';
 import { touchStall } from './stall-owners.js';
 
 export const ACT_HINT = {
@@ -227,10 +228,20 @@ export function hintFor(scene, t) {
   const care = careNote(plot);
   if (!tool)
     return { text: care || '看看这格地', verb: '看地', tool: null, ok: true, care: !!care };
-  const reason = game.ask('farm.why', tool, t.x, t.y, scene.at(), state.seed);
-  const cost = costText(game.ask('action.cost', tool));
-  const text = (reason || `${toolVerb(tool)} · ${cost}`) + (care ? ` · ${care}` : '');
-  return { tool, text, verb: TOOL_STAMP[tool], ok: !reason, care: !!care };
+  if (tool === 'weed' || tool === 'bugs') {
+    const cost = game.ask('action.cost', tool);
+    const option = plot?.options.find(o => o.kind === tool);
+    const reason =
+      option?.reason || (game.ask('hero').energy < cost.value ? ENERGY_LINES.tired : null);
+    return {
+      tool,
+      verb: cost.label,
+      text: reason || `${cost.label} · ${costText(cost)}`,
+      ok: !reason,
+      care: true,
+    };
+  }
+  return fieldAction(scene, t, state, tool, care, TOOL_STAMP[tool]);
 }
 
 export function touchThing(scene, thing) {

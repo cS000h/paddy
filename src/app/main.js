@@ -12,6 +12,7 @@ import '../panels/fire.css';
 import '../panels/person.css';
 import '../panels/wardrobe.css';
 import { createGame } from '../port/game.js';
+import { OldSaveError } from '../port/save.js';
 import { createWebPlatform } from '../platform/web.js';
 import { createIntents } from '../shell/intents.js';
 import { createShellState } from '../shell/state.js';
@@ -80,7 +81,10 @@ function start() {
     restored = !!saved;
   } catch (error) {
     console.warn('存档读不了，已保护原档：', error);
-    loadProblem = '原来的进度暂时读不了，已停止自动覆盖。请先导出浏览器原档留作备份。';
+    loadProblem =
+      error instanceof OldSaveError
+        ? `${error.message}。已停止自动覆盖，可先导出浏览器原档。`
+        : '原来的进度暂时读不了，已停止自动覆盖。请先导出浏览器原档留作备份。';
     saving = false;
     game = createGame({ seed, debug, onError });
   }
@@ -202,6 +206,7 @@ function start() {
     here,
     report,
     spot: who => world.headOnScreen(who),
+    fieldScreen: peek => world.scene()?.fieldScreen(peek),
     skipFeast: () => world.scene()?.feast?.skip(),
   });
   document.getElementById('boot')?.remove();

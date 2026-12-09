@@ -108,7 +108,18 @@ test('单文件离线运行：手机做饭、导出导入、旧档升级、坏�
       document.querySelector('.sheet')?.textContent.includes('当前进度没有改变'),
     );
     assert.equal(await page.evaluate(() => JSON.stringify(window.__dao.game.save())), before);
-    const fixture = path.join(root, 'tests/fixtures/save-v1.json');
+    const tooOld = JSON.parse(JSON.stringify(saved));
+    tooOld.version = 52;
+    await choose(page, {
+      name: 'old-v52.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(tooOld)),
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('.sheet')?.textContent.includes('很早以前的版本（第 52 版）'),
+    );
+    assert.equal(await page.evaluate(() => JSON.stringify(window.__dao.game.save())), before);
+    const fixture = path.join(root, 'tests/fixtures/save-v53.json');
     const old = JSON.parse(await readFile(fixture, 'utf8'));
     await choose(page, fixture);
     await page.locator('[data-do="importConfirmed"]').tap();

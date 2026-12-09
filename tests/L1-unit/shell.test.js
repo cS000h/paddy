@@ -1,3 +1,4 @@
+import { selectSeed, noSeed, seedLabel, seedNotes } from '../../src/shell/seeds.js';
 // L1 外壳里不依赖浏览器的部分：输入意图、外壳状态、寻路和“点一下该做什么”。
 import { captionDuration, plotWords } from '../../src/shell/words.js';
 import { test } from 'node:test';
@@ -21,6 +22,8 @@ import {
 } from '../../src/world/logic.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { newGame, must } from '../helpers.js';
+import { ENERGY_LINES } from '../../src/content/body.js';
+import { hintFor } from '../../src/world/interactions.js';
 import { createChatter } from '../../src/world/chatter.js';
 
 function chatterScene() {
@@ -199,6 +202,66 @@ test('自动农具：先锄、润土、下种、看地，成熟时优先采收',
   assert.equal(fieldTool({ crop: 'qingcai', water: 0, age: 3 }), 'hand');
 });
 
+test('自动印章：收和浇优先，有草先拔，天黑才能捉虫', () => {
+  const plot = {
+    crop: 'qingcai',
+    age: 1,
+    wet: true,
+    needsWater: true,
+    weeds: true,
+    bugs: true,
+    options: [{ kind: 'bugs', reason: '晚上打着灯再捉' }],
+  };
+  assert.equal(fieldTool({ ...plot, age: 3 }), 'hand');
+  assert.equal(fieldTool(plot), 'can');
+  plot.needsWater = false;
+  assert.equal(fieldTool(plot), 'weed');
+  plot.weeds = false;
+  assert.equal(fieldTool(plot), null);
+  plot.options[0].reason = null;
+  assert.equal(fieldTool(plot), 'bugs');
+});
+
+test('草虫印章显示护理拒绝理由，体力不足时光标不能做', () => {
+  const soil = { crop: 'qingcai', age: 1, weeds: true, bugs: true };
+  const crop = {
+    ...soil,
+    options: [
+      { kind: 'weed', reason: null },
+      { kind: 'bugs', reason: null },
+    ],
+  };
+  const target = { kind: 'plot', x: 6, y: 19 };
+  let energy = 0;
+  const scene = {
+    map: MAPS.yard,
+    deps: {
+      shell: createShellState(),
+      game: {
+        ask(query, tool) {
+          if (query === 'farm.detail') return crop;
+          if (query === 'hero') return { energy };
+          assert.equal(query, 'action.cost');
+          return { label: tool === 'weed' ? '拔草' : '捉虫', value: 2, parts: [] };
+        },
+      },
+    },
+  };
+  for (const tool of ['weed', 'bugs']) {
+    crop.weeds = tool === 'weed';
+    assert.deepEqual(
+      [hintFor(scene, target).ok, hintFor(scene, target).text],
+      [false, ENERGY_LINES.tired],
+    );
+  }
+  crop.weeds = true;
+  energy = 2;
+  assert.equal(hintFor(scene, target).ok, true);
+  crop.options[0].reason = '没有杂草';
+  const hint = hintFor(scene, target);
+  assert.deepEqual([hint.ok, hint.text], [false, '没有杂草']);
+});
+
 test('小工具：格子换算、朝向、天色', () => {
   assert.deepEqual(tileOf(40, 31), { x: 2, y: 1 });
   assert.equal(dirTo({ x: 1, y: 1 }, { x: 4, y: 2 }), 'right');
@@ -335,4 +398,33 @@ test('左上角地里一行：全零返回空串，其余按能收>积水>停长
     fieldOverviewText({ ripe: 0, soggy: 0, thirsty: 2, dry: 1, paused: 0 }, true),
     '地里：该浇 2 · 干 1',
   );
+});
+
+test('自动选种优先上次选的，再挑当季来得及的', () => {
+  const last = { seed: 'last', n: 1, canSow: true };
+  const late = { seed: 'late', n: 1, canSow: true };
+  const ready = { seed: 'ready', n: 1, canSow: true, inTime: true };
+  const rows = [late, ready, last];
+  assert.equal(selectSeed(rows, { seed: 'last' }), last);
+  assert.equal(selectSeed(rows, {}), ready);
+  assert.equal(selectSeed([late], {}), undefined);
+});
+
+test('小条说明能种、季末和不能种', () => {
+  assert.equal(seedLabel({ canSow: true, inTime: true, days: 4 }, 1), '当季 · 4 日长成');
+  assert.equal(
+    seedLabel({ canSow: true, inTime: false, seasons: [1, 2] }, 1),
+    '来不及长成，入冬就停',
+  );
+  assert.equal(seedLabel({ canSow: false, why: '还有六天' }, 1), '还有六天');
+});
+
+test('无合适种子时给出当季可种的菜，并在铺子使用规则给的生长窗口', () => {
+  const seeds = [{ crop: 'cucumber', seasons: [1], days: 4, room: 2, inTime: false }];
+  assert.match(noSeed(seeds, { season: 1, seasonName: '夏' }), /黄瓜.*杂货铺/);
+  assert.deepEqual(seedNotes(seeds[0], 1), ['能种：夏 · 4 日长成', '这季只剩 2 天，来不及长成']);
+  assert.deepEqual(seedNotes({ ...seeds[0], room: 9, inTime: true }, 1), [
+    '能种：夏 · 4 日长成',
+    '这季还剩 9 天，来得及',
+  ]);
 });

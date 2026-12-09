@@ -1,0 +1,59 @@
+#ui > .seed-bar {
+  position: absolute;
+  bottom: calc(77px + var(--safe-b));
+  left: 50%;
+  width: min(68%, 610px);
+  max-height: 42%;
+  overflow: auto;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background: var(--moon);
+  border: 2px solid var(--line);
+}
+.seed-bar p {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.compact #ui > .seed-bar {
+  bottom: calc(62px + var(--safe-b));
+}
+
+#ui.touch > .seed-bar {
+  width: min(calc(100% - 330px - var(--safe-l) - var(--safe-r)), 610px);
+}
+.seed-choices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+.seed-choices > * {
+  flex: none;
+}
+.seed-choices .seed-choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+}
+.seed-choice img {
+  width: 24px;
+  height: 24px;
+}
+.seed-choice small {
+  display: block;
+}
+.seed-choice.seed-late:not(:disabled) small {
+  opacity: 0.75;
+}
+
+.seed-choice > span {
+  max-width: 168px;
+  white-space: normal;
+}
+
+/* 小条打开时先留出选种的位置，关上后再露出地块提示。 */
+#app.narrow:has(.seed-bar:not([hidden])) .plot-tag {
+  visibility: hidden;
+}
