@@ -67,42 +67,49 @@ function situationRank(row, late) {
 }
 
 function menuRows(options, late) {
-  const rows = options
-    .map(row => {
-      if (row.command === 'talk') return ranked(row, 'chat');
-      if (row.command === 'gift') return ranked(row, 'gift');
-      if (row.command === 'invite') return ranked(row, 'meet');
-      if (row.plot || menu.services.some(id => row.command === id || row.key.startsWith(id)))
-        return ranked(row, 'other');
-      return ranked(row, 'situation', situationRank(row, late));
-    })
-    .sort((a, b) => a.rank - b.rank);
-  const situations = rows.filter(row => row.category === 'situation');
-  const pin = situations[0];
-  if (pin) {
-    delete pin.group;
-    for (const row of situations) if (row !== pin) row.group = menu.more;
-  }
-
-  // 独立服务组沿用现有入口，不能让看畦误走普通组选项。
-  const serviceGroups = new Set(
-    rows.filter(row => row.category === 'other' && row.group).map(row => row.group),
-  );
   const groups = new Map();
-  for (const row of rows) {
+  for (const row of options) {
+    let item;
+    if (row.command === 'talk') item = ranked(row, 'chat');
+    else if (row.command === 'gift') item = ranked(row, 'gift');
+    else if (row.command === 'invite') item = ranked(row, 'meet');
+    else if (menu.keepGroups.includes(row.group)) item = ranked(row, 'other');
+    else if (menu.services.some(id => row.command === id || row.key.startsWith(id)))
+      item = ranked(row, 'other', menu.serviceRank);
+    else item = ranked(row, 'situation', situationRank(row, late));
+
     const key = row.group || row;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(row);
+    const entry = groups.get(key) ?? { group: row.group, rank: item.rank, rows: [] };
+    entry.rank = Math.min(entry.rank, item.rank);
+    entry.rows.push(item);
+    groups.set(key, entry);
   }
-  // 「还有」也占一个入口；没有它时，首个移入的入口不减少总数。
-  for (const [key, group] of [...groups].reverse()) {
-    if (groups.size <= menu.limit) break;
-    if (key === menu.more || serviceGroups.has(key) || group.includes(pin)) continue;
-    if (!groups.has(menu.more)) groups.set(menu.more, []);
-    for (const row of group) row.group = menu.more;
-    groups.delete(key);
+  const entries = [...groups.values()].sort((a, b) => a.rank - b.rank);
+  // 一个组用它最急的选项参与排序，组内仍按原先的顺序。
+  const isSituation = entry => entry.rows.some(row => row.category === 'situation');
+  const pin = entries.find(isSituation);
+  const more = new Set(
+    entries.filter(
+      entry => isSituation(entry) && entry !== pin && !menu.keepGroups.includes(entry.group),
+    ),
+  );
+  const count = () => entries.length - more.size + Number(more.size > 0);
+  for (const entry of entries.slice().reverse()) {
+    if (count() <= menu.limit) break;
+    if (entry !== pin && !menu.keepGroups.includes(entry.group)) more.add(entry);
   }
-  return rows;
+  const merged = entries
+    .filter(entry => more.has(entry))
+    .flatMap(entry =>
+      entry.rows.map(row => ({
+        ...row,
+        group: menu.more,
+        label: entry.group ? menu.mergedLabel(entry.group, row.label) : row.label,
+      })),
+    );
+  // 「还有」占被收进去的第一个入口，下面的条目仍按原入口顺序排列。
+  const first = entries.find(entry => more.has(entry));
+  return entries.flatMap(entry => (entry === first ? merged : more.has(entry) ? [] : entry.rows));
 }
 
 function forResident(person, ask, at, walking, compute) {
