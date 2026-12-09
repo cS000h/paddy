@@ -1,5 +1,6 @@
-import { seedLabel } from '../shell/seeds.js';
 // 看天、挑菜种、看一格地并照料它。
+import { SEED_TEXT } from '../content/sowing.js';
+import { seedLabel } from '../shell/seeds.js';
 import { CROPS, SOIL } from '../content/items.js';
 import { FIELD_WEATHER_TIP } from '../content/weather.js';
 import { CALENDAR } from '../content/calendar.js';
@@ -42,14 +43,14 @@ export function seedBar(game, at) {
         data: { seed: row.seed },
         disabled: !row.canSow,
         html: `${itemImg(row.seed)}<span>${esc(row.name)} ×${row.n}
-          ${row.where === 'home' ? '<b>家</b>' : ''}
+          ${row.where === 'home' ? `<b>${SEED_TEXT.home}</b>` : ''}
           <small>${esc(seedLabel(row, season))}</small></span>`,
       }),
     );
   return `<div class="seed-choices">
-      ${button('seedChoose', '自动', { data: { seed: '' } })}
-      ${rows.join('') || '<span>手边没有菜种。</span>'}
-    </div>${para('想种别的：村口杂货铺、集上的摊子；县城的菜种托阿满捎。')}`;
+      ${button('seedChoose', SEED_TEXT.auto, { data: { seed: '' } })}
+      ${rows.join('') || `<span>${SEED_TEXT.empty}</span>`}
+    </div>${para(SEED_TEXT.sources)}`;
 }
 
 const CARE = {

@@ -52,3 +52,8 @@
   max-width: 168px;
   white-space: normal;
 }
+
+/* 小条打开时先留出选种的位置，关上后再露出地块提示。 */
+#app.narrow:has(.seed-bar:not([hidden])) .plot-tag {
+  visibility: hidden;
+}

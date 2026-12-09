@@ -1,8 +1,8 @@
-import { selectSeed } from '../shell/seeds.js';
 // 常驻在画面上的几块：左上的日期、天气和“下一步”，右上的身体四样、铜钱和几个按钮，下方的工具栏，
 // 右下那枚“做”的印（触屏时）。下方那排是随身行囊，一格一样东西；在自家院里时左边多出四件农具。
 //骨架只建一次，之后只改变了的字和数——原来每走一次时就把
 // 工具栏整个重建，手机上会顿一下，手指正按着的按钮也会被换掉，点了没反应。
+import { selectSeed } from '../shell/seeds.js';
 import { TOOLS, ITEMS } from '../content/items.js';
 import { heroPortraitUrl, toolIconUrl, itemIconUrl } from './icons.js';
 import { servedImg } from './stove-picture.js';

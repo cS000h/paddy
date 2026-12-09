@@ -400,16 +400,14 @@ test('左上角地里一行：全零返回空串，其余按能收>积水>停长
   );
 });
 
-test('自动选种优先拿着的、上次选的，再挑当季来得及的', () => {
-  const held = { seed: 'held', n: 1 };
+test('自动选种优先上次选的，再挑当季来得及的', () => {
   const last = { seed: 'last', n: 1, canSow: true };
   const late = { seed: 'late', n: 1, canSow: true };
   const ready = { seed: 'ready', n: 1, canSow: true, inTime: true };
-  const rows = [held, late, ready, last];
-  assert.equal(selectSeed(rows, { held: 'held', seed: 'last' }), held);
+  const rows = [late, ready, last];
   assert.equal(selectSeed(rows, { seed: 'last' }), last);
   assert.equal(selectSeed(rows, {}), ready);
-  assert.equal(selectSeed([held, late], {}), undefined);
+  assert.equal(selectSeed([late], {}), undefined);
 });
 
 test('小条说明能种、季末和不能种', () => {

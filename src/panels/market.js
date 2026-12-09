@@ -1,6 +1,6 @@
+// 柜台（杂货铺、茶点摊、路南的摊子）和樟树下的茶桌。
 import { seedNotes } from '../shell/seeds.js';
 import { voiceHtml } from './rumor.js';
-// 柜台（杂货铺、茶点摊、路南的摊子）和樟树下的茶桌。
 import { TEA_DEEDS } from '../content/market.js';
 import { ITEMS } from '../content/items.js';
 import { TEA_TEXT } from '../content/life-text.js';

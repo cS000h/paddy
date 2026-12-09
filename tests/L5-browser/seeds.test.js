@@ -89,7 +89,10 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
     await phone.goto('http://127.0.0.1:' + server.address().port + '/?debug');
     await phone.waitForFunction(() => window.__dao?.world.scene()?.player);
     await phone.evaluate(() => window.__dao.shell.set({ modal: null }));
-    await phone.locator('[data-tool="seed"]').tap();
+    const seedTool = phone.locator('[data-tool="seed"]');
+    const plotTag = phone.locator('.plot-tag');
+    await plotTag.waitFor();
+    await seedTool.tap();
     const bar = phone.locator('.seed-bar');
     await bar.waitFor();
     const card = await bar.boundingBox();
@@ -104,7 +107,12 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
         '选种条挡住 ' + selector,
       );
     }
+    if (viewport.width === 640) await plotTag.waitFor({ state: 'hidden' });
+    else await plotTag.waitFor();
     await shot(phone, '67-seeds-' + viewport.width + '.png');
+    await seedTool.tap();
+    await bar.waitFor({ state: 'hidden' });
+    await plotTag.waitFor();
     await phone.close();
   }
   const winterSave = structuredClone(save);
