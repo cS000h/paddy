@@ -120,6 +120,24 @@ export function installLandCare(ctx, plotAt) {
       })),
     };
   });
+  queries.define('farm.overview', w => {
+    const out = { ripe: 0, thirsty: 0, soggy: 0, dry: 0, paused: 0 };
+    const day = w.clock.day;
+    // 空地播种不要求土湿，不催浇不计入；有菜的一畦按最紧要归一类：能收先采，积水先排，过季停长浇水也不长先标停长，再算该浇和干。
+    for (const p of Object.values(w.land.yard.plots)) {
+      if (!p.crop) continue;
+      if (isRipe(p.crop, p.age)) {
+        out.ripe++;
+        continue;
+      }
+      const soil = soilOf(p, day);
+      if (soil === 'soggy') out.soggy++;
+      else if (pauseOf(p, day).paused === 'season') out.paused++;
+      else if (soil === 'thirsty') out.thirsty++;
+      else if (soil === 'dry') out.dry++;
+    }
+    return out;
+  });
   compute.tap(
     'action.yield',
     (r, { action }) => {

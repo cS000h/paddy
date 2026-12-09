@@ -3,7 +3,7 @@
 import { fill } from '../content/text.js';
 import { CHRONICLE_TEXT } from '../content/chronicle.js';
 import { harvestStepFor } from '../shell/harvest-steps.js';
-import { doWord } from '../shell/words.js';
+import { doWord, FIELD_OVERVIEW, fieldOverviewText } from '../shell/words.js';
 import { esc } from './html.js';
 
 /** 目标底下那行小字：按这台设备的说法讲怎么做（按空格，或点“做”）。 */
@@ -48,20 +48,28 @@ export function journalView(game, touch, tab, chronicle = '') {
     <nav aria-label="手记分页">${tabs}</nav><section>${pages[tab]}</section>`;
 }
 
-const stepView = (next, touch) =>
-  next
+const stepView = (next, touch, field = '') => {
+  const goal = next
     ? `<b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span>` +
       `<small>${esc(hintOf(next, touch))}</small>`
     : '';
+  const overview = field
+    ? `<b class="field-label">${esc(FIELD_OVERVIEW.label)}</b>` +
+      `<span class="field-text" data-field>${esc(field)}</span>`
+    : '';
+  return goal + overview;
+};
 
 export function harvestStepView(game, touch) {
   return stepView(harvestStepFor(game), touch);
 }
 
-/** 下一个还没做到的目标那一行；目标都做完了是空字符串。 */
+/** 下一个还没做到的目标那一行，加上院里菜地要留心的几样；目标都做完且地里都好是空字符串。 */
 export function nextStepView(game, touch) {
+  const field = fieldOverviewText(game.ask('farm.overview'));
   return stepView(
     game.ask('guide').find(goal => !goal.done),
     touch,
+    field,
   );
 }

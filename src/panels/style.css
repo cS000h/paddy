@@ -286,6 +286,11 @@ button:focus-visible {
   opacity: 1;
 }
 
+.next > small ~ .field-label,
+.next > small ~ .field-text {
+  margin-top: 2px;
+}
+
 /* —— 右上：身体四样、铜钱、几个按钮 —— */
 .vitals {
   position: absolute;

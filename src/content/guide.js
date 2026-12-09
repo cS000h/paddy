@@ -52,6 +52,20 @@ export const GOALS = Object.freeze([
     text: '收第一棵青菜',
     hint: '每天浇水，三个早晨之后就能收',
   },
+  {
+    id: 'manure',
+    on: 'plot.cared',
+    where: { 'plot.cared': { kind: 'manure' } },
+    text: '给菜地施一回肥',
+    hint: '家里备有堆肥、水草团或灶膛草木灰时，面朝菜地打开「看地」施肥',
+  },
+  {
+    id: 'drain',
+    on: 'plot.cared',
+    where: { 'plot.cared': { kind: 'drain' } },
+    text: '给菜地开一回排水沟',
+    hint: '大雨天没开沟的地会积水，面朝菜地打开「看地」挖一回管到底',
+  },
   { id: 'gift', on: 'gift.given', text: '送一把自己种的菜', hint: '手里有菜的时候找人说话' },
   {
     id: 'sell',

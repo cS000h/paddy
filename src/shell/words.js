@@ -44,3 +44,25 @@ export function plotWords(p) {
   else note = `再长 ${p.daysLeft} 日`;
   return p.name.length + 3 + note.length <= 12 ? `${p.name} · ${note}` : `${p.name}·${note}`;
 }
+
+export const FIELD_OVERVIEW = Object.freeze({
+  label: '地里',
+  items: Object.freeze([
+    ['ripe', '能收'],
+    ['soggy', '积水'],
+    ['paused', '停长'],
+    ['thirsty', '该浇'],
+    ['dry', '干'],
+  ]),
+});
+
+/** 左上角「地里」那一行：只拼不是 0 的，按能收 > 积水 > 停长 > 该浇 > 干排序；全 0 给空字符串。 */
+export function fieldOverviewText(overview, withLabel = false) {
+  if (!overview) return '';
+  const parts = FIELD_OVERVIEW.items
+    .filter(([k]) => overview[k] > 0)
+    .map(([k, label]) => `${label} ${overview[k]}`);
+  if (!parts.length) return '';
+  const body = parts.join(' · ');
+  return withLabel ? `${FIELD_OVERVIEW.label}：${body}` : body;
+}

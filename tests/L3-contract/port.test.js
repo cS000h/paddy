@@ -132,6 +132,7 @@ const QUERIES = [
   'cook.ready',
   'drink.why',
   'farm.detail',
+  'farm.overview',
   'farm.plots',
   'farm.seeds',
   'farm.why',
@@ -241,6 +242,13 @@ test('每个查询开局就能回答，答案是纯数据', () => {
       `${name} 的答案不是纯数据`,
     );
   }
+  assert.deepEqual(g.ask('farm.overview'), {
+    ripe: 0,
+    thirsty: 0,
+    soggy: 0,
+    dry: 0,
+    paused: 0,
+  });
   const hero = g.ask('hero');
   assert.deepEqual(
     [hero.id, hero.name, hero.energy, hero.energyMax, hero.map],
