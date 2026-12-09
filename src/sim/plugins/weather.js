@@ -11,6 +11,16 @@ import {
 import { dateOf, CALENDAR } from '../../content/calendar.js';
 const slot = minute =>
   Math.max(0, Math.min(3, Math.floor((minute - CALENDAR.dayStart) / RULES.slotMinutes)));
+function shouldAddFirstRain(day, history, natural) {
+  return (
+    day === RULES.firstRain.day &&
+    dateOf(day).year === 1 &&
+    history.length === day - 1 &&
+    history.every(code => !TYPES[code].tags.includes('wet')) &&
+    !TYPES[natural].tags.includes('wet')
+  );
+}
+
 export const weather = {
   id: 'sim.weather',
   provides: ['weather'],
@@ -69,6 +79,10 @@ export const weather = {
           : core.weighted(w, table(dateOf(w.clock.day + 1).season));
       w.weather.acc = Math.round(acc * 100);
     };
+    const showFirstRainForecast = w => {
+      if (shouldAddFirstRain(w.clock.day + 1, w.weather.history, w.weather.tomorrow))
+        w.weather.forecast = RULES.firstRain.type;
+    };
     const view = w => ({
       code: w.weather.now,
       ...TYPES[w.weather.now],
@@ -89,7 +103,10 @@ export const weather = {
           x = w.weather,
           si = dateOf(w.clock.day).season,
           from = x.now;
-        const to = FREQ[x.tomorrow][si] > 0 ? x.tomorrow : core.weighted(w, table(si));
+        const natural = FREQ[x.tomorrow][si] > 0 ? x.tomorrow : core.weighted(w, table(si));
+        const to = shouldAddFirstRain(w.clock.day, x.history, natural)
+          ? RULES.firstRain.type
+          : natural;
         x.today = x.now = to;
         x.jitter = Math.floor(core.random(w) * 5) - 2;
         x.history.push(to);
@@ -101,8 +118,10 @@ export const weather = {
           x.dryDays++;
           x.wetDays = 0;
         }
-        x.tomorrow = next(w, to, dateOf(w.clock.day + 1).season);
+        // 给玩家的预报会报补雨。真正的明日天气仍按原本天色推，供事件照旧判断。
+        x.tomorrow = next(w, natural, dateOf(w.clock.day + 1).season);
         forecast(w);
+        showFirstRainForecast(w);
         core.post(w, {
           title: '清早的天色',
           text: `${TYPES[to].name}，${view(w).temperature}°上下。看云色，明天可能${TYPES[x.forecast].name}（把握${x.acc}%）。`,
@@ -164,6 +183,7 @@ export const weather = {
       people.spend(w, draft, 'sky', fact);
       w.weather.looked = w.clock.day;
       forecast(w, RULES.lookBonus);
+      showFirstRainForecast(w);
       fact('sky.looked', { who: people.who(w), acc: w.weather.acc });
     });
     queries.define('weather', view);

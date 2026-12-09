@@ -189,8 +189,14 @@ test('第二天：在场的村民先提一句，茶摊传开；「串通」只�
     const t = reload(g, w => Object.assign(w.people.hero, { map: 'tea', ...TEA }));
     return line(act(t, 'tea.do', { kind: 'listen', at: TEA }), 'tea.done');
   };
-  const tieQian = ready(fairGame(10), [9], [9]);
-  act(tieQian, 'match.measure', { at: AT });
+  // 这里测平局的风闻，摆一份这回不动暗篓的随机状态。
+  const tieQian = ready(
+    fairGame(10, w => (w.meta.seed = 1900)),
+    [9],
+    [9],
+  );
+  const tie = act(tieQian, 'match.measure', { at: AT });
+  assert.equal(tie.facts.find(f => f.type === 'match.measured').data.result, 'tie');
   assert.ok(gossip(tieQian).includes(MATCH_RUMOR.collude));
 
   const teaQian = ready(fairGame(10), [3], [9]);

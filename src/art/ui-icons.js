@@ -102,7 +102,49 @@ const TEMPER_MAKERS = {
   },
 };
 
+function cloud(g, color, y = 7) {
+  return g.ellipse(6, y, 4, 3, color).ellipse(10, y + 1, 4, 2, color);
+}
+
+const sun = (g, x, y) => g.ellipse(x, y, 3, 3, P.y2).set(x - 1, y - 1, P.y0);
+
 const MAKERS = {
+  weather_sunny() {
+    return sun(blank(), 8, 8)
+      .hline(7, 9, 2, P.y2)
+      .hline(7, 9, 13, P.y2)
+      .vline(2, 7, 9, P.y2)
+      .vline(13, 7, 9, P.y2)
+      .set(4, 4, P.y1)
+      .set(11, 4, P.y1)
+      .set(4, 11, P.y1)
+      .set(11, 11, P.y1);
+  },
+  weather_cloudy: () => cloud(sun(blank(), 10, 5), P.ink3, 9),
+  weather_overcast: () => cloud(cloud(blank(), P.s3, 8), P.ink2, 6),
+  weather_rain() {
+    return cloud(blank(), P.i2, 6)
+      .line(5, 10, 4, 12, P.i2)
+      .line(9, 10, 8, 13, P.i2)
+      .line(13, 10, 12, 12, P.i2);
+  },
+  weather_storm() {
+    return cloud(blank(), P.i3, 6)
+      .line(10, 8, 7, 11, P.y2)
+      .hline(7, 10, 11, P.y2)
+      .line(10, 11, 7, 14, P.y2);
+  },
+  weather_snow() {
+    return blank()
+      .hline(2, 13, 8, P.i2)
+      .vline(8, 2, 13, P.i2)
+      .line(4, 4, 12, 12, P.w5)
+      .line(12, 4, 4, 12, P.w5)
+      .set(8, 8, P.w1);
+  },
+  weather_fog: () =>
+    blank().hline(3, 11, 5, P.ink3).hline(2, 13, 8, P.ink2).hline(5, 13, 11, P.ink3),
+
   ...TEMPER_MAKERS,
   // — 左侧书签页签图标 —
   tab_ledger() {
