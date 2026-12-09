@@ -21,6 +21,8 @@ import {
 } from '../../src/world/logic.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { newGame, must } from '../helpers.js';
+import { ENERGY_LINES } from '../../src/content/body.js';
+import { hintFor } from '../../src/world/interactions.js';
 import { createChatter } from '../../src/world/chatter.js';
 
 function chatterScene() {
@@ -197,6 +199,66 @@ test('自动农具：先锄、润土、下种、看地，成熟时优先采收',
   must(g, 'farm.sow', spot);
   assert.equal(tool(), null);
   assert.equal(fieldTool({ crop: 'qingcai', water: 0, age: 3 }), 'hand');
+});
+
+test('自动印章：收和浇优先，有草先拔，天黑才能捉虫', () => {
+  const plot = {
+    crop: 'qingcai',
+    age: 1,
+    wet: true,
+    needsWater: true,
+    weeds: true,
+    bugs: true,
+    options: [{ kind: 'bugs', reason: '晚上打着灯再捉' }],
+  };
+  assert.equal(fieldTool({ ...plot, age: 3 }), 'hand');
+  assert.equal(fieldTool(plot), 'can');
+  plot.needsWater = false;
+  assert.equal(fieldTool(plot), 'weed');
+  plot.weeds = false;
+  assert.equal(fieldTool(plot), null);
+  plot.options[0].reason = null;
+  assert.equal(fieldTool(plot), 'bugs');
+});
+
+test('草虫印章显示护理拒绝理由，体力不足时光标不能做', () => {
+  const soil = { crop: 'qingcai', age: 1, weeds: true, bugs: true };
+  const crop = {
+    ...soil,
+    options: [
+      { kind: 'weed', reason: null },
+      { kind: 'bugs', reason: null },
+    ],
+  };
+  const target = { kind: 'plot', x: 6, y: 19 };
+  let energy = 0;
+  const scene = {
+    map: MAPS.yard,
+    deps: {
+      shell: createShellState(),
+      game: {
+        ask(query, tool) {
+          if (query === 'farm.detail') return crop;
+          if (query === 'hero') return { energy };
+          assert.equal(query, 'action.cost');
+          return { label: tool === 'weed' ? '拔草' : '捉虫', value: 2, parts: [] };
+        },
+      },
+    },
+  };
+  for (const tool of ['weed', 'bugs']) {
+    crop.weeds = tool === 'weed';
+    assert.deepEqual(
+      [hintFor(scene, target).ok, hintFor(scene, target).text],
+      [false, ENERGY_LINES.tired],
+    );
+  }
+  crop.weeds = true;
+  energy = 2;
+  assert.equal(hintFor(scene, target).ok, true);
+  crop.options[0].reason = '没有杂草';
+  const hint = hintFor(scene, target);
+  assert.deepEqual([hint.ok, hint.text], [false, '没有杂草']);
 });
 
 test('小工具：格子换算、朝向、天色', () => {

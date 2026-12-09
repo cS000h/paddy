@@ -5,7 +5,7 @@ import { wardrobeView, clothView } from './wardrobe.js';
 import { chestView } from './chest.js';
 import { savesView } from './saves.js';
 import { marketView, teaView } from './market.js';
-import { weatherView, seedsView, fieldView } from './field.js';
+import { weatherView, seedsView } from './field.js';
 import { bookView } from './book.js';
 import { settleView } from './settle.js';
 import { encounterView } from './encounter.js';
@@ -38,7 +38,6 @@ const VIEWS = {
   tea: teaView,
   weather: weatherView,
   seeds: seedsView,
-  field: fieldView,
   paddyGate: (_m, game, here) => {
     const q = game.ask('paddy', here);
     const range = q.tomorrowBand?.join('–') ?? '不限';

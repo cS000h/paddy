@@ -202,6 +202,7 @@ function start() {
     here,
     report,
     spot: who => world.headOnScreen(who),
+    fieldScreen: peek => world.scene()?.fieldScreen(peek),
     skipFeast: () => world.scene()?.feast?.skip(),
   });
   document.getElementById('boot')?.remove();
