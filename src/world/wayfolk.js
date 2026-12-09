@@ -31,7 +31,6 @@ export function createWayfolk(scene) {
 
   function remove() {
     const { w } = people.pop();
-    w.stop();
     w.sprite.destroy();
     w.shadow.destroy();
   }
