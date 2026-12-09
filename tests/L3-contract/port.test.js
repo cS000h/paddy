@@ -394,3 +394,21 @@ test('秋社席前可查六户菜单，开席后与桌上村民菜一致，查�
   must(game, 'sleep');
   assert.deepEqual(read().menu, []);
 });
+test('常驻村民选项增加 category 和 rank，原有按钮分组与命令输入照旧', () => {
+  const g = newGame();
+  const gui = g.ask('residents').find(person => person.id === 'gui');
+  must(g, 'talk', { to: gui.id });
+  const rows = g.ask('interaction.options', gui.id, gui);
+  assert.ok(rows.length);
+  for (const row of rows) {
+    assert.ok(['situation', 'chat', 'gift', 'meet', 'other'].includes(row.category));
+    assert.ok(Number.isFinite(row.rank));
+    assert.equal(typeof row.key, 'string');
+    assert.equal(typeof row.label, 'string');
+    if (row.group !== undefined) assert.equal(typeof row.group, 'string');
+  }
+  const news = rows.find(row => row.key === 'topic.news');
+  assert.equal(news.group, '聊聊');
+  assert.equal(news.command, 'talk');
+  assert.deepEqual(news.input, { to: 'gui', topic: 'news', walking: false });
+});

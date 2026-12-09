@@ -192,3 +192,18 @@ export const ENCOUNTER_WORDS = {
   cloth: wares => wares.join('、') + '。这几样你还没收进衣箱。',
   outing: (id, left) => '这一茬现在可以采，你今天还有' + left + '次机会。',
 };
+
+export const RESIDENT_MENU = {
+  more: '还有',
+  mergedLabel: (group, label) => group + '：' + label,
+  limit: 4,
+  rank: { chat: 100, gift: 200, meet: 300, other: 400 },
+  // 能错过的先说；同一档的选项按原有产出顺序。
+  situation: { appointment: 0, scene: 10, dueDebt: 20, today: 30, regular: 40 },
+  today: ['aroma.serve', 'town.hand'],
+  // 看畦由画面按 plot 打开地图选畦，不能并进普通菜单；仍占四项中的一项。
+  keepGroups: ['请他看一畦'],
+  // 日常托捎不是临时情境，正常排在聊天与送礼之间，挤满时也可并入。
+  serviceRank: 150,
+  services: ['town.ask', 'town.order.'],
+};
