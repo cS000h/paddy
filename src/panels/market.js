@@ -1,3 +1,4 @@
+import { seedNotes } from '../shell/seeds.js';
 import { voiceHtml } from './rumor.js';
 // 柜台（杂货铺、茶点摊、路南的摊子）和樟树下的茶桌。
 import { TEA_DEEDS } from '../content/market.js';
@@ -15,11 +16,17 @@ export function marketView(m, game, here) {
   const shop = m.shop || 'market';
   const market = game.ask('market', shop, here);
   const coins = game.ask('home').coins;
+  const seeds = new Map(game.ask('farm.seeds').map(row => [row.seed, row]));
+  const season = game.ask('clock').season;
   const wares = market.wares.map(ware =>
     itemRow({
       icon: ware.item,
       name: ware.name,
-      notes: [`${ware.price}文 · ${ware.qty}份 · 余${ware.left}`, priceWhy(ware.why)],
+      notes: [
+        `${ware.price}文 · ${ware.qty}份 · 余${ware.left}`,
+        priceWhy(ware.why),
+        ...seedNotes(seeds.get(ware.item), season),
+      ],
       acts: button('marketBuy', '买一回', {
         data: { item: ware.item },
         disabled: coins < ware.price || !ware.left,

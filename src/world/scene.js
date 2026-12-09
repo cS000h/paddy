@@ -244,6 +244,7 @@ export class VillageScene extends Phaser.Scene {
     const { x, y } = this.player.tile;
     this.deps.shell.set({
       modal: null,
+      seedBar: false,
       peek: {
         x: t.x,
         y: t.y,
@@ -291,9 +292,9 @@ export class VillageScene extends Phaser.Scene {
     const tool = action.tool;
     if (!tool) return this.openFieldPeek(t);
     if (tool === 'weed' || tool === 'bugs') return this.send('farm.care', t, { kind: tool });
-    const seed = shell.get().seed;
+    const seed = action.seed;
     if (hold) this.heldPlot = { x: t.x, y: t.y, tool, next: this.time.now + 745 };
-    return swing(this, tool, () => this.send(COMMAND_OF[tool], t, { seed }));
+    return swing(this, tool, () => this.send(COMMAND_OF[tool], t, seed ? { seed } : {}));
   }
   send(type, t, extra = {}) {
     const out = this.deps.game.dispatch(type, { x: t.x, y: t.y, at: this.at(), ...extra });

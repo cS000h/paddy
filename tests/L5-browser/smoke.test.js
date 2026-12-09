@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { CROPS } from '../../src/content/items.js';
 import {
   root,
   launch,
@@ -130,7 +129,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
     await tap(page, 8, 20); // 先润土
     await frames(page, 40);
     await page.locator('[data-slot="seeds"]').click();
-    await tag.waitFor({ state: 'hidden' });
+    await page.locator('.seed-bar').waitFor();
     await page.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
     await tap(page, 8, 20); // 拿着挑好的菜种在湿润的空地上播种
     await frames(page, 40);
@@ -518,9 +517,15 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
         .evaluateAll(buttons => buttons.map(button => button.dataset.seed));
       assert.deepEqual(
         seeds.sort(),
-        Object.values(CROPS)
-          .map(crop => crop.seed)
-          .sort(),
+        await p.evaluate(() =>
+          [
+            '',
+            ...window.__dao.game
+              .ask('farm.seeds')
+              .filter(row => row.n)
+              .map(row => row.seed),
+          ].sort(),
+        ),
       );
       await p.locator('[data-do="seedChoose"][data-seed="seed.qingcai"]').click();
       // 沿用已种好的田；点击种植完的地会走近，朝向该格。

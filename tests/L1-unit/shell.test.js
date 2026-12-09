@@ -1,3 +1,4 @@
+import { selectSeed, noSeed, seedLabel, seedNotes } from '../../src/shell/seeds.js';
 // L1 外壳里不依赖浏览器的部分：输入意图、外壳状态、寻路和“点一下该做什么”。
 import { captionDuration, plotWords } from '../../src/shell/words.js';
 import { test } from 'node:test';
@@ -397,4 +398,35 @@ test('左上角地里一行：全零返回空串，其余按能收>积水>停长
     fieldOverviewText({ ripe: 0, soggy: 0, thirsty: 2, dry: 1, paused: 0 }, true),
     '地里：该浇 2 · 干 1',
   );
+});
+
+test('自动选种优先拿着的、上次选的，再挑当季来得及的', () => {
+  const held = { seed: 'held', n: 1 };
+  const last = { seed: 'last', n: 1, canSow: true };
+  const late = { seed: 'late', n: 1, canSow: true };
+  const ready = { seed: 'ready', n: 1, canSow: true, inTime: true };
+  const rows = [held, late, ready, last];
+  assert.equal(selectSeed(rows, { held: 'held', seed: 'last' }), held);
+  assert.equal(selectSeed(rows, { seed: 'last' }), last);
+  assert.equal(selectSeed(rows, {}), ready);
+  assert.equal(selectSeed([held, late], {}), undefined);
+});
+
+test('小条说明能种、季末和不能种', () => {
+  assert.equal(seedLabel({ canSow: true, inTime: true, days: 4 }, 1), '当季 · 4 日长成');
+  assert.equal(
+    seedLabel({ canSow: true, inTime: false, seasons: [1, 2] }, 1),
+    '来不及长成，入冬就停',
+  );
+  assert.equal(seedLabel({ canSow: false, why: '还有六天' }, 1), '还有六天');
+});
+
+test('无合适种子时给出当季可种的菜，并在铺子使用规则给的生长窗口', () => {
+  const seeds = [{ crop: 'cucumber', seasons: [1], days: 4, room: 2, inTime: false }];
+  assert.match(noSeed(seeds, { season: 1, seasonName: '夏' }), /黄瓜.*杂货铺/);
+  assert.deepEqual(seedNotes(seeds[0], 1), ['能种：夏 · 4 日长成', '这季只剩 2 天，来不及长成']);
+  assert.deepEqual(seedNotes({ ...seeds[0], room: 9, inTime: true }, 1), [
+    '能种：夏 · 4 日长成',
+    '这季还剩 9 天，来得及',
+  ]);
 });

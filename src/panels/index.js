@@ -1,3 +1,5 @@
+import { seedBar } from './field.js';
+import './seed-bar.css';
 // 界面面板：日期、身体、工具栏、提示、手记、各种小窗、触屏的摇杆圈和那枚“做”的印、冒出来的字。
 // 面板不改世界：要做事就发意图或调用 actions（由 app 提供），要显示就问端口。
 // 这个文件只管接线；常驻的几块在 hud.js，手记在 journal.js，小窗在 modals.js，
@@ -76,6 +78,7 @@ export function createPanels({
     <aside class="field-peek" data-id="fieldPeek" hidden aria-label="看地"></aside>
     <div class="hint" data-id="hint" hidden></div>
     <div class="feast-tag" data-id="feastTag" hidden></div>
+    <div class="seed-bar" data-id="seedBar" hidden></div>
     <div class="feast-bar" data-id="feastPick" hidden></div>
     <button type="button" class="feast-skip" data-id="feastSkip" data-do="feastSkip"
       aria-keyshortcuts="Escape" hidden>${STAGE_TEXT.skip}</button>
@@ -204,6 +207,8 @@ export function createPanels({
 
   function renderShell(state) {
     veil.style.opacity = state.veil;
+    el.seedBar.hidden = !state.seedBar || !!state.modal || state.feastStage || !!state.feastPick;
+    if (!el.seedBar.hidden) fill(el.seedBar, seedBar(game, here()));
     root.classList.toggle('feast-stage', state.feastStage);
     el.feastSkip.hidden = !state.feastStage;
     if (state.modal && journalOpen) {
@@ -334,6 +339,7 @@ export function createPanels({
       return;
     }
     platform.audio.unlock();
+    if (button.dataset.tool === 'seed') return run(actions.seeds, 'seeds');
     if (button.dataset.tool) return intents.emit('tool', { id: button.dataset.tool });
     if (button.dataset.slot) return intents.emit('hold', { key: button.dataset.slot });
     const what = button.dataset.do;
@@ -377,6 +383,7 @@ export function createPanels({
     if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');
     const modal = shell.get().modal;
     if (modal && closesOnBackdrop(modal)) shell.set({ modal: null });
+    else if (shell.get().seedBar) shell.set({ seedBar: false });
     else if (!modal && journalOpen) LOCAL.journal();
   });
   let lastNext = '';
@@ -402,6 +409,7 @@ export function createPanels({
       lastNext = goal;
       if (shell.get().peek) renderField(shell.get());
       if (shell.get().modal) renderModal(shell.get(), true);
+      else if (shell.get().seedBar) renderShell(shell.get());
     }),
     shell.subscribe(state => {
       // 换了菜种，工具栏上那一格的图和数也要换

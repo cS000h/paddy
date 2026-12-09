@@ -1,3 +1,4 @@
+import { selectSeed } from '../shell/seeds.js';
 // 常驻在画面上的几块：左上的日期、天气和“下一步”，右上的身体四样、铜钱和几个按钮，下方的工具栏，
 // 右下那枚“做”的印（触屏时）。下方那排是随身行囊，一格一样东西；在自家院里时左边多出四件农具。
 //骨架只建一次，之后只改变了的字和数——原来每走一次时就把
@@ -111,17 +112,21 @@ function setGauge(node, value, word, low) {
 }
 
 /** 工具栏：菜种那一格显示挑中的是哪种种子、身上带着几粒；水壶显示还剩几下。 */
-function syncTools(el, game, seed) {
-  const pack = game.ask('pack');
+function syncTools(el, game, state) {
+  const choice = selectSeed(game.ask('farm.seeds'), state);
+  const seed = choice?.seed;
   const home = game.ask('home');
-  const carried = id => pack.items.find(i => i.id === id)?.n || 0;
-  const badge = { seed: String(carried(seed)), can: `${home.can}` };
+  const badge = { seed: choice ? String(choice.n) : '', can: `${home.can}` };
   for (const tool of TOOLS) {
     const button = el.toolbar.querySelector(`[data-tool="${tool.id}"]`);
     const isSeed = tool.id === 'seed';
-    attr(button.querySelector('img'), 'src', isSeed ? itemIconUrl(seed) : toolIconUrl(tool.id));
+    attr(
+      button.querySelector('img'),
+      'src',
+      isSeed && seed ? itemIconUrl(seed) : toolIconUrl(tool.id),
+    );
     put(button.querySelector('.badge'), badge[tool.id] ?? '');
-    attr(button, 'title', isSeed ? `${tool.verb}：${ITEMS[seed].name}` : tool.verb);
+    attr(button, 'title', isSeed && seed ? `${tool.verb}：${ITEMS[seed].name}` : tool.verb);
   }
 }
 
@@ -210,6 +215,6 @@ export function renderHud(el, { game, shell }) {
   // 农具在自家院子这张图上（篱笆里和菜地）摆出来，出了门收起
   el.farm.hidden = game.ask('hero').map !== 'yard';
   syncSlots(el, pack);
-  syncTools(el, game, shell.get().seed);
+  syncTools(el, game, shell.get());
   syncToolbar(el, shell.get());
 }
