@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterActions } from '../../src/app/encounter.js';
 import { encounterView } from '../../src/panels/encounter.js';
-import { chatVoice } from '../../src/sim/plugins/narrate-chat.js';
+import { narrationStamp } from '../../src/sim/narration.js';
+import { chatVoice, narrateChat } from '../../src/sim/plugins/narrate-chat.js';
 import { checkNarration } from '../../src/sim/voice-check.js';
 
 const event = (id, changes) => ({
@@ -15,6 +16,45 @@ const event = (id, changes) => ({
   place: 'tea',
   knows: ['aman', 'gui', 'qiao'],
   ...changes,
+});
+
+test('chat.voice 能按 key 重建，见闻或心情改变就使旧事实包过期', () => {
+  let query;
+  let find;
+  let mood = 'ok';
+  narrateChat.install({
+    services: {
+      queries: {
+        define: (_name, fn) => {
+          query = fn;
+        },
+      },
+      voices: {
+        provide: (_prefix, source) => {
+          find = source.find;
+        },
+      },
+      moods: { band: () => ({ id: mood }) },
+    },
+  });
+  const w = {
+    clock: { day: 1 },
+    bonds: { talked: { aman: 1 }, asked: { aman: ['news'] } },
+    witness: { list: [] },
+  };
+  const isStale = item => {
+    const current = find(w, item.key);
+    return !current || narrationStamp(current) !== narrationStamp(item);
+  };
+  const original = query(w, 'aman');
+  assert.deepEqual(find(w, original.key), original);
+  w.witness.list.push(event(1));
+  assert.ok(isStale(original));
+
+  const withHearsay = query(w, 'aman');
+  assert.deepEqual(find(w, withHearsay.key), withHearsay);
+  mood = 'low';
+  assert.ok(isStale(withHearsay));
 });
 
 test('见闻只取说话人知道且没有参与的事，同日闲聊排在后面', () => {

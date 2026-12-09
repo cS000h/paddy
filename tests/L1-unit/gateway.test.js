@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import test from 'node:test';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { createGateway } from '../../server/gateway.mjs';
@@ -18,6 +19,48 @@ const item = {
   allowed: ['新米'],
   fallback: '新米下来了。',
 };
+
+test('网关丢掉聊天回包里的越界人名和超过三十字的句子', async () => {
+  const chat = {
+    ...item,
+    key: 'chat.1.shi.0',
+    genre: 'chat',
+    facts: { mood: 'ok' },
+    limit: 30,
+    allowed: [],
+    fallback: '坐一会儿。',
+  };
+  const replies = ['桂嫂来了。', '好。'.repeat(15) + '好', '好。'.repeat(15)];
+  const items = replies.map((_, index) => ({ ...chat, key: `chat.1.shi.${index}` }));
+  const server = createGateway({
+    env: { VOICE_MODE: 'deepseek', DEEPSEEK_API_KEY: 'test-key' },
+    log: () => {},
+    fetch: async () => {
+      const text = replies.shift();
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ text }) } }] });
+    },
+  });
+  // 直接调用服务器的请求监听器，走完整校验但不打开套接字。
+  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ items }))]), {
+    url: '/api/voice',
+    method: 'POST',
+    headers: {},
+    socket: { remoteAddress: 'test' },
+  });
+  let status;
+  let body;
+  await server.listeners('request')[0](req, {
+    setHeader() {},
+    writeHead(code) {
+      status = code;
+    },
+    end(text) {
+      body = JSON.parse(text);
+    },
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(body, { items: [{ key: items[2].key, text: '好。'.repeat(15) }] });
+});
 
 async function run(t, config = {}) {
   const server = createGateway({ log: () => {}, ...config });
