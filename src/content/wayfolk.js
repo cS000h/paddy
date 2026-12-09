@@ -3,7 +3,7 @@ import { MARKET_CLOSE_MINUTE } from './fair-crowd.js';
 import { outfitLook } from './wardrobe.js';
 
 /** @typedef {'morning' | 'day' | 'evening'} Hour */
-/** @typedef {'field' | 'rest' | 'home' | 'shelter'} Reason */
+/** @typedef {'field' | 'wash' | 'water' | 'rest' | 'home' | 'shelter'} Reason */
 /** @typedef {'up' | 'down' | 'left' | 'right'} Direction */
 /**
  * @param {number} x
@@ -39,8 +39,8 @@ export const WAYFOLK = {
     count: [2, 4, 2],
     stops: [
       // 溪岸洗衣、用水罐提水，桥上望水，傍晚沿路回家。
-      stop(18, 13, 'field', 'right', 'strike', [3, 5], ['morning', 'day']),
-      stop(23, 13, 'field', 'left', 'raise', [3, 5], ['morning'], { ware: 'claypot_held' }),
+      stop(18, 13, 'wash', 'right', 'strike', [3, 5], ['morning', 'day']),
+      stop(23, 13, 'water', 'left', 'raise', [3, 5], ['morning'], { ware: 'claypot_held' }),
       stop(21, 14, 'rest', 'up', 'stand', [4, 7], allDay),
       stop(17, 11, 'shelter', 'down', 'stand', [3, 5], allDay, { cover: true }),
       stop(9, 14, 'home', 'left', 'stand', [2, 4], allDay),
@@ -102,9 +102,9 @@ export const WAYFOLK_RULES = {
 };
 
 export const WAYFOLK_WEIGHTS = {
-  morning: { field: 9, rest: 2, home: 1, shelter: 1 },
-  day: { field: 2, rest: 9, home: 1, shelter: 1 },
-  evening: { field: 1, rest: 2, home: 9, shelter: 1 },
+  morning: { field: 9, wash: 9, water: 9, rest: 2, home: 1, shelter: 1 },
+  day: { field: 2, wash: 2, water: 2, rest: 9, home: 1, shelter: 1 },
+  evening: { field: 1, wash: 1, water: 1, rest: 2, home: 9, shelter: 1 },
 };
 
 export const WAYFOLK_LOOKS = {
@@ -122,6 +122,8 @@ export const WAYFOLK_TALK = {
   local: '路过的乡邻',
   guest: '赶路人',
   field: ['趁早凉快，往地边去。', '路还早，慢慢走。'],
+  wash: ['趁早来洗衣。', '洗完就回去。'],
+  water: ['打点水带回去。', '水满了，得慢点走。'],
   rest: ['在这儿歇歇脚。', '在水边站一会儿也好。'],
   home: ['不赶了，慢慢往回走。', '趁看得清，再走一小段。'],
   shelter: ['地滑，落脚慢些。', '找个干处歇一歇。'],

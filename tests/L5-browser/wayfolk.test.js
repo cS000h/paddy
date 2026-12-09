@@ -4,7 +4,7 @@ import { build } from 'vite';
 import { KEY } from '../../src/platform/storage.js';
 import { WAYFOLK, WAYFOLK_RULES as R, WAYFOLK_TALK } from '../../src/content/wayfolk.js';
 import { newGame, settle } from '../helpers.js';
-import { frames, launch, serve, shot, until } from './browser.js';
+import { launch, serve, shot, until } from './browser.js';
 
 async function start(browser, port, map, minute, weather = 'sunny') {
   const g = newGame(1);
@@ -70,7 +70,9 @@ async function cross(page) {
       folk = s.children.list.find(
         o =>
           o.name === 'wayfolk' &&
-          o.getData('wayfolkPhase') !== 'fade' &&
+          o.getData('wayfolkPhase') === 'stop' &&
+          // 给溪边东侧路口留余量，免得两次检查之间已经换图。
+          o.x < 20 * 16 &&
           [-20, 0, 12].every(dx => !s.blocked(o.x + dx, o.y)),
       );
     }
@@ -83,12 +85,12 @@ async function cross(page) {
   });
   await page.keyboard.down('ArrowRight');
   try {
-    await until(page, () => {
-      const s = window.__dao.world.scene();
-      return s.player.dir === 'right' && s.player.moving;
-    });
-    await frames(page, 30);
-    assert.ok(await page.evaluate(mark => window.__dao.world.scene().player.px > mark, x));
+    await until(
+      page,
+      `window.__dao.world.scene().map.id === 'creek' &&
+        window.__dao.world.scene().player.px > ${x}`,
+      1200,
+    );
   } finally {
     await page.keyboard.up('ArrowRight');
   }
