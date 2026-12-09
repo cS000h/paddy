@@ -33,12 +33,16 @@ export const SCENES = Object.freeze({
     gossip: ['听说阿满上回帮镇上垫菜钱差点被拖黄，急得在茶摊拍桌子呢！', '还有呀，石伯嫌杂货铺新菜种贵了一文，跟小乔拌了半晌嘴！'],
     opts: [
       { key: 'chat', label: '借盐也跟着细聊', temper: 'gregarious', tags: ['chat'], cost: { salt: 1 },
+        alone: '{by}在盐罐边多聊了两句。',
         reply: '“哈哈我就爱跟爽快人唠嗑！盐明儿还你，咱常走动！”', like: [['a', 'warm']], gossip: true },
       { key: 'quiet', label: '借盐，笑笑不接话', temper: 'calm', cost: { salt: 1 },
+        alone: '{by}问清借盐的事，笑笑就各忙各的。',
         reply: '“哟，你倒嘴严稳当！行，盐收着，嫂子不耽误你干活。”', like: [['a', 'helped']] },
       { key: 'hush', label: '劝别往外头乱传', temper: 'honest', tags: ['fair'], cost: { salt: 1 },
+        alone: '{by}劝了一句，乡邻的事不要传远。',
         reply: '“哎呀说得对，都是自家乡邻，嫂子这张嘴以后收敛些！”', like: [['a', 'helped'], ['aman', 'fair'], ['shi', 'fair']] },
       { key: 'pry', label: '顺嘴反套更多底细', temper: 'paranoid', tags: ['pry'], cost: { salt: 1 },
+        alone: '{by}问了两句，闲话到这里就打住了。',
         reply: '“瞧你打听得这么细，放心吧，咱村人大多实在着呢！”', news: true },
     ],
     echo: ['aman', '“昨儿桂嫂是不是去你院门口唠嗑了？她那大喇叭全村都听得见！”'],
@@ -66,17 +70,20 @@ export const SCENES = Object.freeze({
     echo: ['qiao', '“昨儿那三文钱真悬，往后铺子算账我可得把掌柜按牢！”'],
   },
   'door.ferry': {
-    kind: 'door', a: 'zhou', place: 'river', slots: [1, 2],
+    kind: 'door', a: 'zhou', place: 'river', slots: [1, 2], help: true,
     doing: '在渡口对着一筐沉货发愁',
     say: ['“这位乡邻！这筐沉货老头子一人抬不上船，快来搭把手！”', '“渡口人手不够，眼看起风了，能帮老头子拉一把纤绳不？”'],
     opts: [
       { key: 'lift', label: '上前用力帮着抬', temper: 'diligent', tags: ['help'], energy: true,
+        alone: '{by}挪稳货筐，渡口这才腾出手来。',
         check: { attr: 'tige', near: '货筐太沉了——体格再壮实些，就能一把抬上船。',
           ok: { reply: '“好力气！多谢这位乡邻，这两条鲜鱼拿去熬汤！”', gain: ['fish.crucian', 2], like: [['a', 'pitched']] },
           bad: { reply: '“慢着点别闪着腰！歇口气，咱俩慢慢挪上去。”', like: [['a', 'helped']] } } },
       { key: 'call', label: '喊附近街坊来帮', temper: 'sly',
+        alone: '{by}在渡口招呼一声，请附近的乡邻搭把手。',
         reply: '“哈哈叫来阿满一起抬，一下就稳了，你倒机灵！”', like: [['a', 'helped']] },
       { key: 'away', label: '装没听见低头走', temper: 'lazy', tags: ['refuse'],
+        alone: '{by}没再张罗，货筐只好慢慢挪。',
         story: '你加快脚步离开渡口，身后老周叹口气自己慢慢挪货筐。', like: [['a', 'shunned']] },
     ],
     echo: ['zhou', '“昨儿渡口多亏热心人帮衬，河湾水稳，今儿鱼口准好。”'],
@@ -89,12 +96,15 @@ export const SCENES = Object.freeze({
     say: ['“菜地积水齐脚踝，再不挖沟排水，明儿全烂根！”'],
     opts: [
       { key: 'dig', label: '冒雨下泥帮挖深沟', temper: 'diligent', tags: ['help'], energy: true,
+        alone: '{by}招呼乡邻挖沟，好让积水有个去处。',
         check: { attr: 'tige', near: '泥巴太沉粘铁锹——体格再壮实些，就能一气挖通。',
           ok: { story: '浑水哗哗涌进溪沟，保住大半菜畦，乡邻齐声道谢。', like: [['all', 'helped']] },
           bad: { story: '挖了一半脚滑跌坐泥里，大伙儿拉你起来换手继续挖。', like: [['a', 'helped']] } } },
       { key: 'straw', label: '搬稻草柴捆垫埂', temper: 'calm', cost: { straw: 1 },
+        alone: '{by}搬来稻草垫住一段田埂，别处的水还没退。',
         story: '垫高了自家田埂，自家菜保住了，旁人地里仍积着水。' },
       { key: 'home', label: '雨太大，回屋不管', temper: 'lazy', tags: ['home'], mood: -2,
+        alone: '{by}见雨没停，先回屋避一避。',
         story: '雨下了一宿，次日清早低洼菜地烂了大半片。', like: [['a', 'shunned']] },
     ],
   },
@@ -111,6 +121,7 @@ export const SCENES = Object.freeze({
       { key: 'fill', label: '趁空先灌满自家桶', temper: 'stingy', tags: ['cheat'],
         story: '灌满自家水桶快步走开，背后传来几句嘀咕。', like: [['a', 'cool']] },
       { key: 'river', label: '绕远去河湾挑水', temper: 'generous', tags: ['help', 'yield'], energy: true,
+        alone: '{by}让开井口，拎桶往河湾去。',
         story: '肩头沉了些，井边街坊夸你懂让着老人。', like: [['all', 'praised']] },
     ],
   },
@@ -121,12 +132,14 @@ export const SCENES = Object.freeze({
     story: ['虫群顺风扑向菜畦，石伯抱来干艾草直喊人。'],
     opts: [
       { key: 'smoke', label: '上风口点火熏田', temper: 'diligent', tags: ['help'],
+        alone: '{by}试着在上风口点起干艾草，烟顺风飘过去。',
         check: { attr: 'chijia', near: '烟往反方向散了——持家再熟些，就能找准上风口。',
           ok: { story: '清苦艾烟漫过菜畦，虫群嗡嗡散逃，全村保住大半嫩苗。', like: [['all', 'helped']] },
           bad: { story: '呛得自己直咳嗽，烟散得太快只赶走小半虫子。', mood: -1 } } },
       { key: 'hens', label: '放母鸡下地啄虫', temper: 'sly',
         story: '母鸡咯咯追着肥虫跑，省了烟熏工夫鸡还吃饱了。', like: [['a', 'helped']] },
       { key: 'alone', label: '只顾自家地不凑伙', temper: 'shy', tags: ['alone'], energy: true,
+        alone: '{by}低头理了理自家菜叶上的虫。',
         story: '你闷头捉完自家菜叶上的虫，天已全黑。' },
     ],
   },
@@ -139,6 +152,7 @@ export const SCENES = Object.freeze({
       { key: 'feast', label: '提议摆一顿丰收宴', temper: 'generous', tags: ['crowd'], mood: 3,
         story: '满村老少围坐吃了个痛快，笑声飘到河湾对岸。', like: [['all', 'warm']] },
       { key: 'sell', label: '帮联系货客整批卖', temper: 'sly', tags: ['haggle'],
+        alone: '货客没给好价，{by}同大伙儿说各自挑回去晒。',
         check: { attr: 'renqing', near: '货客压价压得紧——人情再高些，就能谈出好价钱。',
           ok: { story: '整批瓜菜卖出体面价钱，各户都分到一笔额外铜钱。', coins: 6, like: [['all', 'helped']] },
           bad: { story: '货客没给高价，大伙儿干脆各自挑回去晒成干菜。' } } },
@@ -154,6 +168,7 @@ export const SCENES = Object.freeze({
     bsay: '“哼，比鲜亮还得看我这盘头茬青菜，谁压谁一头还不一定！”',
     opts: [
       { key: 'both', label: '两道都夹一口夸', temper: 'sly',
+        alone: '{by}先各尝一口，夸两道菜各有滋味。',
         story: '两人被你夸得眉开眼笑，各自往你碗里多夹一筷。', like: [['a', 'praised'], ['b', 'praised']] },
       { key: 'judge', label: '挑一道评高低', temper: 'honest', tags: ['fair'],
         story: '赢的一方得意大笑，输的一方嘴上认输眼神却憋着劲。', like: [['a', 'praised'], ['b', 'cool']] },
@@ -166,6 +181,7 @@ export const SCENES = Object.freeze({
       { key: 'toast', label: '端碗祝风调雨顺', temper: 'brave', tags: ['standout'],
         story: '满桌齐声附和叫好，石伯也跟着点了点头。', like: [['all', 'praised']] },
       { key: 'sit', label: '红着脸摆手坐下', temper: 'shy',
+        alone: '{by}红着脸坐下，席上自有人接过话头。',
         story: '热络街坊笑着替你干了这碗，桌上一片哄笑。' },
     ],
   },
@@ -199,6 +215,7 @@ export const SCENES = Object.freeze({
     bsay: '“这谜面拐七八道弯，分明是不想舍出那两块糖！”',
     opts: [
       { key: 'solve', label: '上前猜中撑场面', temper: 'ambitious', tags: ['excel'],
+        alone: '{by}琢磨半天没猜中，也跟大伙儿笑了。',
         check: { attr: 'xuewen', near: '谜面绕了好几道——学问再深些，就能一口说中。',
           ok: { story: '谜底一出口众人齐拍手，质疑的人挠着头服了气。', gain: ['candy', 1], like: [['a', 'praised']] },
           bad: { story: '你琢磨半天也没猜中，只好跟着大伙儿一块儿笑。' } } }, // 没成那句补
@@ -214,6 +231,7 @@ export const SCENES = Object.freeze({
       { key: 'elder', label: '头一碗先给老人', temper: 'honest', tags: ['fair'],
         story: '头一碗端到老人手里，桌上人都点头，勺子也松了。', like: [['a', 'praised'], ['b', 'praised']] },
       { key: 'share', label: '把自己那份匀开', temper: 'generous', tags: ['gift'],
+        alone: '{by}把自己那碗匀些给来晚的人。',
         story: '你把碗里的拨给来晚的人，桌上推来让去笑成一片。', like: [['a', 'warm'], ['b', 'warm']] },
     ],
   },
@@ -223,8 +241,10 @@ export const SCENES = Object.freeze({
     bsay: '“稻子是一天天伺候出来的，种稻的人还没坐下哩。”',
     opts: [
       { key: 'wait', label: '等种稻的人入座', temper: 'calm', tags: ['fair'],
+        alone: '{by}往旁边挪了挪，给下田的人腾个座。',
         story: '你腾出长凳一头，让下田的人挨着坐。{b}捋着袖子直点头。', like: [['b', 'praised'], ['a', 'cool']] },
       { key: 'sneak', label: '偷偷递一口过去', temper: 'sly', tags: ['crowd'],
+        alone: '{by}悄悄递过去一口，没有声张。',
         story: '{a}背过身嚼得飞快，冲你挤挤眼，满桌谁也没瞧见。', like: [['a', 'warm']] },
     ],
   },
@@ -256,6 +276,7 @@ export const SCENES = Object.freeze({
     bsay: '“先来后到！我排前头，这红纸墨汁归我头一副！”',
     opts: [
       { key: 'verse', label: '另拟一副好对子', temper: 'calm', tags: ['fair'],
+        alone: '{by}提议猜拳定个先后，红纸先留着。',
         check: { attr: 'xuewen', near: '平仄差了一点——学问再深些，就能对得两头称妙。',
           ok: { story: '你念出“一畦青菜知时节”，两人一听拍案叫绝不再争。', like: [['a', 'praised'], ['b', 'praised']] },
           bad: { story: '你憋了半天没想出好句，两人只好猜拳定了先后。' } } }, // 没成那句补
@@ -369,3 +390,29 @@ export const SCENE_ACTION = 'pitchIn';
 
 /** 局面里的检定：坎多高（content/events.js 的 checkChance），差几成算「差一点」。 */
 export const SCENE_CHECK = Object.freeze({ dc: 5, near: 15 });
+
+// 玩家用 check 的选项，村民走这里指定的结局，不看玩家属性，也不改玩家的家当。
+export const SCENE_ALONE = Object.freeze({
+  gate: 0,
+  jitter: 2,
+  cost: 10,
+  fit: 12,
+  busy: 24,
+  at: { temper: 1, free: 1, effort: 1, opinion: 0.04, stress: -0.06 },
+  strain: -0.5,
+  check: {
+    'door.ferry/lift': 'ok',
+    'year.flood/dig': 'ok',
+    'year.drought/fair': 'ok',
+    'year.pest/smoke': 'ok',
+    'year.good/sell': 'bad',
+    'duanwu.drum/rush': 'ok',
+    'zhongqiu.riddle/solve': 'bad',
+    'chuxi.couplet/verse': 'bad',
+  },
+  missed: {
+    door: '门边那件事没人接话，就这么过去了。',
+    year: '乡邻各忙各的，这件事没人接手。',
+    feast: '席散了，那件事也没人再提。',
+  },
+});

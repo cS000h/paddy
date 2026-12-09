@@ -63,6 +63,18 @@ export const residents = {
       return r;
     }
 
+    /** 用旧日的日历和留存天色推日程，不回放当天的逐刻行动。 */
+    function placesOn(w, day, slot) {
+      const i = w.weather.history.length - 1 - (w.clock.day - day);
+      const now = w.weather.history[i] ?? w.weather.today;
+      const at = {
+        ...w,
+        clock: { ...w.clock, day, minute: ROUTINE_DAY.slots[slot] },
+        weather: { ...w.weather, now },
+      };
+      return placesAt(at, slot).value;
+    }
+
     /** 一个人今天一天的去处，用他自己的话说：“清晨在田里，午前去樟树茶摊，……”。 */
     function schedule(w, id) {
       return SLOT_WORDS.map((word, slot) => {
@@ -129,6 +141,6 @@ export const residents = {
     }
 
     queries.define('residents', positions);
-    ctx.provide('residents', Object.freeze({ positions, schedule, slotOf }));
+    ctx.provide('residents', Object.freeze({ positions, schedule, slotOf, placesOn }));
   },
 };

@@ -412,3 +412,18 @@ test('常驻村民选项增加 category 和 rank，原有按钮分组与命令�
   assert.equal(news.command, 'talk');
   assert.deepEqual(news.input, { to: 'gui', topic: 'news', walking: false });
 });
+
+test('村民自行了结的事实含局面、做的人、选项、缘由和话', () => {
+  const g = newGame(1);
+  settle(g);
+  const out = g.dispatch('sleep');
+  assert.equal(out.ok, true);
+  const row = out.facts.find(f => f.type === 'scene.settled');
+  assert.ok(row);
+  const { id, by, pick, why, line } = row.data;
+  assert.deepEqual(Object.keys(row.data).sort(), ['by', 'id', 'line', 'pick', 'why']);
+  assert.equal(id, 'door.salt');
+  assert.equal(by === null, pick === null);
+  assert.ok(why.length && why.every(k => typeof k === 'string'));
+  assert.ok(typeof line === 'string' && line.length > 0);
+});

@@ -63,9 +63,9 @@ test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
     if (day === 36) must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
     must(game, 'sleep');
   }
-  // 秋社早间作息改变了见闻序号，次日缺席头条和村志仍用同一笔见闻。
+  // 新见闻占用编号序列，后续见闻编号整体后移，事实、文案、顺序不变。
   const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
-  assert.equal(digest, '02404c7c8130a924ec38e1a2907476186c42ecca6539e991818acff50c1751c2');
+  assert.equal(digest, '50c6d17c86ab0d9809ac3bdf5d4739a75705e3d911d2425fbaeabb1456c675ad');
 });
 
 test('插件启动时拒绝重复登记叙事来源', () => {
