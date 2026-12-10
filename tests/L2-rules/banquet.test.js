@@ -85,7 +85,7 @@ test('自行挑两样菜、让一道给同桌：第一筷按来由吃，饱腹�
   assert.notEqual(a.ask('body').hunger, b.ask('body').hunger);
   assert.notEqual(a.ask('body').mood, b.ask('body').mood);
   assert.ok(a.ask('opinion', to).value > b.ask('opinion', to).value);
-  assert.equal(a.save().version, 56);
+  assert.equal(a.save().version, 57);
   assert.deepEqual(reopen(a).save(), a.save());
 });
 
@@ -471,8 +471,8 @@ test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，
     readFileSync(new URL('../fixtures/save-v54.json', import.meta.url), 'utf8'),
   );
   const g = createGame({ saved, debug: true });
-  assert.equal(g.save().version, 56);
-  assert.equal(g.save().state.world.meta.version, 56);
+  assert.equal(g.save().version, 57);
+  assert.equal(g.save().state.world.meta.version, 57);
   assert.deepEqual(g.save().state.world.notes, saved.state.world.notes);
   assert.deepEqual(g.save().state.world.hands, saved.state.world.hands);
   assert.equal(g.save().state.world.banquet.day, 0);

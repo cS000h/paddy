@@ -6,10 +6,10 @@ import {
   must,
   wait,
   stored,
+  stocked,
   carried,
   growOne,
   fishOnce,
-  FIELD,
   BENCH,
   STOVE,
   WORKBENCH,
@@ -87,9 +87,8 @@ test('时令与雨后限制显示在同一份提示里；背篓、夜晚不能�
 });
 
 test('腌菜确实扣三份菜和一份盐，雨后菌子可采', () => {
-  const g = furnished(newGame(22));
-  growOne(g);
-  must(g, 'farm.harvest', FIELD);
+  // 测腌菜配方，不让收成恰好抽到普通还是极品干扰这一步。
+  const g = stocked(furnished(newGame(22)), { 'veg.qingcai': 1 });
   must(g, 'homestead', { id: 'pickle', at: near('yard', 'pickle') });
   assert.equal(carried(g, 'pickle'), 3);
   assert.equal(stored(g, 'salt'), 3);

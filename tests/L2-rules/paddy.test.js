@@ -187,7 +187,7 @@ test('南埂只有一个水口；三种拨法次早随天气结算，最后一�
       assert.ok(must(g, 'paddy.gate', { to, at: gate }).includes('paddy.gated'));
       assert.equal(g.ask('paddy').level, 14);
       const loaded = resume(save(g));
-      assert.equal(loaded.save().version, 56);
+      assert.equal(loaded.save().version, 57);
       assert.equal(loaded.ask('paddy').gate, to);
       must(loaded, 'sleep');
       const expected = Math.max(0, Math.min(30, 14 + delta + WEATHER_TYPES[weather].water));
