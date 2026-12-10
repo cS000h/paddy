@@ -1128,6 +1128,14 @@ export function createChaos(
   function step() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
+    // 每个明日档案最多试一回；故意给过长的来历后，下个槽有机会写合法样例。
+    const slot = game.save().state.world.visitors.slots.find(s => !s.ai && s.day === clock.day + 1);
+    if (slot && lacks('visitor.describe')) {
+      return attempt('visitor.describe', {
+        slot: slot.id,
+        about: (steps + clock.day) % 3 === 0 ? '雨'.repeat(25) : '顺路来歇脚。',
+      });
+    }
     if (tryPaddyGate && clock.season === 1 && !tally['paddy.gate']?.ok && hero().map === 'yard') {
       const at = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
       const q = game.ask('paddy', at);

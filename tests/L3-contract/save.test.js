@@ -72,6 +72,58 @@ test('最低支持版本起每版都有样本，样本都能升到当前版本�
   }
 });
 
+test('v56 读入保留性情和同一过客的编号，白天缺槽也不漏掉次日来客', () => {
+  const old = JSON.parse(readFileSync(path.join(fixtures, 'save-v56.json'), 'utf8'));
+  const w = old.state.world;
+  Object.assign(w.clock, { day: 3, minute: 12 * 60 });
+  const lin = {
+    id: 'v_1',
+    name: '林先生',
+    role: 'scholar',
+    look: 'hero/feast/tail/2',
+    map: 'tea',
+    x: 11,
+    y: 12,
+    dir: 'down',
+    traits: ['爱茶', '爱吃'],
+    until: 3,
+    rel: 2,
+    talkedDay: 0,
+    done: false,
+  };
+  const entry = {
+    id: lin.id,
+    name: lin.name,
+    role: lin.role,
+    traits: lin.traits,
+    rel: 2,
+    visits: 1,
+  };
+  w.visitors = { day: 3, active: [lin], book: [entry, { ...entry, id: 'v_124' }] };
+  const copy = structuredClone(old);
+  const g = createGame({ saved: old, debug: true });
+  assert.deepEqual(old, copy);
+  assert.equal(g.save().version, SAVE_VERSION);
+  const v = g.save().state.world.visitors;
+  // 这两个期望值来自 v56，而不是拿新迁移函数和自己比较。
+  assert.deepEqual(v.active[0].tempers, ['generous', 'calm', 'content']);
+  assert.deepEqual(v.book[0].tempers, v.active[0].tempers);
+  assert.equal(v.book[0].no, v.active[0].no);
+  assert.equal(v.book[0].look, lin.look);
+  assert.equal(v.book[1].look, 'hero/feast/tail/2');
+  assert.equal(v.active[0].no, 8);
+  assert.equal(v.book[1].no, 9);
+  assert.deepEqual(v.book[1].tempers, ['honest', 'content', 'diligent']);
+  assert.equal(v.nextNo, 10);
+  assert.equal(v.active[0].stress, 0);
+  assert.equal(v.active[0].about, '');
+  assert.deepEqual(v.slots, []);
+  must(g, 'sleep');
+  assert.equal(g.ask('clock').day, 4);
+  assert.equal(g.ask('visitors').active.length, 2);
+  assert.ok(g.save().state.world.visitors.slots.every(s => s.day > 4));
+});
+
 test('第4日的最低支持版存档升级后仍停在第4日，钱、种下的菜和乡邻熟悉度不被重开', () => {
   const old = JSON.parse(readFileSync(path.join(fixtures, 'save-v53.json'), 'utf8'));
   old.state.world.clock.day = 4;

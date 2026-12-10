@@ -32,9 +32,10 @@ test('相性看性情：同一个 +10、反着的 −10，还没看出来的说�
   assert.equal(shiGui.value, -10);
   assert.equal(g.ask('opinion', 'shi', 'shi'), null);
   assert.equal(g.ask('opinion', 'nobody', 'shi'), null);
-  // 过客也能问（相性照他的档案算），只是还没有来由
-  const v = g.ask('visitors').active[0];
-  const seen = g.ask('opinion', v.id, 'hero');
+  // 用开局一定在场的林先生，不假定第七天一定有过客。
+  const early = newGame();
+  const v = early.ask('visitors').active[0];
+  const seen = early.ask('opinion', v.id, 'hero');
   assert.ok(seen && seen.parts.every(p => !p.id.startsWith('why.')));
 });
 

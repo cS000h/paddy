@@ -1,5 +1,5 @@
 // 人物档案：每个人的性情、出身线和级、根骨天资、解闷毛病、心烦，和由这些合算出来的六项。
-// 主角和村民存在存档里；过客照编号和身份推出来（同一个人再来还是那副性子），等过客也要攒心烦时再存。
+// 主角、村民和流动过客都有存档档案；过客的出身线仍看身份。
 // 主角的性情可以不满三个：开局草案二里，性情是头半个月做出来的（见执行方案 M10）。
 //   服务 persona.get(w, id)、persona.hasOld(w, id, 旧特质)、persona.settle(w, id, 性情, 出身线, 经验)、
 //        persona.attrs(w, id?) → { values, detail }、persona.visible(w, id) → 玩家看得出他哪几个性情、
@@ -77,21 +77,18 @@ function recordOk(/** @type {any} */ r) {
   );
 }
 
-// 过客的档案：编号算一个数，从八对里挑三对，每对挑一边；出身线看身份。不用随机数，查一次和查十次一样。
-const hash = (/** @type {string} */ s) =>
-  [...s].reduce((h, c) => (h * 31 + (c.codePointAt(0) || 0)) >>> 0, 7);
 function visitorPersona(/** @type {any} */ w, /** @type {string} */ id) {
   const v =
     w.visitors?.active.find((/** @type {any} */ x) => x.id === id) ||
     w.visitors?.book.find((/** @type {any} */ x) => x.id === id);
   if (!v) return null;
-  const h = hash(v.id),
-    pairs = Object.keys(PAIRS);
-  const tempers = [0, 3, 5].map(
-    (step, i) => PAIRS[pairs[(h + step) % pairs.length]][(h >> (i + 3)) & 1],
-  );
   const line = VISITOR_LINES[v.role];
-  return { ...blank(), tempers, line: line ? { id: line[0], lv: line[1] } : null };
+  return {
+    ...blank(),
+    tempers: v.tempers,
+    stress: v.stress ?? 0,
+    line: line ? { id: line[0], lv: line[1] } : null,
+  };
 }
 
 export const persona = {
@@ -101,6 +98,7 @@ export const persona = {
   writes: ['persona'],
   install(ctx) {
     const { schema, queries, reactions, compute, people, social } = ctx.services;
+    let visitorVex = (w, id, delta) => 0;
     schema.slice('persona', {
       initial: () =>
         Object.fromEntries(
@@ -222,10 +220,10 @@ export const persona = {
     /** 玩家看得出这个人的哪几个性情（自己的全看得出）。 */
     const visible = (w, id) => new Set((get(w, id)?.tempers || []).slice(0, seen(w, id).tempers));
 
-    /** 心烦加减，限在 0 到 100；只有存在存档里的人（主角、村民）记心烦。返回加减以后是多少。 */
+    /** 心烦加减，限在 0 到 100；主角、村民和仍在村里的过客都能记心烦。返回加减以后是多少。 */
     function vex(w, id, delta) {
       const p = w.persona[id];
-      if (!p) return 0;
+      if (!p) return visitorVex(w, id, delta);
       p.stress = Math.max(0, Math.min(100, p.stress + Math.round(delta)));
       return p.stress;
     }
@@ -247,6 +245,10 @@ export const persona = {
         attrs,
         visible,
         vex: ctx.own(vex),
+        // visitors 安装晚于 persona；反向登记它自己的切片写入口，不建立循环依赖。
+        visitorVex: fn => {
+          visitorVex = fn;
+        },
         addCoping: ctx.own(addCoping),
       }),
     );
