@@ -1,10 +1,11 @@
 // 点击前再向规则询问一次。命令仍走各玩法自己的入口，费用、物品和关系只结算一次。
-export function encounterActions({ game, shell, run, here, world }) {
+export function encounterActions({ game, shell, run, here, world, voice, report }) {
   const current = () => {
     const m = shell.get().modal;
     return m && ['talk', 'visitor'].includes(m.kind) ? m : null;
   };
-  const edit = (m, change) => shell.set({ modal: { ...m, ...change } });
+  const edit = (m, change) =>
+    shell.set({ modal: { ...m, opening: m.opening ?? m.line, chat: null, ...change } });
   return {
     encounterMenu({ group = '', picker }) {
       const m = current();
@@ -27,6 +28,9 @@ export function encounterActions({ game, shell, run, here, world }) {
       if (!out.ok) return edit(m, { line: out.reason, pending: null, group: '' });
       const result = out.facts.find(f => f.type === row.result)?.data;
       const line = result?.line || row.line;
+      // 「聊近况」一天只能成功一次，打招呼已经结算过的好感不影响附句。
+      const item =
+        result?.topic === 'news' ? game.ask('chat.voice', result.to, m.opening ?? m.line) : null;
       if (row.command === 'visit.meet') {
         shell.set({ modal: null });
         world.perform('sip', { then: () => shell.toast(line) });
@@ -34,11 +38,22 @@ export function encounterActions({ game, shell, run, here, world }) {
       }
       edit(m, {
         line: line || m.line,
+        chat: item ? voice.line(item) : null,
         favorite: result?.favorite === true ? result.dish : result?.favorite,
         pending: null,
         group: '',
         open: true,
       });
+      if (item) {
+        const shown = shell.get().modal;
+        voice
+          .now([item], {
+            onUpdate() {
+              if (shell.get().modal === shown) edit(shown, { chat: voice.line(item) });
+            },
+          })
+          .catch(error => report(error, 'chat.voice'));
+      }
     },
   };
 }

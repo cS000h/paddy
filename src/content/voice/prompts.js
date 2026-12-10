@@ -86,6 +86,7 @@ export const PROMPT_TEMPLATES = /* @__PURE__ */ Object.freeze({
     '只输出合法 JSON 对象。',
   ].join('\n'),
   userByGenre: Object.freeze({
+    chat: '只写村民顺口加的一句。给了 hearsay 就把那件事本身说出来；否则只说眼下心情。禁止另编人和事。',
     rumorHeadline: '照说话人亲见或听闻的事实写一句风闻头条，句末不用署名。',
     rumorEcho: '从给出的事实里写一句风闻余音，留一点没说尽的话。',
     dishCritique:

@@ -349,7 +349,13 @@ test('点阿满预览不涨关系；他今天想要什么在「买卖」里说�
       }
       await page.locator('.npc-bubble .unsaid').waitFor({ state: 'detached' });
       await page.evaluate(() => document.fonts.ready.then(() => true));
-      assert.match(await page.locator('.npc-bubble .say').textContent(), /小乔/);
+      const lines = await page.locator('.npc-bubble .say').allTextContents();
+      assert.equal(lines.length, 2);
+      assert.match(lines[0], /小乔/);
+      const chat = await page.evaluate(() => window.__dao.shell.get().modal.chat);
+      assert.ok(chat.text);
+      assert.equal(lines[1], chat.text);
+      assert.equal(await page.locator('.npc-bubble .voice-label').count(), 0);
       const bubble = await page.locator('.npc-bubble').boundingBox();
       const buttons = await page.locator('.npc-actions').boundingBox();
       assert.ok(

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createGame } from '../../src/port/game.js';
 import { settleScenes } from '../../src/sim/scene-alone.js';
 import { whyOf } from '../../src/sim/deeds.js';
+import { witnessLine } from '../../src/sim/plugins/witness.js';
 import { newGame, settle } from '../helpers.js';
 
 const scene = (id, a, b = null, until = 1) => ({ id, a, b, day: 1, until });
@@ -14,6 +15,28 @@ const expired = [
   scene('hope.gui', 'gui'),
   scene('year.pest', 'shi', null, 2),
 ];
+
+test('首聊附句跳过当天开场实际说过的了结见闻', () => {
+  const { g } = dawn([scene('year.flood', 'shi')]);
+  const saved = structuredClone(g.save());
+  const w = saved.state.world;
+  const flood = w.witness.list.find(row => row.act === 'year.flood');
+  const to = 'gui';
+  if (!flood.knows.includes(to)) flood.knows.push(to);
+  w.bonds.known[to] = 1;
+  const person = g.ask('residents').find(row => row.id === to);
+  assert.ok(person.visible);
+  const at = { x: person.x, y: person.y };
+  Object.assign(w.people.hero, { ...at, map: person.map });
+  const near = createGame({ saved, debug: true });
+  const opening = near.ask('resident.greeting', to);
+  assert.equal(opening, witnessLine(flood) + '。');
+  assert.ok(near.dispatch('talk', { to, topic: 'news', at }).ok);
+  assert.equal(near.ask('chat.voice', to).facts.hearsay, witnessLine(flood));
+  const item = near.ask('chat.voice', to, opening);
+  assert.notEqual(item.facts.hearsay, witnessLine(flood));
+  assert.ok(near.ask('narrate.check', item, '坐一会儿。').ok);
+});
 
 test('清早只让合性子的乡邻接一件，并按真正参与打分的项留下缘由', () => {
   const w = { meta: { root: 9 }, clock: { day: 2 }, scenes: { live: expired } };

@@ -1,6 +1,7 @@
 import { PEOPLE } from '../content/people.js';
 import { actions, button, close, esc } from './html.js';
 import { itemImg } from './icons.js';
+import { voiceHtml } from './rumor.js';
 
 function options(m, rows) {
   if (!rows.length) return '';
@@ -74,6 +75,6 @@ export function encounterView(m, game, here) {
   const x = Number(m.anchor?.x) || 160,
     y = Number(m.anchor?.y) || 140;
   return `<div class="npc-bubble" style="--npc-x:${x}px;--npc-y:${y}px"><b>${esc(name)}</b>
-    <p class="say">${esc(m.line || '')}</p>${m.favorite ? '<small>记下了最爱吃的' + esc(m.favorite) + '</small>' : ''}</div>
+    <p class="say">${esc(m.line || '')}</p>${m.chat ? '<p class="say">' + voiceHtml(m.chat) + '</p>' : ''}${m.favorite ? '<small>记下了最爱吃的' + esc(m.favorite) + '</small>' : ''}</div>
     <div class="npc-actions">${actions(options(m, rows), host?.id === id || passer ? '' : button('bookWho', '看人', { data: { who: id } }), close('告辞', false))}</div>`;
 }
