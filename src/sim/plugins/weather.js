@@ -50,7 +50,7 @@ export const weather = {
       validate: x =>
         (['now', 'today', 'tomorrow', 'forecast'].every(k => Object.hasOwn(TYPES, x[k])) &&
           is.arr(x.history, 7) &&
-          x.history.every(k => TYPES[k]) &&
+          x.history.every(k => Object.hasOwn(TYPES, k)) &&
           is.int(x.acc, 0, 100) &&
           is.int(x.jitter, -3, 3) &&
           ['wetDays', 'dryDays', 'looked'].every(k => is.int(x[k]))) ||
