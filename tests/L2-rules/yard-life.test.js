@@ -10,6 +10,7 @@ import { CROWD_DOING, MATCH_VISIT, VISIT_TEXT } from '../../src/content/crowd.js
 import { YARD_FIX, FIX_IDS, YARD_GUESTS } from '../../src/content/yard-fix.js';
 import { AROMA, AROMA_RETURN } from '../../src/content/aroma.js';
 import { ITEMS } from '../../src/content/items.js';
+import { VISITOR_UNKNOWN_NAME } from '../../src/content/visitors.js';
 
 /** 从存档里摆一个场面再读进来（写入检查开着）。 */
 function staged(g, change) {
@@ -206,6 +207,41 @@ test('添好的水缸边青石台：晴天清早桂嫂来借水洗菜，说上�
     guest.notes.join(),
   );
   assert.ok(g.ask('heard').some(x => x.who === 'aman' && x.to === 'shi'));
+});
+
+test('进院乡邻的「听来一件事」念出仍在村里的过客真名', () => {
+  const g = staged(sleepTo(newGame(1), 2), w => {
+    const [visitor] = w.visitors.active;
+    w.yardFix.fixed.stone = 1;
+    w.weather.now = 'sunny';
+    w.bonds.known.gui = 10;
+    w.bonds.talked.gui = 1;
+    w.witness.seq = 1;
+    w.witness.list = [
+      {
+        id: 1,
+        day: 1,
+        who: visitor.id,
+        to: 'shi',
+        act: 'chat',
+        map: 'tea',
+        place: 'tea',
+        coping: null,
+        secret: false,
+        knows: [visitor.id, 'shi', 'gui'],
+        until: 4,
+      },
+    ];
+    Object.assign(w.people.hero, { map: 'yard', x: 13, y: 10, dir: 'up' });
+  });
+  const [visitor] = g.ask('visitors').active;
+  assert.ok(!g.ask('heard').some(x => x.who === visitor.id));
+  const out = act(g, 'talk', { to: 'gui', reply: true, at: { x: 13, y: 10 } });
+  const guest = out.facts.find(f => f.type === 'yard.guest').data;
+  const note = guest.notes.find(n => n.startsWith('听来一件事'));
+  assert.ok(note?.includes(visitor.name), guest.notes.join());
+  assert.ok(!note.includes(VISITOR_UNKNOWN_NAME));
+  assert.ok(g.ask('heard').some(x => x.who === visitor.id && x.line.includes(visitor.name)));
 });
 
 test('添好的灶边柴棚：雨天午前有人进院躲雨，说上话留下一把野菜', () => {

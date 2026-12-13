@@ -216,7 +216,7 @@ export const debts = {
           stress.apply(w, x, DEEDS.lend.tags);
           const map = mapOf(w, id),
             seen = witness.record(w, { who: id, to: x, act: 'borrow', map, seenBy: [] });
-          const line = witnessLine(seen);
+          const line = witnessLine(w, seen);
           emit(
             'deed.done',
             doneFact('lend', { who: x, to: id, map, place: null, line, terms: will.terms }),

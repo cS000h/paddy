@@ -57,9 +57,9 @@ const itemOk = (w, x) =>
   is.int(x.until, 1);
 
 /** 见闻的说法：{a} 做的人，{b} 对着的人，{place} 在哪儿，{coping} 用的哪个毛病。 */
-export function witnessLine(/** @type {any} */ x) {
+export function witnessLine(w, /** @type {any} */ x) {
   if (x.act === 'snap' && VILLAGER_SNAP[x.who]) return VILLAGER_SNAP[x.who].aside;
-  const nameOf = id => visitorName(x.world ?? {}, id);
+  const nameOf = id => visitorName(w, id);
   const place = x.place ? PLACE_WORDS[x.place] : MAPS[x.map].name;
   return ACTS[x.act].line
     .replace('{a}', x.who === 'hero' ? '你' : nameOf(x.who))
@@ -69,8 +69,6 @@ export function witnessLine(/** @type {any} */ x) {
     .replace('{dish}', () => x.feast?.dish ?? '')
     .replace('{favorite}', () => (x.feast?.favorite ? nameOf(x.feast.favorite) : ''));
 }
-
-export const witnessLineIn = (w, x) => witnessLine({ ...x, world: w });
 
 export const witness = {
   id: 'sim.witness',
@@ -199,7 +197,7 @@ export const witness = {
           act: x.act,
           who: x.who,
           to: x.to,
-          line: witnessLineIn(w, x),
+          line: witnessLine(w, x),
           secret: x.secret,
           mine: x.who === me,
           ...(x.feast ? { feast: { ...x.feast } } : {}),
@@ -211,7 +209,7 @@ export const witness = {
       Object.freeze({
         record: ctx.own(record),
         forget: ctx.own(forget),
-        line: witnessLineIn,
+        line: witnessLine,
         knows,
         untold,
         tell: ctx.own(tell),

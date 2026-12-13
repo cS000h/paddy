@@ -271,7 +271,7 @@ export const yardFix = {
       }
       if (g.news) {
         const x = witness.tell(w, to, me);
-        if (x) notes.push('听来一件事：' + witnessLine(x) + '。');
+        if (x) notes.push('听来一件事：' + witnessLine(w, x) + '。');
       }
       // 身上带着才借：反应里不许拒绝，不去动家里的
       if (g.borrow && pack.count(w, me, g.borrow[0]) >= g.borrow[1]) {
