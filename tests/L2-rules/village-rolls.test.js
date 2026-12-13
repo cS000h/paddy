@@ -5,6 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
+import { DEEDS } from '../../src/content/deeds.js';
+import { ON_MAP } from '../../src/content/people.js';
+import { deedRoll, noOf } from '../../src/sim/deed-rolls.js';
+import { STREAM, roll } from '../../src/sim/streams.js';
 import { CALENDAR } from '../../src/content/calendar.js';
 import { newGame, must, settle } from '../helpers.js';
 
@@ -119,4 +123,36 @@ test('开局种子记在存档里一直不变；同一个种子开两局、发�
   assert.equal(once.state.world.meta.root, SEED);
   assert.notEqual(once.state.world.meta.seed, SEED, '这几天里存档的随机数抽过');
   assert.deepEqual(run(), once);
+});
+
+test('没有过客时，日内和每周的每一签与旧编号逐项相同', () => {
+  const w = structuredClone(createGame({ seed: SEED }).save().state.world);
+  const [visitor] = w.visitors.active;
+  w.visitors.active = [];
+  for (const [i, id] of Object.keys(DEEDS).entries()) {
+    for (const [actorIndex, a] of ON_MAP.entries()) {
+      for (const [targetIndex, b] of [null, ...ON_MAP, 'hero'].entries()) {
+        for (const day of [1, 8, 42]) {
+          const times =
+            id === 'lend' ? [[Math.floor((day - 1) / 7)]] : [0, 1, 2, 3].map(slot => [day, slot]);
+          for (const when of times) {
+            const old = roll(w, STREAM.deedJitter, ...when, actorIndex, i, targetIndex);
+            assert.equal(deedRoll(w, when, a, id, b), old);
+          }
+        }
+      }
+    }
+  }
+  w.visitors.active.push(visitor);
+  const [a] = ON_MAP;
+  const when = [1, 2];
+  assert.equal(noOf(w, visitor.id), visitor.no);
+  assert.equal(
+    deedRoll(w, when, visitor.id, 'chat', a),
+    roll(w, STREAM.deedJitter, ...when, visitor.no - 1, 0, 1),
+  );
+  assert.equal(
+    deedRoll(w, when, a, 'chat', visitor.id),
+    roll(w, STREAM.deedJitter, ...when, 0, 0, visitor.no),
+  );
 });

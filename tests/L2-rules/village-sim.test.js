@@ -87,9 +87,19 @@ test('村志把当天传开的闲话也记入听来的次数', () => {
   const seed = 2,
     days = 21;
   const gossip = simulate({ seed, days }).totals.deeds.gossip;
-  assert.ok(gossip > 0, '有村民传闲话');
-  const heard = runSeed(seed, days).rows.reduce((n, row) => n + row.heard, 0);
-  assert.equal(heard, gossip, '听来的闲话和 deed.done 一致');
+  let residentReceived = 0;
+  let visitorReceived = 0;
+  const { rows } = runSeed(seed, days, {
+    observe(f, day) {
+      if (day > days || f?.type !== 'deed.done' || f.data.id !== 'gossip') return;
+      if (ON_MAP.includes(f.data.to)) residentReceived++;
+      if (f.data.to.startsWith('v_')) visitorReceived++;
+    },
+  });
+  assert.ok(residentReceived > 0 && visitorReceived > 0, '常驻和过客都听到了闲话');
+  assert.equal(residentReceived + visitorReceived, gossip);
+  const heard = rows.reduce((n, row) => n + row.heard, 0);
+  assert.equal(heard, residentReceived, '常驻收到的闲话和 deed.done 一致');
 });
 
 test('红线查得出来：厚道的人拿了、上门借钱隔不到 7 天、钱出负数、心烦出界', () => {

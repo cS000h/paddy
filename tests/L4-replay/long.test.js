@@ -2,6 +2,8 @@
 // 某个季节才走到的分支出错、存档越来越大——在这里抓。快测试里的乱玩只玩到开春几天。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { WITNESS_KEEP } from '../../src/content/deeds.js';
+import { MAX_ACTIVE, MAX_BOOK } from '../../src/sim/visitor-profile.js';
 import { createGame } from '../../src/port/game.js';
 import { createChaos, askEverything } from '../chaos.js';
 import { bestFire, must, stocked, near, travel, settle, STOVE } from '../helpers.js';
@@ -219,4 +221,39 @@ test('开着写入检查玩到中期：没有哪个插件改了没登记的数�
   const c = createChaos(23).run(2500);
   assert.deepEqual(c.errors, [], show(c.errors));
   assert.ok(c.game.ask('clock').day > 30);
+});
+
+test('过客来去两百天，离村者的数据按期回收，存档有上限', () => {
+  const g = createGame({ seed: 235 });
+  settle(g);
+  const departed = new Set();
+  let previous = [];
+  let largest = 0;
+  for (let day = 1; day <= 200; day++) {
+    for (let i = 0; i < 14; i++) must(g, 'clock.advance', { minutes: 60 });
+    must(g, 'sleep');
+    const saved = g.save();
+    const w = saved.state.world;
+    const active = w.visitors.active.map(v => v.id);
+    for (const id of previous) if (!active.includes(id)) departed.add(id);
+    previous = active;
+    const stillHere = id => !id?.startsWith('v_') || active.includes(id);
+    assert.ok(Object.keys(w.deeds.done).every(key => stillHere(key.split(':')[0])));
+    assert.ok(w.opinion.notes.every(x => stillHere(x.from) && stillHere(x.to)));
+    assert.ok(w.witness.list.every(x => x.knows.every(stillHere) && x.until > w.clock.day));
+    assert.ok(w.witness.list.length <= WITNESS_KEEP);
+    assert.ok(w.visitors.active.length <= MAX_ACTIVE && w.visitors.slots.length <= MAX_ACTIVE);
+    assert.ok(w.visitors.book.length <= MAX_BOOK);
+    const serialized = JSON.stringify(saved);
+    largest = Math.max(largest, Buffer.byteLength(serialized));
+    if (day % 50 === 0) {
+      assert.equal(
+        JSON.stringify(createGame({ saved: JSON.parse(serialized) }).save()),
+        serialized,
+      );
+    }
+  }
+  assert.equal(g.ask('clock').day, 201);
+  assert.ok(departed.size >= 40, `只有 ${departed.size} 位过客离开过`);
+  assert.ok(largest < 100_000, `存档长到了 ${largest} 字节`);
 });

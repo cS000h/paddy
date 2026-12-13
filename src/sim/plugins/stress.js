@@ -9,6 +9,8 @@
 //   事实 stress.changed {who, tag, delta, value, line, crossed}（只发主角的；crossed 是刚涨过三成、六成、九成）、stress.snapped {who, line, choices}
 //   服务 stress.apply(w, 人, 标签们, emit?) → 加减了多少、stress.relieve(w, 人, emit?) → 用毛病解了闷没有
 //   查询 stress → 主角的心烦、到了哪一档、是不是憋不住了（给挑的毛病）
+import { strainOf } from '../deeds.js';
+import { activeVisitor } from '../visitor-profile.js';
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { STREAM, roll } from '../streams.js';
@@ -119,7 +121,13 @@ export const stress = {
     /** 一样做法算一回：违着的性情涨、顺着的降。憋着没挑毛病的时候不再往上涨。 */
     function apply(w, id, tags, emit = null) {
       const p = persona.get(w, id);
-      if (!p || !w.vexes[id]) return 0;
+      if (!p) return 0;
+      if (!w.vexes[id]) {
+        if (!activeVisitor(w, id)) return 0;
+        // 过客只在自己的在村档案记心烦，做法按发生的这一回结算。
+        const delta = strainOf(tags, p.tempers);
+        return delta ? persona.vex(w, id, delta) - p.stress : 0;
+      }
       const v = today(w, id);
       let total = 0,
         loud = null;

@@ -1,7 +1,7 @@
 import { ON_MAP } from '../../content/people.js';
 import { CHAT_FALLBACK, NARRATE_LIMITS } from '../../content/voice/rules.js';
 import { voiceCatalog } from '../voice-check.js';
-import { witnessLine } from './witness.js';
+import { witnessLineIn } from './witness.js';
 
 const limit = NARRATE_LIMITS.chat;
 
@@ -14,7 +14,7 @@ export function chatVoice(w, to, mood, alreadySaid = 0) {
       (a, b) => b.day - a.day || Number(a.act === 'chat') - Number(b.act === 'chat') || b.id - a.id,
     );
   const hearsay = candidates
-    .map(x => witnessLine(x).replace(/[。！？]+$/u, ''))
+    .map(x => witnessLineIn(w, x).replace(/[。！？]+$/u, ''))
     .find(line => [...line].length <= limit - 3);
   return {
     key: `chat.${w.clock.day}.${to}.${alreadySaid}`,
@@ -43,7 +43,8 @@ export const narrateChat = {
     queries.define('chat.voice', (w, to, opening) => {
       // 开场可能被别的近况盖过，只跳过玩家实际听到的那条。
       const heard = w.witness.list.findLast(
-        x => x.day === w.clock.day && x.knows.includes(to) && witnessLine(x) + '。' === opening,
+        x =>
+          x.day === w.clock.day && x.knows.includes(to) && witnessLineIn(w, x) + '。' === opening,
       );
       return talk(w, to, heard?.id);
     });

@@ -7,19 +7,21 @@
 //   查询 opinion(谁, 对谁?) → 谁对谁（不写就是对主角）的好感和明细；明细按分量大的在前。
 //        相性里牵到玩家还没看出来的性情的，并成一条「莫名投缘」或「莫名别扭」（见 persona.visible）
 import { is } from '../../kernel/schema.js';
+import { activeVisitor } from '../visitor-profile.js';
 import { PEOPLE } from '../../content/people.js';
 import { TEMPERS, PAIRS } from '../../content/traits.js';
 import { COMPAT, OPINION_RANGE, WHY, STANDING } from '../../content/opinion.js';
 
 const MAX_NOTES = 300;
 const IDS = Object.keys(PEOPLE);
+const present = (w, id) => IDS.includes(id) || Boolean(activeVisitor(w, id));
 const standing = () =>
   STANDING.map(([from, to, why]) => ({ from, to, why, n: WHY[why].n, until: null }));
 
-const noteOk = (/** @type {any} */ x) =>
+const noteOk = (w, x) =>
   is.obj(x) &&
-  IDS.includes(x.from) &&
-  IDS.includes(x.to) &&
+  present(w, x.from) &&
+  present(w, x.to) &&
   x.from !== x.to &&
   Object.hasOwn(WHY, x.why) &&
   is.int(x.n, -100, 100) &&
@@ -51,7 +53,8 @@ export const opinion = {
 
     schema.slice('opinion', {
       initial: () => ({ notes: standing() }),
-      validate: o => (is.obj(o) && is.arr(o.notes, MAX_NOTES) && o.notes.every(noteOk)) || 'notes',
+      validate: (o, w) =>
+        (is.obj(o) && is.arr(o.notes, MAX_NOTES) && o.notes.every(x => noteOk(w, x))) || 'notes',
     });
 
     const live = (w, x) => x.until === null || x.until > w.clock.day;
@@ -79,7 +82,7 @@ export const opinion = {
     /** 记一条来由。同一种记满了，只把最快过期的那条换成新的；存档里的条数有上限，满了先丢快过期的。 */
     function note(w, from, to, why, n = WHY[why].n, day = w.clock.day) {
       const def = WHY[why];
-      if (!def || from === to || !IDS.includes(from) || !IDS.includes(to)) return false;
+      if (!def || from === to || !present(w, from) || !present(w, to)) return false;
       const notes = w.opinion.notes;
       const until = def.days === null ? null : day + def.days;
       const soonest = list =>
@@ -141,6 +144,9 @@ export const opinion = {
       return { from, to, value: o.value, parts };
     });
 
-    ctx.provide('opinion', Object.freeze({ of, note: ctx.own(note) }));
+    const forget = (w, id) => {
+      w.opinion.notes = w.opinion.notes.filter(x => x.from !== id && x.to !== id);
+    };
+    ctx.provide('opinion', Object.freeze({ of, note: ctx.own(note), forget: ctx.own(forget) }));
   },
 };

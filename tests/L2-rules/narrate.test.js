@@ -100,9 +100,9 @@ test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
     if (day === 36) must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
     must(game, 'sleep');
   }
-  // 过客抽签前移后天色变了；云姑在杂货铺独处，新增风闻和村志。
+  // #235 过客参与村中日常，见闻的条目和次序有变，批量请求随之更新。
   const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
-  assert.equal(digest, 'cba762d033ebc0b79b81b3b9f52103dabd32eaccd16962c3592623b598d0e05c');
+  assert.equal(digest, '471ff28eb5824c2276f3cb901808825a660b44504955a3205c9f5d203e76c416');
 });
 
 test('插件启动时拒绝重复登记叙事来源', () => {

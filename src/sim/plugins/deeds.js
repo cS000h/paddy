@@ -14,19 +14,24 @@ import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import { PLACE_TAGS, DAY_TAGS, STRESS } from '../../content/stress.js';
 import { isFairDay } from '../../content/calendar.js';
-import { DEED_RULES, profileOf, weigh, choose, doneFact, rested } from '../deeds.js';
+import { DEED_RULES, deedProfile, weigh, choose, doneFact, rested } from '../deeds.js';
 import { deedRoll } from '../deed-rolls.js';
-import { witnessLine } from './witness.js';
+import { activeVisitor, visitorPositions } from '../visitor-profile.js';
 
 const DEED_IDS = Object.keys(DEEDS);
 /** 每段时辰那一轮挑的：有 daily 的日常三样。 */
 const ROUND_IDS = DEED_IDS.filter(id => DEEDS[id].daily);
-const doneOk = (/** @type {any} */ d) =>
+const doneOk = (w, d) =>
   is.obj(d) &&
-  Object.entries(d).every(
-    ([k, n]) =>
-      ON_MAP.includes(k.split(':')[0]) && ROUND_IDS.includes(k.split(':')[1]) && is.int(n, 1, 9),
-  );
+  Object.entries(d).every(([key, n]) => {
+    const [id, act, extra] = key.split(':');
+    return (
+      extra === undefined &&
+      (ON_MAP.includes(id) || activeVisitor(w, id)) &&
+      ROUND_IDS.includes(act) &&
+      is.int(n, 1, 9)
+    );
+  });
 
 export const deeds = {
   id: 'sim.deeds',
@@ -53,14 +58,13 @@ export const deeds = {
     // at：最近打过分的是哪一天的第几段（天 × 4 + 段），免得同一段打两回；done：今天谁做了几回什么
     schema.slice('deeds', {
       initial: () => ({ at: 0, day: 0, done: {} }),
-      validate: d =>
-        (is.obj(d) && is.int(d.at, 0) && is.int(d.day, 0) && doneOk(d.done)) || 'deeds',
+      validate: (d, w) =>
+        (is.obj(d) && is.int(d.at, 0) && is.int(d.day, 0) && doneOk(w, d.done)) || 'deeds',
     });
 
     /** 一个人在这一段里最想做的那件日常事：{id, to, score, terms}，没有过门槛的就是 null。 */
     function best(w, a, here, slot) {
-      // 这一步打分的只有 ON_MAP 那六位，都是常驻；起伏的随机编号也用 ON_MAP 里的序号，流动人（#86）来了要另编
-      const who = profileOf(persona.get(w, a), 'resident'),
+      const who = deedProfile(w, a, persona),
         d = w.deeds;
       const list = [];
       for (const id of ROUND_IDS) {
@@ -82,8 +86,10 @@ export const deeds = {
       if (d.at >= at) return;
       d.at = at;
       if (d.day !== w.clock.day) Object.assign(d, { day: w.clock.day, done: {} });
-      const out = residents.positions(w).filter(p => p.visible && !p.atDoor && p.place);
-      const placeOf = Object.fromEntries(out.map(p => [p.id, p]));
+      const out = [
+        ...residents.positions(w).filter(p => p.visible && !p.atDoor && p.place),
+        ...visitorPositions(w),
+      ];
       const acted = new Set();
       const kinds = [
         isFairDay(w.clock.day) && 'fair',
@@ -121,9 +127,9 @@ export const deeds = {
           doneFact(pick.id, {
             who: a,
             to: pick.to,
-            map: placeOf[a].map,
+            map: p.map,
             place: p.place,
-            line: witnessLine(seen),
+            line: witness.line(w, seen),
             terms: pick.terms,
           }),
         );
@@ -150,6 +156,9 @@ export const deeds = {
       })),
     );
 
-    ctx.provide('deeds', Object.freeze({ best }));
+    const forget = (w, id) => {
+      for (const act of ROUND_IDS) delete w.deeds.done[`${id}:${act}`];
+    };
+    ctx.provide('deeds', Object.freeze({ best, forget: ctx.own(forget) }));
   },
 };

@@ -8,6 +8,13 @@
 //   查询 heard → 主角知道的事，新的在前：{id, day, act, who, to, line, secret, mine}
 //   反应 小事里昧下东西被人看见（pulse.resolved 带 seen）记一条
 import { is } from '../../kernel/schema.js';
+import {
+  activeVisitor,
+  MAX_ACTIVE,
+  visitorId,
+  visitorName,
+  visitorPositions,
+} from '../visitor-profile.js';
 import { PEOPLE, ON_MAP } from '../../content/people.js';
 import { COPING } from '../../content/traits.js';
 import { MAPS } from '../../content/maps/index.js';
@@ -18,7 +25,8 @@ const IDS = Object.keys(PEOPLE);
 const ACTS = { ...DEEDS, ...OTHER_DOINGS };
 /** 留不留见闻：有 fade（记几天）的才留。传闲话、借钱给人没有，存档里也不该有这样的见闻。 */
 const kept = (/** @type {any} */ act) => Object.hasOwn(ACTS, act) && ACTS[act].fade > 0;
-const nameOf = (/** @type {string} */ id) => PEOPLE[id]?.name || id;
+const known = (w, id) => IDS.includes(id) || Boolean(activeVisitor(w, id));
+const subject = (w, id) => known(w, id) || visitorId(id);
 const feastOk = x => {
   if (x.act === 'feastDish' || x.act === 'feastTasted')
     return (
@@ -31,26 +39,27 @@ const feastOk = x => {
   if (x.act === 'feastLeft') return is.obj(x.feast) && is.str(x.feast.dish, 40);
   return x.feast === undefined;
 };
-const itemOk = (/** @type {any} */ x) =>
+const itemOk = (w, x) =>
   is.obj(x) &&
   is.int(x.id, 1) &&
   is.int(x.day, 1) &&
-  IDS.includes(x.who) &&
-  (x.to === null || (IDS.includes(x.to) && x.to !== x.who)) &&
+  subject(w, x.who) &&
+  (x.to === null || (subject(w, x.to) && x.to !== x.who)) &&
   kept(x.act) &&
   feastOk(x) &&
   Object.hasOwn(MAPS, x.map) &&
   (x.place === null || Object.hasOwn(PLACE_WORDS, x.place)) &&
   (x.coping === null || Object.hasOwn(COPING, x.coping)) &&
   typeof x.secret === 'boolean' &&
-  is.arr(x.knows, IDS.length) &&
-  x.knows.every((/** @type {string} */ k) => IDS.includes(k)) &&
+  is.arr(x.knows, IDS.length + MAX_ACTIVE) &&
+  x.knows.every(id => known(w, id)) &&
   new Set(x.knows).size === x.knows.length &&
   is.int(x.until, 1);
 
 /** 见闻的说法：{a} 做的人，{b} 对着的人，{place} 在哪儿，{coping} 用的哪个毛病。 */
 export function witnessLine(/** @type {any} */ x) {
   if (x.act === 'snap' && VILLAGER_SNAP[x.who]) return VILLAGER_SNAP[x.who].aside;
+  const nameOf = id => visitorName(x.world ?? {}, id);
   const place = x.place ? PLACE_WORDS[x.place] : MAPS[x.map].name;
   return ACTS[x.act].line
     .replace('{a}', x.who === 'hero' ? '你' : nameOf(x.who))
@@ -60,6 +69,8 @@ export function witnessLine(/** @type {any} */ x) {
     .replace('{dish}', () => x.feast?.dish ?? '')
     .replace('{favorite}', () => (x.feast?.favorite ? nameOf(x.feast.favorite) : ''));
 }
+
+export const witnessLineIn = (w, x) => witnessLine({ ...x, world: w });
 
 export const witness = {
   id: 'sim.witness',
@@ -71,19 +82,18 @@ export const witness = {
 
     schema.slice('witness', {
       initial: () => ({ seq: 0, list: [] }),
-      validate: x =>
+      validate: (x, w) =>
         (is.obj(x) &&
           is.int(x.seq, 0) &&
           is.arr(x.list, WITNESS_KEEP) &&
-          x.list.every(itemOk) &&
+          x.list.every(item => itemOk(w, item)) &&
           x.list.every(i => i.id <= x.seq)) ||
         'witness',
     });
 
     /** 此刻在这张图（和这一处）的人：乡邻按作息，主角看他站在哪张图。 */
     function present(w, map, place) {
-      const here = residents
-        .positions(w)
+      const here = [...residents.positions(w), ...visitorPositions(w)]
         .filter(p => p.visible && !p.atDoor && p.map === map && (!place || p.place === place))
         .map(p => p.id);
       const me = people.who(w);
@@ -108,9 +118,7 @@ export const witness = {
     ) {
       const def = ACTS[act];
       const crowd = seenBy || present(w, map, place);
-      const knows = [...new Set([who, ...(to ? [to] : []), ...crowd])]
-        .filter(id => IDS.includes(id))
-        .slice(0, IDS.length);
+      const knows = [...new Set([who, ...(to ? [to] : []), ...crowd])].filter(id => known(w, id));
       const x = w.witness;
       x.seq += 1;
       const item = {
@@ -168,6 +176,18 @@ export const witness = {
       record(s.world, { who: e.data.who, act: 'cheat', map: e.data.map, seenBy: seen });
     });
 
+    // 已经说给玩家听过的事，只按原期限淡掉。
+    function forget(w, leaving) {
+      const gone = new Set(leaving);
+      const cited = new Set([...w.narrate.news, ...w.narrate.book].map(row => row.event.id));
+      w.witness.list = w.witness.list.filter(x => {
+        const involved = gone.has(x.who) || gone.has(x.to) || x.knows.some(id => gone.has(id));
+        if (!involved) return true;
+        x.knows = x.knows.filter(id => !gone.has(id));
+        return x.knows.length > 0 || cited.has(x.id);
+      });
+    }
+
     queries.define('heard', w => {
       const me = people.who(w);
       return knows(w, me)
@@ -179,7 +199,7 @@ export const witness = {
           act: x.act,
           who: x.who,
           to: x.to,
-          line: witnessLine(x),
+          line: witnessLineIn(w, x),
           secret: x.secret,
           mine: x.who === me,
           ...(x.feast ? { feast: { ...x.feast } } : {}),
@@ -190,6 +210,8 @@ export const witness = {
       'witness',
       Object.freeze({
         record: ctx.own(record),
+        forget: ctx.own(forget),
+        line: witnessLineIn,
         knows,
         untold,
         tell: ctx.own(tell),

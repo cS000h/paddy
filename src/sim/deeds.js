@@ -14,6 +14,8 @@ import { DEEDS, DEED_ROLL } from '../content/deeds.js';
 import { TEMPERS, AI_KEYS } from '../content/traits.js';
 import { STRESS } from '../content/stress.js';
 import { LEDGER } from '../content/debts.js';
+import { VISITOR_KIND, VISITOR_DEED_BLOCK } from '../content/visitors.js';
+import { isVisitor } from './visitor-profile.js';
 
 /** 一个人背后的打分值：三个性情的加起来，限在 −100 到 100。 */
 export function aiOf(/** @type {any} */ p) {
@@ -25,12 +27,11 @@ export function aiOf(/** @type {any} */ p) {
 }
 
 /**
- * 身份标签：打分用的档案里写这个人是常住的，还是来几天就走的。这一步只占位，还没有哪一项、
- * 哪条红线读它；#86 的流动人来了，借钱、赖账、顺手拿照它用底线卡掉。
+ * 身份标签用来查红线，打分仍只看性情和处境。
  */
 export const KINDS = Object.freeze({
   resident: '常驻：住在村里的那六位',
-  visitor: '流动：来几天就走的人（#86）',
+  [VISITOR_KIND]: '流动：来几天就走的人（#86）',
 });
 
 /**
@@ -48,6 +49,12 @@ export const KINDS = Object.freeze({
 export function profileOf(p, kind) {
   return { kind, tempers: [...(p?.tempers || [])], ai: aiOf(p) };
 }
+
+export const deedProfile = (w, id, persona) =>
+  profileOf(persona.get(w, id), isVisitor(w, id) ? VISITOR_KIND : 'resident');
+
+const visitorBlocked = (w, act, id, profile) =>
+  Object.hasOwn(VISITOR_DEED_BLOCK, act) && (profile?.kind === VISITOR_KIND || isVisitor(w, id));
 
 /** 处境：拿主意时看的眼前情形，名字 → 说的是什么。DEEDS 每条的 at 只能用这里的名字。 */
 export const SITUATION = Object.freeze({
@@ -271,6 +278,7 @@ export const DEED_RULES = Object.freeze({
   // 厚道的人不拿；钱匣里得有钱。在铺子里、旁边没人，插件挑谁打分时已经看过了
   take: {
     can(w, a, b, api, who) {
+      if (visitorBlocked(w, 'take', a, who)) return '过客不能顺手拿';
       if (who.tempers.includes('honest')) return '厚道的人不拿';
       return api.purse.coins(w, 'shop') > 0 || '钱匣空了';
     },
@@ -285,8 +293,16 @@ export const DEED_RULES = Object.freeze({
   // 留够自家要留的钱以后，连对方要借的一半都拿不出，就不借
   lend: {
     can(w, a, b, api, who, n = 0) {
+      if (visitorBlocked(w, 'lend', a, who) || visitorBlocked(w, 'lend', b))
+        return '过客不能借钱或借给人';
       if (!b || b === a) return '旁边没人';
       return coinsOf(w, a, api) - LEDGER.keep >= Math.ceil(n / 2) || '手头没钱';
     },
+  },
+  // 赖账属于债务结算，用同一份身份红线，但没有独立的打分或动作编号。
+  welsh: {
+    can: (w, a, b, api, who) =>
+      !(visitorBlocked(w, 'welsh', a, who) || visitorBlocked(w, 'welsh', b)) ||
+      '过客不能借钱或借给人',
   },
 });

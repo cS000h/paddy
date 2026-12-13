@@ -4,7 +4,7 @@
 // 底线（手里留够以后连对方要借的一半都拿不出）在 sim/deeds.js 的 DEED_RULES.lend。
 import { DEEDS, DEED_ROLL } from '../content/deeds.js';
 import { LEDGER } from '../content/debts.js';
-import { DEED_RULES, coinsOf, profileOf, weigh, whyOf } from './deeds.js';
+import { DEED_RULES, coinsOf, deedProfile, weigh, whyOf } from './deeds.js';
 import { deedRoll } from './deed-rolls.js';
 
 /** 哪一周，从 0 数：第 1–7 天是第 0 周，往后照推。 */
@@ -12,7 +12,7 @@ export const weekOf = w => Math.floor((w.clock.day - 1) / DEEDS.lend.week);
 
 /** lender 肯不肯借给 borrower：{who 做的人的档案, score, terms}。 */
 export function lendWill(w, lender, borrower, api) {
-  const who = profileOf(api.persona.get(w, lender), 'resident');
+  const who = deedProfile(w, lender, api.persona);
   const luck = deedRoll(w, [weekOf(w)], lender, 'lend', borrower);
   return { who, ...weigh(w, 'lend', lender, borrower, who, api, luck) };
 }

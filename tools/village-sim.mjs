@@ -17,6 +17,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createGame } from '../src/port/game.js';
+import { visitorId } from '../src/sim/visitor-profile.js';
+import { VISITOR_UNKNOWN_NAME } from '../src/content/visitors.js';
 import { PEOPLE, ON_MAP } from '../src/content/people.js';
 import { DEEDS } from '../src/content/deeds.js';
 import { HOUSES } from '../src/content/purse.js';
@@ -26,7 +28,10 @@ import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
 import { narrationEvalRow } from '../src/sim/narration.js';
 
-const name = id => (id === 'hero' ? '你' : PEOPLE[id]?.name || HOUSES[id]?.name || id);
+const name = id =>
+  id === 'hero'
+    ? '你'
+    : PEOPLE[id]?.name || HOUSES[id]?.name || (visitorId(id) ? VISITOR_UNKNOWN_NAME : id);
 
 // 单局日志里缘由怎么说。性情打分值看是往高推还是往低推（动作里权重的正负），处境直接说。
 // prettier-ignore
@@ -238,24 +243,30 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
       if (f.type === 'debt.asked') watch.asks.push(day);
     }
   });
-  const seen = new Map(); // 见闻编号 → 上回翻到时有几个人知道
+  const seen = new Map(); // 见闻编号 → 上回翻到时，哪些人知道
   const scan = w => {
     for (const x of w.witness.list) {
       if (!seen.has(x.id)) {
-        seen.set(x.id, x.knows.length);
+        seen.set(x.id, new Set(x.knows));
         const [mine, theirs] = Object.hasOwn(ACT_FIELDS, x.act) ? ACT_FIELDS[x.act] : [];
         if (mine) bump(x.day, x.who, mine);
         if (theirs) bump(x.day, x.to, theirs);
-        if (x.act === 'chat' && x.to && seasonOf(x.day) < count) {
+        if (
+          x.act === 'chat' &&
+          ON_MAP.includes(x.who) &&
+          ON_MAP.includes(x.to) &&
+          seasonOf(x.day) < count
+        ) {
           const chats = seasons[seasonOf(x.day)].chats,
             pair = [x.who, x.to].sort().join('-');
           chats[pair] = (chats[pair] || 0) + 1;
         }
-      } else if (x.knows.length > seen.get(x.id)) {
-        const grown = x.knows.slice(seen.get(x.id));
-        seen.set(x.id, x.knows.length);
+      } else {
+        const previous = seen.get(x.id);
+        const grown = x.knows.filter(id => !previous.has(id) && ON_MAP.includes(id));
+        seen.set(x.id, new Set(x.knows));
         for (const k of grown) bump(w.clock.day, k, 'heard');
-        bump(w.clock.day, x.who, 'spreadAbout', grown.length);
+        if (grown.length) bump(w.clock.day, x.who, 'spreadAbout', grown.length);
       }
     }
   };
