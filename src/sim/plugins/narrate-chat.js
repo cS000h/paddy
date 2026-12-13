@@ -14,7 +14,7 @@ export function chatVoice(w, to, mood, alreadySaid = 0) {
       (a, b) => b.day - a.day || Number(a.act === 'chat') - Number(b.act === 'chat') || b.id - a.id,
     );
   const hearsay = candidates
-    .map(x => witnessLine(x).replace(/[。！？]+$/u, ''))
+    .map(x => witnessLine(w, x).replace(/[。！？]+$/u, ''))
     .find(line => [...line].length <= limit - 3);
   return {
     key: `chat.${w.clock.day}.${to}.${alreadySaid}`,
@@ -43,7 +43,7 @@ export const narrateChat = {
     queries.define('chat.voice', (w, to, opening) => {
       // 开场可能被别的近况盖过，只跳过玩家实际听到的那条。
       const heard = w.witness.list.findLast(
-        x => x.day === w.clock.day && x.knows.includes(to) && witnessLine(x) + '。' === opening,
+        x => x.day === w.clock.day && x.knows.includes(to) && witnessLine(w, x) + '。' === opening,
       );
       return talk(w, to, heard?.id);
     });

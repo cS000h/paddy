@@ -30,11 +30,11 @@ test('首聊附句跳过当天开场实际说过的了结见闻', () => {
   Object.assign(w.people.hero, { ...at, map: person.map });
   const near = createGame({ saved, debug: true });
   const opening = near.ask('resident.greeting', to);
-  assert.equal(opening, witnessLine(flood) + '。');
+  assert.equal(opening, witnessLine(w, flood) + '。');
   assert.ok(near.dispatch('talk', { to, topic: 'news', at }).ok);
-  assert.equal(near.ask('chat.voice', to).facts.hearsay, witnessLine(flood));
+  assert.equal(near.ask('chat.voice', to).facts.hearsay, witnessLine(w, flood));
   const item = near.ask('chat.voice', to, opening);
-  assert.notEqual(item.facts.hearsay, witnessLine(flood));
+  assert.notEqual(item.facts.hearsay, witnessLine(w, flood));
   assert.ok(near.ask('narrate.check', item, '坐一会儿。').ok);
 });
 

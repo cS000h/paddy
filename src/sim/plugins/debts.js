@@ -29,7 +29,7 @@ import {
   ASK_DOING,
   LEDGER_LABELS as LABEL,
 } from '../../content/debts.js';
-import { aiOf, doneFact } from '../deeds.js';
+import { aiOf, DEED_RULES, doneFact } from '../deeds.js';
 import { lendWill, lendHow, lendWhy } from '../lend.js';
 import { witnessLine } from './witness.js';
 
@@ -176,7 +176,7 @@ export const debts = {
         return;
       }
       // 村民之间：拖过宽限就是赖账；厚道的人一直认这笔账，只是慢
-      if (ai.honor < 30) {
+      if (ai.honor < 30 && DEED_RULES.welsh.can(w, b, d.lender, api, null) === true) {
         d.state = 'bad';
         opinion.note(w, d.lender, b, 'welshed');
         witness.record(w, { who: b, to: d.lender, act: 'welsh', map: mapOf(w, b), seenBy: [] });
@@ -216,7 +216,7 @@ export const debts = {
           stress.apply(w, x, DEEDS.lend.tags);
           const map = mapOf(w, id),
             seen = witness.record(w, { who: id, to: x, act: 'borrow', map, seenBy: [] });
-          const line = witnessLine(seen);
+          const line = witnessLine(w, seen);
           emit(
             'deed.done',
             doneFact('lend', { who: x, to: id, map, place: null, line, terms: will.terms }),

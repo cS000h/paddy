@@ -2,6 +2,11 @@
 // 每次赶集或换季刷出，站在茶摊、杂货铺或渡口；走到跟前才能搭话办事。
 import { outfitLook } from './wardrobe.js';
 
+export const STARTER_VISITOR_ID = 'v_1';
+export const VISITOR_KIND = 'visitor';
+export const VISITOR_DEED_BLOCK = Object.freeze({ lend: true, welsh: true, take: true });
+export const VISITOR_UNKNOWN_NAME = '一位过路的客人';
+
 // 各处可站立的过客点位：能站人，不和乡邻在那张图上的去处重在一格（L1 内容测试会查）。
 // 杂货铺门前那两格原先和阿满、桂嫂下午站的地方重了，人叠在一起，过客也点不中。
 export const VISITOR_SPOTS = Object.freeze({

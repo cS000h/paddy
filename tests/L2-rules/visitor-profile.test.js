@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGame } from '../../src/port/game.js';
 import { createSim, PLUGINS } from '../../src/sim/index.js';
-import { profileOf, scoreOf } from '../../src/sim/deeds.js';
+import { VISITOR_UNKNOWN_NAME } from '../../src/content/visitors.js';
+import { DEED_RULES, profileOf, scoreOf } from '../../src/sim/deeds.js';
 import { planVisitors, lockVisitors } from '../../src/sim/visitor-profile.js';
 import { must } from '../helpers.js';
 
@@ -148,4 +149,111 @@ test('熟客回访保留旧性情和编号，不把上次来历带回，不能�
   lockVisitors(later, back.until + 1);
   assert.ok(!later.visitors.active.some(x => x.id === id));
   assert.ok(!Object.hasOwn(later.visitors.book[0], 'about'));
+});
+
+function visitorRound(tempers) {
+  const saved = structuredClone(createGame({ seed: 7 }).save());
+  const w = saved.state.world;
+  Object.assign(w.visitors.active[0], { tempers, stress: 60 });
+  Object.assign(w.people.hero, { map: 'tea', x: 11, y: 12 });
+  const g = createGame({ saved, debug: true });
+  const facts = [];
+  g.onCommit(rows => facts.push(...rows.filter(f => f.type === 'deed.done').map(f => f.data)));
+  for (let i = 0; i < 8; i++) must(g, 'clock.advance', { minutes: 60 });
+  return { g, facts };
+}
+
+test('同样的过客与场合，爱热闹的去闲聊，怕生的躲清静', () => {
+  const social = visitorRound(['gregarious', 'generous', 'calm']);
+  const shy = visitorRound(['shy', 'generous', 'calm']);
+  const action = ({ facts }) => facts.find(f => f.who === 'v_1');
+  assert.equal(action(social).id, 'chat');
+  assert.equal(action(social).to, 'gui');
+  assert.equal(action(shy).id, 'withdraw');
+  for (const { g } of [social, shy]) {
+    const w = g.save().state.world;
+    assert.notEqual(w.visitors.active[0].stress, 60);
+    assert.ok(w.opinion.notes.some(x => x.from === 'gui' && x.to === 'v_1'));
+    assert.ok(g.ask('heard').some(x => x.who === 'v_1' && x.line.includes('林先生')));
+  }
+});
+
+test('过客身份卡住借贷两端、赖账和顺手拿，即使钱够也不能做', () => {
+  const w = createGame().save().state.world;
+  const [v] = w.visitors.active;
+  const outsider = profileOf({ tempers: ['sly'] }, 'visitor');
+  const resident = profileOf({ tempers: ['sly'] }, 'resident');
+  const api = { purse: { houseOf: id => id, coins: () => 100 } };
+  assert.equal(DEED_RULES.lend.can(w, 'gui', 'shi', api, resident, 5), true);
+  assert.equal(DEED_RULES.take.can(w, 'gui', null, api, resident), true);
+  assert.equal(DEED_RULES.welsh.can(w, 'gui', 'shi', api, resident), true);
+  for (const act of ['lend', 'welsh']) {
+    assert.match(DEED_RULES[act].can(w, v.id, 'gui', api, outsider, 5), /过客/);
+    assert.match(DEED_RULES[act].can(w, 'gui', v.id, api, resident, 5), /过客/);
+  }
+  assert.match(DEED_RULES.take.can(w, v.id, null, api, outsider), /过客/);
+});
+
+test('离村清掉临时好感、心烦和当天计数，已知或已记进村志的见闻按期限淡去', () => {
+  const { g } = visitorRound(['gregarious', 'generous', 'calm']);
+  const saved = structuredClone(g.save());
+  const w = saved.state.world;
+  const [v] = w.visitors.active;
+  v.until = w.clock.day;
+  const heard = g.ask('heard').find(x => x.who === v.id);
+  assert.ok(heard);
+  assert.ok(w.deeds.done[`${v.id}:chat`]);
+  const write = (who, act, knows) => {
+    const id = ++w.witness.seq;
+    w.witness.list.push({
+      id,
+      who,
+      to: null,
+      act,
+      knows,
+      map: 'tea',
+      place: 'tea',
+      coping: null,
+      day: w.clock.day,
+      until: w.clock.day + 3,
+      secret: false,
+    });
+    return id;
+  };
+  const forgotten = write(v.id, 'withdraw', [v.id]);
+  const heardOnly = write(v.id, 'withdraw', [v.id, 'hero']);
+  const cited = write('gui', 'withdraw', [v.id]);
+  w.narrate.book.push({
+    event: {
+      id: cited,
+      day: w.clock.day,
+      act: 'withdraw',
+      who: 'gui',
+      map: 'tea',
+      place: 'tea',
+      knows: ['hero'],
+      secret: false,
+    },
+    speaker: 'hero',
+    mine: false,
+  });
+  const loaded = createGame({ saved, debug: true });
+  assert.ok(loaded.ask('heard').some(x => x.id === heardOnly));
+  assert.ok(!loaded.ask('heard').some(x => x.id === cited));
+  must(loaded, 'sleep');
+  const after = loaded.save().state.world;
+  assert.ok(!after.visitors.active.some(x => x.id === v.id));
+  assert.equal(loaded.ask('persona', v.id), null);
+  assert.ok(after.opinion.notes.every(x => x.from !== v.id && x.to !== v.id));
+  assert.ok(Object.keys(after.deeds.done).every(key => !key.startsWith(v.id + ':')));
+  assert.ok(after.witness.list.every(x => !x.knows.includes(v.id)));
+  assert.ok(!after.witness.list.some(x => x.id === forgotten));
+  assert.ok(after.witness.list.some(x => x.id === cited));
+  for (const id of [heard.id, heardOnly]) {
+    const entry = loaded.ask('heard').find(x => x.id === id);
+    assert.ok(entry?.line.includes(VISITOR_UNKNOWN_NAME), id);
+  }
+  must(loaded, 'sleep');
+  must(loaded, 'sleep');
+  assert.ok(!loaded.save().state.world.witness.list.some(x => [heardOnly, cited].includes(x.id)));
 });

@@ -170,6 +170,7 @@ const QUERIES = [
   'ware.shop',
   'events',
   'visitors',
+  'visitors.positions',
   'wardrobe',
   'purse',
   'heard',
@@ -425,6 +426,18 @@ test('过客查询保留原字段并提供已落地的档案，不暴露槽位',
   assert.equal(typeof v.about, 'string');
   assert.equal(v.aboutAi, false);
   assert.deepEqual(Object.keys(g.ask('visitors')).sort(), ['active', 'book']);
+  assert.deepEqual(g.ask('visitors.positions'), [
+    {
+      id: v.id,
+      map: v.map,
+      place: v.spot,
+      x: v.x,
+      y: v.y,
+      dir: v.dir,
+      visible: true,
+      atDoor: false,
+    },
+  ]);
 });
 
 test('村民自行了结的事实含局面、做的人、选项、缘由和话', () => {

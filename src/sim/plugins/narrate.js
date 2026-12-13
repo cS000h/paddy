@@ -148,7 +148,16 @@ export const narrate = {
           ),
         };
         const events = [
-          ...witness.eventsOn(w, day).filter(x => Object.hasOwn(NARRATE_LINES, x.act)),
+          // 风闻和村志快照只认常驻人物，过客的事仍从当面的见闻和茶摊传开。
+          ...witness
+            .eventsOn(w, day)
+            .filter(
+              x =>
+                Object.hasOwn(NARRATE_LINES, x.act) &&
+                person(x.who) &&
+                (x.to === null || person(x.to)),
+            )
+            .map(x => ({ ...x, knows: x.knows.filter(person) })),
           ...n.mine,
         ];
         const selected = selectRumors(events, context);

@@ -58,3 +58,18 @@ test('每人、每户、每张地图各一份的数据，少了一份或换成�
     assert.throws(() => createGame({ saved }), CLEAN_REFUSAL, String(breakIt));
   }
 });
+
+test('日常计数只接受完整的键和仍在村里的过客', () => {
+  const base = createGame().save();
+  const { id } = base.state.world.visitors.active[0];
+  for (const key of ['v_999:chat', 'v_a:chat', `${id}:chat:extra`, `${id}:lend`]) {
+    const saved = structuredClone(base);
+    saved.state.world.deeds.done[key] = 1;
+    assert.throws(() => createGame({ saved }), /deeds/, key);
+  }
+  const saved = structuredClone(base);
+  saved.state.world.deeds.done[`${id}:chat`] = 1;
+  assert.doesNotThrow(() => createGame({ saved }));
+  saved.state.world.visitors.active = [];
+  assert.throws(() => createGame({ saved }), /deeds/);
+});

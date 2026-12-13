@@ -8,7 +8,7 @@
 //     厚道的人皱眉
 //   事实 gossip.heard {line}、gossip.told {to, secret, line, notes}
 import { refuse } from '../../kernel/dispatch.js';
-import { ON_MAP, PEOPLE } from '../../content/people.js';
+import { ON_MAP } from '../../content/people.js';
 import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import {
   LEDGER as L,
@@ -20,10 +20,10 @@ import {
   LISTEN,
   LEDGER_LABELS as LABEL,
 } from '../../content/debts.js';
-import { aiOf, DEED_RULES, profileOf, weigh, choose, doneFact } from '../deeds.js';
+import { aiOf, DEED_RULES, deedProfile, weigh, choose, doneFact } from '../deeds.js';
 import { deedRoll } from '../deed-rolls.js';
 import { fill } from '../debts.js';
-import { witnessLine } from './witness.js';
+import { visitorName, visitorPositions } from '../visitor-profile.js';
 
 const HERO = 'hero';
 
@@ -46,7 +46,8 @@ export const quietDeeds = {
   install(ctx) {
     const { commands, reactions, compute, queries, core, people } = ctx.services;
     const { persona, residents, opinion, purse, witness, stress } = ctx.services;
-    const name = id => (id === HERO ? '你' : PEOPLE[id].name);
+    const name = (w, id) => (id === HERO ? '你' : visitorName(w, id));
+    const positions = w => [...residents.positions(w), ...visitorPositions(w)];
     const api = { opinion, stress, purse, persona, witness };
     const pass = (w, from, to, n, why) => {
       purse.move(w, purse.houseOf(from), -n, why);
@@ -54,11 +55,11 @@ export const quietDeeds = {
     };
     /** a 对 b（自己做的是 null）做 id 这件事打一回分，when 是起伏的 [哪天, 哪段时辰]；做不了是 null。 */
     function judged(w, id, when, a, b) {
-      const who = profileOf(persona.get(w, a), 'resident');
+      const who = deedProfile(w, a, persona);
       if (DEED_RULES[id].can(w, a, b, api, who) !== true) return null;
       return { a, b, who, ...weigh(w, id, a, b, who, api, deedRoll(w, when, a, id, b)) };
     }
-    const mapOf = (w, id) => residents.positions(w).find(p => p.id === id)?.map || 'yard';
+    const mapOf = (w, id) => positions(w).find(p => p.id === id)?.map || 'yard';
     const postNote = (w, key, map = {}) =>
       core.post(w, {
         title: fill(DOOR_NOTES[key].title, map),
@@ -72,20 +73,21 @@ export const quietDeeds = {
     /** 每个「谁 → 哪一户」打一遍分，全村挑分最高的一对接济，最多一回；怕生的不留名。 */
     function relief(w, emit) {
       const list = [];
-      for (const a of ON_MAP)
-        for (const b of ON_MAP) {
+      const ids = [...ON_MAP, ...visitorPositions(w).map(p => p.id)];
+      for (const a of ids)
+        for (const b of ids) {
           const x = a === b ? null : judged(w, 'relief', [w.clock.day, 0], a, b);
           if (x) list.push(x);
         }
       const pick = choose(list, DEED_ROLL.threshold);
       if (!pick) return;
       const { a, b } = pick;
-      pass(w, a, b, L.relief.give, '接济' + name(b));
+      pass(w, a, b, L.relief.give, '接济' + name(w, b));
       opinion.note(w, b, a, 'relieved');
       stress.apply(w, a, DEEDS.relief.tags);
       const act = pick.who.ai.social < 0 ? 'reliefQuiet' : 'relief';
       const seen = witness.record(w, { who: a, to: b, act, map: mapOf(w, b), seenBy: [] });
-      const line = witnessLine(seen);
+      const line = witness.line(w, seen);
       emit(
         'deed.done',
         doneFact('relief', { who: a, to: b, map: seen.map, place: null, line, terms: pick.terms }),
@@ -94,12 +96,12 @@ export const quietDeeds = {
 
     /** 一个人在铺子里、旁边没人的打一回，过了门槛从钱匣拿几文。厚道的不拿（底线，在 can 里）。 */
     function take(w, slot, emit) {
-      const out = residents.positions(w).filter(p => p.visible && !p.atDoor);
+      const out = positions(w).filter(p => p.visible && !p.atDoor);
       const list = [];
-      for (const a of ON_MAP) {
-        const me = out.find(x => x.id === a);
-        if (me?.place !== 'market') continue;
-        if (out.some(x => x.place === 'market' && x.id !== a)) continue;
+      for (const me of out) {
+        const a = me.id;
+        if (me.place !== 'market') continue;
+        if (out.some(x => x.map === me.map && x.place === 'market' && x.id !== a)) continue;
         const x = judged(w, 'take', [w.clock.day, slot], a, null);
         if (x) list.push({ ...x, map: me.map });
       }
@@ -112,7 +114,7 @@ export const quietDeeds = {
       stress.apply(w, a, DEEDS.take.tags);
       const seen = witness.record(w, { who: a, act: 'take', map, place: 'market', seenBy: [] });
       postNote(w, 'shopShort', { n: got });
-      const line = witnessLine(seen);
+      const line = witness.line(w, seen);
       emit(
         'deed.done',
         doneFact('take', { who: a, to: null, map, place: 'market', line, terms: pick.terms }),
@@ -145,7 +147,7 @@ export const quietDeeds = {
       const x = witness.tell(w, a, b, true);
       if (!x) return null;
       stress.apply(w, a, DEEDS.gossip.tags);
-      const line = witnessLine({ act: 'gossip', who: a, to: b, map, place: 'tea' });
+      const line = witness.line(w, { act: 'gossip', who: a, to: b, map, place: 'tea' });
       emit(
         'deed.done',
         doneFact('gossip', { who: a, to: b, map, place: 'tea', line, terms: pick.terms }),
@@ -161,8 +163,7 @@ export const quietDeeds = {
     });
     /** 此刻在茶摊的村民。 */
     const atTea = w =>
-      residents
-        .positions(w)
+      positions(w)
         .filter(p => p.visible && p.place === 'tea')
         .map(p => p.id);
     /** 说的人照自己的性情怎么说这件事；稿里没写到的那几件用见闻那一句。 */
@@ -170,8 +171,12 @@ export const quietDeeds = {
       const t = persona.get(w, a).tempers.find(k => GOSSIP_SAY[k]);
       const act = x.act === 'reliefQuiet' ? 'relief' : x.act;
       const say = t && GOSSIP_SAY[t][act];
-      if (!say) return fill(GOSSIP_LEAD.lead, { a: name(a), line: witnessLine(x) });
-      return fill(say, { who: name(x.who), whom: name(x.to), thing: GOSSIP_THING[act] || '' });
+      if (!say) return fill(GOSSIP_LEAD.lead, { a: name(w, a), line: witness.line(w, x) });
+      return fill(say, {
+        who: name(w, x.who),
+        whom: name(w, x.to),
+        thing: GOSSIP_THING[act] || '',
+      });
     }
     reactions.on('tea.done', (s, e, emit) => {
       if (e.data.kind !== 'listen') return;
@@ -182,7 +187,7 @@ export const quietDeeds = {
       );
       const x = pick && gossip(w, pick, people.me(w).map, emit);
       if (!x) return;
-      const line = fill(GOSSIP_LEAD.heard, { a: name(pick.a), line: gossipLine(w, pick.a, x) });
+      const line = fill(GOSSIP_LEAD.heard, { a: name(w, pick.a), line: gossipLine(w, pick.a, x) });
       core.post(w, { title: '茶摊上的闲话', text: line });
       emit('gossip.heard', { line });
     });
@@ -191,16 +196,16 @@ export const quietDeeds = {
       const w = draft.world,
         to = input?.to;
       if (!ON_MAP.includes(to)) refuse('没有这个人');
-      if (!near(w, to)) refuse(`${name(to)}不在跟前`);
+      if (!near(w, to)) refuse(`${name(w, to)}不在跟前`);
       const x = witness.tell(w, HERO, to, true) || witness.tell(w, HERO, to, false);
-      if (!x) refuse(fill(GOSSIP_LEAD.nothing, { a: name(to) }));
+      if (!x) refuse(fill(GOSSIP_LEAD.nothing, { a: name(w, to) }));
       const ai = aiOf(persona.get(w, to));
       const honest = ai.honor >= 30;
       opinion.note(w, to, HERO, honest && x.secret ? 'tattled' : 'confided');
       stress.apply(w, HERO, x.secret ? ['gossip'] : ['chat'], fact);
-      const told = fill(GOSSIP_LEAD.told, { a: name(to), line: witnessLine(x) });
+      const told = fill(GOSSIP_LEAD.told, { a: name(w, to), line: witness.line(w, x) });
       const t = persona.get(w, to).tempers.find(k => LISTEN[k]) || 'gregarious';
-      const back = `${name(to)}：${fill(LISTEN[t], { who: name(x.who) })}`;
+      const back = `${name(w, to)}：${fill(LISTEN[t], { who: name(w, x.who) })}`;
       fact('gossip.told', { to, secret: x.secret, line: told, notes: [back] });
     });
 

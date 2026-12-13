@@ -7,7 +7,10 @@ import {
   VISITOR_GIVEN,
   VISITOR_TRAITS,
   ROLE_IDS,
+  STARTER_VISITOR_ID,
+  VISITOR_UNKNOWN_NAME,
 } from '../content/visitors.js';
+import { PEOPLE } from '../content/people.js';
 import { PAIRS, TEMPERS } from '../content/traits.js';
 import { MAPS } from '../content/maps/index.js';
 import { is } from '../kernel/schema.js';
@@ -20,6 +23,37 @@ const TARGET = 2;
 // 做事的编号中，0 是自己，1–6 是常驻，7 是玩家。过客只在一个存档内编号。
 export const FIRST_NO = 8;
 const LAST_NO = 0x7fffffff;
+export const visitorId = id => typeof id === 'string' && /^v_[1-9][0-9]{0,15}$/.test(id);
+
+export const activeVisitor = (w, id) =>
+  w.visitors?.active?.find?.(v => v?.id === id && v.until >= w.clock.day);
+
+export const isVisitor = (w, id) => visitorId(id) || Boolean(activeVisitor(w, id));
+
+export function visitorName(w, id) {
+  if (Object.hasOwn(PEOPLE, id)) return PEOPLE[id].name;
+  return (
+    activeVisitor(w, id)?.name ??
+    w.visitors?.book?.find(v => v.id === id)?.name ??
+    (isVisitor(w, id) ? VISITOR_UNKNOWN_NAME : id)
+  );
+}
+
+/** 规则决定过客在哪儿。后续走动与画面用这一份位置。 */
+export const visitorPositions = w =>
+  (w.visitors?.active ?? [])
+    .filter(v => v.until >= w.clock.day)
+    .map(({ id, role, map, x, y, dir }) => ({
+      id,
+      map,
+      x,
+      y,
+      dir,
+      place: VISITOR_ROLES[role].spot,
+      visible: true,
+      atDoor: false,
+    }));
+
 const tempersOk = ts =>
   Array.isArray(ts) &&
   ts.length === 3 &&
@@ -116,6 +150,12 @@ function drawTempers(pick) {
   });
 }
 
+function nextVisitorId(w, core) {
+  const id = 'v_' + core.nextId(w);
+  // 开局过客的身份由规则给定，不占全局计数。新过客不能接走他的见闻。
+  return id === STARTER_VISITOR_ID ? 'v_' + core.nextId(w) : id;
+}
+
 function draftVisitor(w, day, future, core) {
   const v = w.visitors;
   const pick = list => list[Math.floor(core.random(w) * list.length)];
@@ -131,7 +171,7 @@ function draftVisitor(w, day, future, core) {
   let t2 = old?.traits[1] ?? pick(VISITOR_TRAITS);
   if (t2 === t1) t2 = VISITOR_TRAITS[(VISITOR_TRAITS.indexOf(t1) + 1) % VISITOR_TRAITS.length];
   return {
-    id: old?.id ?? 'v_' + core.nextId(w),
+    id: old?.id ?? nextVisitorId(w, core),
     role,
     name,
     look: old?.look ?? look,

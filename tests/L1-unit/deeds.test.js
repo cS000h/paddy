@@ -135,7 +135,7 @@ test('处境：动作只用登记过的名字；自己做的事好感算 0，心
   assert.deepEqual(situationOf({}, 'gui', 'shi', only, ['stress']), { stress: 7 });
 });
 
-test('打分只认档案：档案里只有身份标签和性情，不带名字；身份标签这一步只占位，换了也不改分', () => {
+test('打分只认档案：档案里只有身份标签和性情，不带名字；换个身份标签也不改分', () => {
   assert.deepEqual(Object.keys(KINDS), ['resident', 'visitor']);
   const tempers = ['gregarious', 'stingy'];
   const gui = profileOf({ id: 'gui', tempers, stress: 40 }, 'resident');
@@ -331,9 +331,9 @@ test('借多少：过门槛借一半，再高出 full 借足；钱不够借一�
 });
 
 test('对谁的序号：自己做的 0，村民照名单，你排最后；各不相同（序号进了起伏的随机编号）', () => {
-  assert.equal(noOf(null), 0);
-  ON_MAP.forEach((id, i) => assert.equal(noOf(id), i + 1));
-  assert.equal(noOf('hero'), ON_MAP.length + 1);
-  const all = [null, ...ON_MAP, 'hero'].map(noOf);
+  assert.equal(noOf({}, null), 0);
+  ON_MAP.forEach((id, i) => assert.equal(noOf({}, id), i + 1));
+  assert.equal(noOf({}, 'hero'), ON_MAP.length + 1);
+  const all = [null, ...ON_MAP, 'hero'].map(id => noOf({}, id));
   assert.equal(new Set(all).size, all.length);
 });

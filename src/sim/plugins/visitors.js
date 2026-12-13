@@ -5,7 +5,12 @@
 import { ENCOUNTER_WORDS as words } from '../../content/encounters.js';
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
-import { VISITOR_ROLES, VISITOR_SPOTS, VISITOR_ABOUT } from '../../content/visitors.js';
+import {
+  VISITOR_ROLES,
+  VISITOR_SPOTS,
+  VISITOR_ABOUT,
+  STARTER_VISITOR_ID,
+} from '../../content/visitors.js';
 import { ITEMS } from '../../content/items.js';
 import { near } from './people.js';
 
@@ -16,6 +21,7 @@ import {
   planVisitors,
   lockVisitors,
   describeVisitor,
+  visitorPositions,
 } from '../visitor-profile.js';
 export const visitors = {
   id: 'sim.visitors',
@@ -33,18 +39,21 @@ export const visitors = {
     'body',
     'modifiers',
     'persona',
+    'deeds',
+    'opinion',
+    'witness',
   ],
   writes: ['visitors'],
   install(ctx) {
     const { schema, commands, queries, reactions, core, people, store, pack, kitchen, body } =
       ctx.services;
-    const { modifiers, persona } = ctx.services;
+    const { modifiers, persona, deeds, opinion, witness } = ctx.services;
 
     const makeStarter = () => {
       const role = VISITOR_ROLES.scholar;
       const pos = VISITOR_SPOTS[role.spot][0];
       return {
-        id: 'v_1',
+        id: STARTER_VISITOR_ID,
         name: '林先生',
         role: 'scholar',
         look: role.look,
@@ -106,7 +115,22 @@ export const visitors = {
 
     // 睡前补开缺席的槽，旧档和新档走同一条规则。day.ended 的钟已拨到新的一天。
     reactions.on('day.ended', (s, e) => planVisitors(s.world, e.data.day + 1, core));
-    reactions.on('day.started', s => lockVisitors(s.world, s.world.clock.day), { priority: 49 });
+    reactions.on(
+      'day.started',
+      ({ world: w }) => {
+        const day = w.clock.day;
+        const leaving = w.visitors.active.filter(v => v.until < day).map(v => v.id);
+        if (leaving.length) {
+          for (const id of leaving) {
+            deeds.forget(w, id);
+            opinion.forget(w, id);
+          }
+          witness.forget(w, leaving);
+        }
+        lockVisitors(w, day);
+      },
+      { priority: 49 },
+    );
     reactions.on('day.started', s => planVisitors(s.world, s.world.clock.day + 1, core), {
       priority: 50,
     });
@@ -168,6 +192,7 @@ export const visitors = {
       });
     });
 
+    queries.define('visitors.positions', visitorPositions);
     queries.define('visitors', w => ({
       active: w.visitors.active.map(v => {
         const role = VISITOR_ROLES[v.role];

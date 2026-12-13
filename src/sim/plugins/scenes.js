@@ -234,7 +234,7 @@ export const scenes = {
               row.day === w.clock.day &&
               (Object.hasOwn(SCENES, row.act) || row.act.startsWith('scene.missed.')),
           );
-        if (seen) r.value = witnessLine(seen) + '。';
+        if (seen) r.value = witnessLine(w, seen) + '。';
       },
       { priority: 88 },
     );
@@ -317,7 +317,7 @@ export const scenes = {
       if (out.gossip) notes.push(`${name(e.a)}顺嘴说：“${rotate(def.gossip, w.clock.day)}”`);
       if (out.news) {
         const x = witness.tell(w, e.a, hero);
-        if (x) notes.push('听来一件事：' + witnessLine(x) + '。');
+        if (x) notes.push('听来一件事：' + witnessLine(w, x) + '。');
       }
       if (out.hope) hopes.push(w, e.a, out.hope);
       if (out.temper) leaning.add(w, out.temper, LEAN.pick);

@@ -540,7 +540,10 @@ test('四样做的时候你就在同一张图上，见闻里也查不到；deed.
     }
   }
   const gossip = check(t, said, 'gossip');
-  assert.ok(ON_MAP.includes(gossip.to));
+  assert.ok(
+    ON_MAP.includes(gossip.to) || t.ask('visitors.positions').some(p => p.id === gossip.to),
+    '接话的是在村的过客或常驻村民',
+  );
   const passed = witnessed(t, 'borrow').find(x => x.who === 'zhou' && x.to === 'yun');
   assert.ok(passed.knows.includes(gossip.to), '听的人该知道了');
   assert.ok(!t.ask('heard').some(x => x.who === 'zhou' && x.act === 'borrow'), '你听到了');
