@@ -43,7 +43,7 @@ test('秋社清早不是静态快照：同一落脚单和种子可复现，十�
   for (let seed = 1; seed <= 10; seed++) {
     const saved = start(seed);
     const g = createGame({ saved, debug: true });
-    assert.equal(saved.version, 56);
+    assert.equal(saved.version, 57);
     assert.deepEqual(g.save(), saved);
     const { season, dayOfSeason, minute } = g.ask('clock');
     assert.deepEqual([season, dayOfSeason, minute], [2, 10, 360]);

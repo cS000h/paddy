@@ -14,14 +14,15 @@ import {
   THOUGHT_CUES,
 } from '../content/voice/stove.js';
 
-export const knownVoiceEntities = [
+const villageEntities = [
   ...Object.entries(PEOPLE)
     .filter(([id]) => id !== 'hero')
     .map(([, person]) => person.name),
   ...Object.values(MAPS).map(map => map.name),
   ...Object.values(PLACE_WORDS),
-  ...RECIPES.map(([name]) => name),
 ];
+
+export const knownVoiceEntities = [...villageEntities, ...RECIPES.map(([name]) => name)];
 
 export const voiceCatalog = [
   ...new Set([
@@ -58,6 +59,9 @@ function extraEntity(text, allowed, catalog) {
   }
   return null;
 }
+
+/** 来历不提村里的人和地方，也不给任何实体开许可。 */
+export const visitorAboutEntity = text => extraEntity(text, [], villageEntities);
 
 const stoveWords = [
   ...Object.values(ITEMS)

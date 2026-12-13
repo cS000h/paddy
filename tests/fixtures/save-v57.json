@@ -1,0 +1,1218 @@
+{
+  "format": "dao.save",
+  "version": 57,
+  "state": {
+    "revision": 2,
+    "world": {
+      "meta": {
+        "version": 57,
+        "seed": 1357331956,
+        "root": 42,
+        "nextId": 8
+      },
+      "notes": {
+        "list": [
+          {
+            "id": 1,
+            "day": 2,
+            "title": "清早的天色",
+            "text": "多云，11°上下。看云色，明天可能小雨（把握50%）。"
+          },
+          {
+            "id": 2,
+            "day": 2,
+            "title": "院里院外",
+            "text": "清早溪湾、竹影、渡口鱼口好。"
+          },
+          {
+            "id": 3,
+            "day": 3,
+            "title": "清早的天色",
+            "text": "小雨，9°上下。看云色，明天可能阴（把握50%）。"
+          },
+          {
+            "id": 6,
+            "day": 3,
+            "title": "节令",
+            "text": "过几天就是春社，樟树下要摆长桌吃社饭。"
+          },
+          {
+            "id": 7,
+            "day": 3,
+            "title": "院里院外",
+            "text": "清早溪湾、竹影、渡口鱼口好。"
+          }
+        ]
+      },
+      "ledger": {
+        "seq": 0,
+        "list": []
+      },
+      "clock": {
+        "day": 3,
+        "minute": 360
+      },
+      "people": {
+        "hero": {
+          "energy": 100,
+          "map": "yard",
+          "x": 8,
+          "y": 8,
+          "dir": "down"
+        },
+        "shi": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        },
+        "gui": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        },
+        "aman": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        },
+        "qiao": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        },
+        "zhou": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        },
+        "yun": {
+          "energy": 100,
+          "map": "yard",
+          "x": 0,
+          "y": 0,
+          "dir": "down"
+        }
+      },
+      "player": {
+        "controls": "hero"
+      },
+      "households": {
+        "home": {
+          "members": ["hero"],
+          "coins": 24,
+          "items": {
+            "rice": 3,
+            "veg.qingcai": 2,
+            "egg": 2,
+            "potato": 2,
+            "herb": 1,
+            "bean": 1,
+            "wood": 4,
+            "salt": 4
+          },
+          "can": 10
+        }
+      },
+      "vitals": {
+        "hero": {
+          "hunger": 50,
+          "thirst": 68,
+          "mood": 62,
+          "stuffed": 0,
+          "sweat": 0,
+          "buff": null
+        }
+      },
+      "packs": {
+        "hero": {
+          "cap": 6,
+          "big": false,
+          "items": {
+            "seed.qingcai": 12,
+            "cake": 2
+          },
+          "flask": 0,
+          "dishes": []
+        }
+      },
+      "weather": {
+        "now": "drizzle",
+        "today": "drizzle",
+        "history": ["sunny", "cloudy", "drizzle"],
+        "tomorrow": "cloudy",
+        "forecast": "overcast",
+        "acc": 50,
+        "jitter": 0,
+        "wetDays": 1,
+        "dryDays": 0,
+        "looked": 0
+      },
+      "sensations": {
+        "hero": {
+          "chill": null
+        }
+      },
+      "catalog": {
+        "hero": {
+          "items": {},
+          "haul": {
+            "day": 0,
+            "n": 0
+          }
+        }
+      },
+      "quality": {
+        "hero": {
+          "miss": {},
+          "found": {}
+        }
+      },
+      "outings": {
+        "hero": {
+          "counts": {}
+        }
+      },
+      "search": {
+        "hero": {
+          "cues": [
+            "yard:33,29",
+            "river:6,3",
+            "creek:2,8",
+            "market:8,6",
+            "hill:25,14",
+            "tea:12,17",
+            "yard:4,11",
+            "yard:37,23",
+            "yard:13,11"
+          ],
+          "done": [],
+          "miss": 0,
+          "found": {},
+          "lost": {}
+        }
+      },
+      "ground": {
+        "hero": {
+          "items": [
+            {
+              "map": "creek",
+              "x": 13,
+              "y": 11,
+              "item": "mugwort"
+            },
+            {
+              "map": "creek",
+              "x": 7,
+              "y": 17,
+              "item": "shepherd"
+            },
+            {
+              "map": "hill",
+              "x": 3,
+              "y": 9,
+              "item": "shepherd"
+            },
+            {
+              "map": "hill",
+              "x": 22,
+              "y": 17,
+              "item": "shepherd"
+            },
+            {
+              "map": "market",
+              "x": 20,
+              "y": 7,
+              "item": "herb"
+            },
+            {
+              "map": "market",
+              "x": 8,
+              "y": 5,
+              "item": "mugwort"
+            },
+            {
+              "map": "river",
+              "x": 6,
+              "y": 15,
+              "item": "mugwort"
+            },
+            {
+              "map": "river",
+              "x": 14,
+              "y": 9,
+              "item": "herb"
+            },
+            {
+              "map": "river",
+              "x": 17,
+              "y": 6,
+              "item": "herb"
+            },
+            {
+              "map": "tea",
+              "x": 16,
+              "y": 7,
+              "item": "shepherd"
+            },
+            {
+              "map": "yard",
+              "x": 37,
+              "y": 13,
+              "item": "herb"
+            },
+            {
+              "map": "yard",
+              "x": 13,
+              "y": 10,
+              "item": "malan"
+            }
+          ]
+        }
+      },
+      "homesteads": {
+        "home": {
+          "coop": false,
+          "hens": 0,
+          "fed": 0,
+          "slop": 0,
+          "eggs": 0,
+          "heap": 0,
+          "aired": 0
+        }
+      },
+      "prizes": {
+        "hero": {
+          "since": {}
+        }
+      },
+      "land": {
+        "yard": {
+          "plots": {}
+        },
+        "cottage": {
+          "plots": {}
+        },
+        "creek": {
+          "plots": {}
+        },
+        "tea": {
+          "plots": {}
+        },
+        "market": {
+          "plots": {}
+        },
+        "river": {
+          "plots": {}
+        },
+        "hill": {
+          "plots": {}
+        }
+      },
+      "moods": {
+        "aman": 64,
+        "gui": 62,
+        "shi": 62,
+        "qiao": 62,
+        "zhou": 63,
+        "yun": 62
+      },
+      "fishing": {
+        "hero": {
+          "bout": null,
+          "records": {},
+          "spots": {}
+        }
+      },
+      "achievements": {
+        "hero": {
+          "counts": {
+            "days7": 2,
+            "days60": 2
+          },
+          "earned": {},
+          "daily": {},
+          "told": {},
+          "herald": null,
+          "title": null
+        }
+      },
+      "guide": {
+        "done": {}
+      },
+      "purses": {
+        "houses": {
+          "shi": {
+            "coins": 64,
+            "fortune": 0,
+            "short": null
+          },
+          "gui": {
+            "coins": 45,
+            "fortune": 0,
+            "short": null
+          },
+          "aman": {
+            "coins": 23,
+            "fortune": 0,
+            "short": null
+          },
+          "qiao": {
+            "coins": 16,
+            "fortune": 0,
+            "short": null
+          },
+          "zhou": {
+            "coins": 42,
+            "fortune": 0,
+            "short": null
+          },
+          "yun": {
+            "coins": 34,
+            "fortune": 0,
+            "short": null
+          },
+          "shop": {
+            "coins": 122,
+            "fortune": 0,
+            "short": null
+          }
+        },
+        "tally": {
+          "wet": 1,
+          "heavy": 0
+        },
+        "spent": []
+      },
+      "shops": {
+        "day": 3,
+        "wares": {
+          "market": [
+            {
+              "item": "rice",
+              "left": 7,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "bean",
+              "left": 6,
+              "price": 12,
+              "why": []
+            },
+            {
+              "item": "egg",
+              "left": 6,
+              "price": 12,
+              "why": []
+            },
+            {
+              "item": "salt",
+              "left": 3,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "soy",
+              "left": 4,
+              "price": 12,
+              "why": []
+            },
+            {
+              "item": "vinegar",
+              "left": 3,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "sugar",
+              "left": 2,
+              "price": 12,
+              "why": []
+            },
+            {
+              "item": "chili",
+              "left": 2,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "scallion",
+              "left": 2,
+              "price": 4,
+              "why": []
+            },
+            {
+              "item": "ginger",
+              "left": 4,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "wood",
+              "left": 2,
+              "price": 9,
+              "why": [["下雨不好收", 1]]
+            },
+            {
+              "item": "umbrella",
+              "left": 1,
+              "price": 35,
+              "why": [
+                ["下雨天好卖", 2],
+                ["货少", 1]
+              ]
+            },
+            {
+              "item": "seed.qingcai",
+              "left": 1,
+              "price": 2,
+              "why": []
+            },
+            {
+              "item": "seedPumpkin",
+              "left": 2,
+              "price": 4,
+              "why": []
+            },
+            {
+              "item": "seedChive",
+              "left": 1,
+              "price": 5,
+              "why": [["货少", 1]]
+            }
+          ],
+          "tea": [
+            {
+              "item": "cake",
+              "left": 5,
+              "price": 8,
+              "why": []
+            },
+            {
+              "item": "bun",
+              "left": 5,
+              "price": 12,
+              "why": []
+            }
+          ],
+          "stall.meat": [
+            {
+              "item": "bacon",
+              "left": 3,
+              "price": 48,
+              "why": []
+            },
+            {
+              "item": "egg",
+              "left": 3,
+              "price": 12,
+              "why": []
+            },
+            {
+              "item": "porkSlab",
+              "left": 3,
+              "price": 112,
+              "why": []
+            }
+          ]
+        },
+        "took": {},
+        "paid": 0,
+        "out": [null, "meat", null],
+        "stallTook": {}
+      },
+      "hands": {
+        "hero": []
+      },
+      "tables": {
+        "home": []
+      },
+      "wares": {
+        "home": {
+          "own": {
+            "bowl": 1,
+            "plate": 2
+          },
+          "dirty": {
+            "bowl": 0,
+            "plate": 0
+          },
+          "stack": {
+            "bowl": 0,
+            "plate": 0
+          },
+          "tray": false,
+          "set": 0
+        }
+      },
+      "kitchens": {
+        "home": {
+          "dishes": [],
+          "known": {},
+          "fires": 0,
+          "recent": []
+        }
+      },
+      "bonds": {
+        "known": {
+          "shi": 0,
+          "gui": 0,
+          "aman": 0,
+          "qiao": 0,
+          "zhou": 0,
+          "yun": 0
+        },
+        "talked": {},
+        "gifted": {},
+        "owed": [],
+        "asked": {},
+        "favs": {}
+      },
+      "persona": {
+        "hero": {
+          "tempers": [],
+          "line": null,
+          "innate": [],
+          "coping": [],
+          "stress": 0
+        },
+        "shi": {
+          "tempers": ["diligent", "honest", "stingy"],
+          "line": {
+            "id": "farmer",
+            "lv": 3
+          },
+          "innate": [],
+          "coping": [],
+          "stress": 0
+        },
+        "gui": {
+          "tempers": ["gregarious", "generous", "ambitious"],
+          "line": {
+            "id": "cook",
+            "lv": 3
+          },
+          "innate": ["gourmet"],
+          "coping": [],
+          "stress": 0
+        },
+        "aman": {
+          "tempers": ["gregarious", "honest", "hasty"],
+          "line": {
+            "id": "peddler",
+            "lv": 2
+          },
+          "innate": [],
+          "coping": [],
+          "stress": 0
+        },
+        "qiao": {
+          "tempers": ["gregarious", "sly", "ambitious"],
+          "line": {
+            "id": "teahouse",
+            "lv": 2
+          },
+          "innate": [],
+          "coping": [],
+          "stress": 0
+        },
+        "zhou": {
+          "tempers": ["calm", "content", "trusting"],
+          "line": {
+            "id": "boatman",
+            "lv": 4
+          },
+          "innate": ["steady"],
+          "coping": [],
+          "stress": 0
+        },
+        "yun": {
+          "tempers": ["diligent", "shy", "paranoid"],
+          "line": {
+            "id": "herbalist",
+            "lv": 2
+          },
+          "innate": [],
+          "coping": [],
+          "stress": 0
+        }
+      },
+      "growth": {
+        "hero": {
+          "xp": {
+            "farm": 0,
+            "cook": 0,
+            "forage": 0,
+            "social": 0,
+            "sky": 0,
+            "craft": 0
+          },
+          "traits": [],
+          "counters": {
+            "wetOut": 0,
+            "cold": 0,
+            "hot": 0,
+            "dawn": 0,
+            "meals": 0
+          },
+          "today": {
+            "farm": 0,
+            "cook": 0,
+            "forage": 0,
+            "social": 0,
+            "sky": 0,
+            "craft": 0
+          },
+          "origin": null
+        }
+      },
+      "teaDays": {
+        "hero": {
+          "chess": 0,
+          "hawk": 0,
+          "listen": 0
+        }
+      },
+      "visits": {
+        "active": null,
+        "invitedDay": 0,
+        "history": []
+      },
+      "opinion": {
+        "notes": [
+          {
+            "from": "aman",
+            "to": "zhou",
+            "why": "veggies",
+            "n": 10,
+            "until": null
+          },
+          {
+            "from": "zhou",
+            "to": "aman",
+            "why": "fed",
+            "n": 10,
+            "until": null
+          },
+          {
+            "from": "aman",
+            "to": "gui",
+            "why": "pickles",
+            "n": 8,
+            "until": null
+          },
+          {
+            "from": "gui",
+            "to": "qiao",
+            "why": "raised",
+            "n": 8,
+            "until": null
+          },
+          {
+            "from": "yun",
+            "to": "qiao",
+            "why": "uphill",
+            "n": 8,
+            "until": null
+          }
+        ]
+      },
+      "modifiers": {
+        "hero": []
+      },
+      "diet": {
+        "hero": {
+          "log": [],
+          "tasted": [],
+          "seen": []
+        }
+      },
+      "pulse": {
+        "active": {
+          "id": "morning_rice_damp",
+          "day": 2,
+          "map": "cottage",
+          "x": 11,
+          "y": 6
+        },
+        "delayed": [],
+        "done": {},
+        "lastDay": 2
+      },
+      "visitors": {
+        "day": 3,
+        "active": [
+          {
+            "id": "v_1",
+            "name": "林先生",
+            "role": "scholar",
+            "look": "hero/feast/tail/2",
+            "map": "tea",
+            "x": 11,
+            "y": 12,
+            "dir": "down",
+            "traits": ["爱茶", "爱吃"],
+            "tempers": ["generous", "calm", "content"],
+            "stress": 0,
+            "no": 8,
+            "about": "一路记风物，也想尝尝家常饭。",
+            "aboutAi": false,
+            "until": 3,
+            "rel": 0,
+            "talkedDay": 0,
+            "done": false
+          }
+        ],
+        "book": [],
+        "nextNo": 11,
+        "slots": [
+          {
+            "id": "4:v_4",
+            "day": 4,
+            "fallback": {
+              "id": "v_4",
+              "role": "scholar",
+              "name": "高老伯",
+              "look": "hero/feast/tail/2",
+              "map": "tea",
+              "x": 11,
+              "y": 12,
+              "dir": "down",
+              "traits": ["细心", "爽快"],
+              "tempers": ["trusting", "brave", "diligent"],
+              "no": 9,
+              "rel": 0,
+              "stress": 0,
+              "about": "一路记风物，也想尝尝家常饭。",
+              "aboutAi": false,
+              "until": 7,
+              "talkedDay": 0,
+              "done": false,
+              "returning": false
+            },
+            "ai": null,
+            "locked": false
+          },
+          {
+            "id": "4:v_5",
+            "day": 4,
+            "fallback": {
+              "id": "v_5",
+              "role": "carpenter",
+              "name": "白大伯",
+              "look": "hero/rain/plain/0",
+              "map": "river",
+              "x": 13,
+              "y": 11,
+              "dir": "down",
+              "traits": ["爱吃", "识货"],
+              "tempers": ["gregarious", "ambitious", "generous"],
+              "no": 10,
+              "rel": 0,
+              "stress": 0,
+              "about": "顺水过来，寻几根合用的木料。",
+              "aboutAi": false,
+              "until": 7,
+              "talkedDay": 0,
+              "done": false,
+              "returning": false
+            },
+            "ai": null,
+            "locked": false
+          }
+        ]
+      },
+      "match": {
+        "fairs": 0,
+        "wins": 0,
+        "hosts": {
+          "he": {
+            "met": 0,
+            "last": null,
+            "caught": false
+          },
+          "qian": {
+            "met": 0,
+            "last": null,
+            "caught": false
+          }
+        },
+        "today": null,
+        "echo": null
+      },
+      "passers": {
+        "today": [
+          {
+            "id": "gourmet",
+            "day": 3,
+            "step": 0,
+            "visit": -1,
+            "picked": [],
+            "flags": [],
+            "seen": [],
+            "end": null,
+            "line": "",
+            "map": "tea",
+            "x": 16,
+            "y": 14,
+            "dir": "down"
+          }
+        ],
+        "met": {},
+        "echo": []
+      },
+      "dealTales": {
+        "days": [],
+        "n": {},
+        "told": []
+      },
+      "deals": {
+        "day": 3,
+        "seed": 3605525518,
+        "n": {}
+      },
+      "fairPlay": {
+        "day": 0,
+        "done": [],
+        "toss": null
+      },
+      "fairPrize": {
+        "draws": 0,
+        "got": []
+      },
+      "decor": {
+        "owned": [],
+        "on": {}
+      },
+      "naps": {
+        "hero": -1
+      },
+      "town": {
+        "errands": [],
+        "order": null,
+        "last": 0,
+        "done": 0
+      },
+      "witness": {
+        "seq": 1,
+        "list": [
+          {
+            "id": 1,
+            "day": 3,
+            "who": "zhou",
+            "to": null,
+            "act": "scene.missed.door",
+            "map": "river",
+            "place": "river",
+            "coping": null,
+            "secret": false,
+            "knows": ["zhou"],
+            "until": 10
+          }
+        ]
+      },
+      "paddy": {
+        "year": 1,
+        "cut": [null, null, null, null],
+        "sheaves": {},
+        "helped": 0,
+        "level": 14,
+        "gate": null,
+        "off": 0,
+        "dryDays": 0,
+        "flooded": false,
+        "cooked": false
+      },
+      "vexes": {
+        "hero": {
+          "day": 3,
+          "n": {
+            "alone": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "shi": {
+          "day": 3,
+          "n": {
+            "farm": 1,
+            "toil": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "gui": {
+          "day": 3,
+          "n": {
+            "home": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "aman": {
+          "day": 2,
+          "n": {
+            "farm": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "qiao": {
+          "day": 3,
+          "n": {},
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "zhou": {
+          "day": 3,
+          "n": {
+            "quiet": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        },
+        "yun": {
+          "day": 3,
+          "n": {
+            "alone": 1
+          },
+          "quiet": 2,
+          "coped": 0,
+          "snap": null
+        }
+      },
+      "deeds": {
+        "at": 12,
+        "day": 3,
+        "done": {}
+      },
+      "matchVisit": {
+        "day": 0
+      },
+      "yardFix": {
+        "fixed": {},
+        "trim": false,
+        "gifts": {}
+      },
+      "aroma": {
+        "today": null,
+        "echo": null,
+        "count": 0
+      },
+      "leaning": {
+        "tally": {},
+        "wait": {},
+        "offer": null,
+        "heard": [],
+        "seen": null,
+        "pulled": 0,
+        "settled": false
+      },
+      "almanac": {
+        "year": "plain",
+        "told": [],
+        "last": null,
+        "joined": 0
+      },
+      "hopes": {
+        "shi": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        },
+        "aman": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        },
+        "qiao": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        },
+        "gui": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        },
+        "zhou": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        },
+        "yun": {
+          "state": "idle",
+          "n": 0,
+          "stage": 0,
+          "told": -1,
+          "side": false,
+          "since": 0,
+          "at": 0
+        }
+      },
+      "scenes": {
+        "live": [],
+        "done": {},
+        "echo": []
+      },
+      "banquet": {
+        "day": 0,
+        "dishes": [],
+        "seats": [],
+        "sat": false,
+        "done": false,
+        "said": {},
+        "result": null
+      },
+      "debts": {
+        "seq": 0,
+        "debts": [],
+        "ask": null,
+        "asked": {}
+      },
+      "narrate": {
+        "day": 2,
+        "mine": [],
+        "news": [],
+        "book": [
+          {
+            "event": {
+              "id": 0,
+              "day": 2,
+              "act": "quiet",
+              "who": "hero",
+              "thing": "立春",
+              "secret": false,
+              "knows": ["hero"]
+            },
+            "speaker": "hero",
+            "mine": false
+          },
+          {
+            "event": {
+              "id": 0,
+              "day": 1,
+              "act": "quiet",
+              "who": "hero",
+              "thing": "立春",
+              "secret": false,
+              "knows": ["hero"]
+            },
+            "speaker": "hero",
+            "mine": false
+          }
+        ],
+        "told": {},
+        "tea": false
+      },
+      "books": {
+        "hero": {
+          "have": {
+            "almanac": 0
+          },
+          "done": {},
+          "letters": [],
+          "news": 0
+        }
+      },
+      "display": {
+        "on": {}
+      },
+      "wardrobe": {
+        "worn": {
+          "hero": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "shi": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "gui": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "aman": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "qiao": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "zhou": {
+            "coat": "plain",
+            "hair": "plain"
+          },
+          "yun": {
+            "coat": "plain",
+            "hair": "plain"
+          }
+        },
+        "owned": {
+          "home": {
+            "coat": ["plain", "field"],
+            "hair": ["plain", "short", "tail", "loose"]
+          }
+        }
+      },
+      "tailor": {
+        "due": 0
+      },
+      "gear": {
+        "hats": {
+          "home": []
+        },
+        "on": {
+          "hero": {
+            "hat": null,
+            "under": null
+          }
+        },
+        "nudged": 0
+      },
+      "chests": {
+        "hero": {
+          "opened": 0,
+          "found": []
+        }
+      }
+    }
+  }
+}

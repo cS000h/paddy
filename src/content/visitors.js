@@ -105,6 +105,16 @@ export const VISITOR_TRAITS = Object.freeze([
 ]);
 export const ROLE_IDS = Object.freeze(Object.keys(VISITOR_ROLES));
 
+/** 来历只供显示，不作为村里的见闻。 */
+export const VISITOR_ABOUT = Object.freeze({
+  peddler: '挑着货担，沿路走村串户。',
+  healer: '背着药囊，顺路寻几味草药。',
+  scholar: '一路记风物，也想尝尝家常饭。',
+  grocer: '赶早出门，想捎些时鲜回去。',
+  carpenter: '顺水过来，寻几根合用的木料。',
+  matchmaker: '走亲访友，歇下脚再上路。',
+});
+
 // 过客的出身线和级（人物档案，见 sim/plugins/persona.js）。特质表里还没有手艺人的出身线，木工先空着。
 export const VISITOR_LINES = Object.freeze({
   peddler: ['peddler', 2],

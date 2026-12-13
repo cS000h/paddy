@@ -86,6 +86,7 @@ const COMMANDS = [
   'event.choose',
   'visitor.talk',
   'visitor.fulfill',
+  'visitor.describe',
   'wardrobe.wear',
   'wardrobe.buy',
   'hook.use',
@@ -412,6 +413,18 @@ test('常驻村民选项增加 category 和 rank，原有按钮分组与命令�
   assert.equal(news.group, '聊聊');
   assert.equal(news.command, 'talk');
   assert.deepEqual(news.input, { to: 'gui', topic: 'news', walking: false });
+});
+
+test('过客查询保留原字段并提供已落地的档案，不暴露槽位', () => {
+  const g = newGame(1);
+  const v = g.ask('visitors').active[0];
+  assert.equal(v.id, 'v_1');
+  assert.equal(v.role, 'scholar');
+  assert.deepEqual(v.traits, ['爱茶', '爱吃']);
+  assert.deepEqual(v.tempers, ['generous', 'calm', 'content']);
+  assert.equal(typeof v.about, 'string');
+  assert.equal(v.aboutAi, false);
+  assert.deepEqual(Object.keys(g.ask('visitors')).sort(), ['active', 'book']);
 });
 
 test('村民自行了结的事实含局面、做的人、选项、缘由和话', () => {

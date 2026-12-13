@@ -1,6 +1,7 @@
 import { FEASTS } from '../../src/content/almanac.js';
 import { dateOf } from '../../src/content/calendar.js';
 import { AROMA_RUMOR } from '../../src/content/aroma.js';
+import { ON_MAP } from '../../src/content/people.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -45,11 +46,47 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
     assert.equal(g.ask('narrate.check', item, '12').ok, false);
   }
   const saved = g.save();
-  assert.equal(saved.version, 56);
+  assert.equal(saved.version, 57);
   assert.equal(JSON.stringify(saved.state.world.narrate).includes('fallback'), false);
   const resumed = createGame({ saved });
   assert.deepEqual(resumed.ask('narrate.book'), book);
   assert.deepEqual(resumed.ask('narrate.requests'), g.ask('narrate.requests'));
+});
+
+test('过客的规则来历和模型来历都不进说书或村民接话素材', () => {
+  const plain = newGame(6);
+  sleepTo(plain, 37);
+  const snapshot = plain.save();
+  const slot = snapshot.state.world.visitors.slots.find(s => s.day === 38);
+  assert.ok(slot);
+  const ai = createGame({ saved: snapshot, debug: true });
+  const proposed = '我借了一程山风。';
+  must(ai, 'visitor.describe', { slot: slot.id, about: proposed });
+  const excerpts = g => {
+    const saved = g.save();
+    const sim = createSim({ state: saved.state });
+    const w = saved.state.world;
+    const requests = g.ask('narrate.requests');
+    const news = ON_MAP.map(to =>
+      sim.compute.run('talk.news', { w, to }, { value: '', parts: [], shared: false }),
+    );
+    assert.ok(requests.length > 0);
+    assert.ok(news.some(row => row.value));
+    return { requests, news };
+  };
+  must(plain, 'sleep');
+  must(ai, 'sleep');
+  const fallback = slot.fallback.about;
+  assert.ok(fallback && fallback !== proposed);
+  const profile = g => g.ask('visitors').active.find(v => v.id === slot.fallback.id);
+  assert.equal(profile(plain)?.about, fallback);
+  assert.equal(profile(ai)?.about, proposed);
+  assert.equal(profile(ai)?.aboutAi, true);
+  const original = excerpts(plain);
+  const revised = excerpts(ai);
+  assert.deepEqual(revised, original);
+  const all = JSON.stringify([original, revised]);
+  assert.ok(!all.includes(fallback) && !all.includes(proposed));
 });
 
 test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
@@ -63,9 +100,9 @@ test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
     if (day === 36) must(game, 'paddy.reap', { x: 29, y: 19, at: { x: 29, y: 18, dir: 'down' } });
     must(game, 'sleep');
   }
-  // 新见闻占用编号序列，后续见闻编号整体后移，事实、文案、顺序不变。
+  // 过客抽签前移后天色变了；云姑在杂货铺独处，新增风闻和村志。
   const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
-  assert.equal(digest, '50c6d17c86ab0d9809ac3bdf5d4739a75705e3d911d2425fbaeabb1456c675ad');
+  assert.equal(digest, 'cba762d033ebc0b79b81b3b9f52103dabd32eaccd16962c3592623b598d0e05c');
 });
 
 test('插件启动时拒绝重复登记叙事来源', () => {
@@ -135,7 +172,7 @@ test('v55 存档升级时村志留空，下一次过夜接着记录', () => {
     readFileSync(new URL('../fixtures/save-v55.json', import.meta.url), 'utf8'),
   );
   const game = createGame({ saved, debug: true });
-  assert.equal(game.save().version, 56);
+  assert.equal(game.save().version, 57);
   assert.deepEqual(game.ask('narrate.book'), []);
   must(game, 'sleep');
   assert.equal(game.ask('narrate.book').length, 1);
@@ -199,7 +236,7 @@ test('出锅叙事经端口重建，校验与别名展示不会写进存档或�
     game.ask('narrate.check', { ...critique, key: 'dish.99.1.critique' }, critique.fallback).reason,
     'stale',
   );
-  assert.equal(save.version, 56);
+  assert.equal(save.version, 57);
   dine(game, cooked.ids);
   assert.equal(game.ask('narrate.check', critique, critique.fallback).reason, 'stale');
 });

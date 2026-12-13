@@ -3,24 +3,20 @@
 //   visitor.talk    {id, at}        → visitor.talked {id, name, line, known}
 //   visitor.fulfill {id, dish?, at} → visitor.fulfilled {id, name, coins, item, line}
 import { ENCOUNTER_WORDS as words } from '../../content/encounters.js';
-import { is, check } from '../../kernel/schema.js';
+import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
-import {
-  VISITOR_ROLES,
-  VISITOR_SPOTS,
-  VISITOR_SURNAMES,
-  VISITOR_GIVEN,
-  VISITOR_TRAITS,
-  ROLE_IDS,
-} from '../../content/visitors.js';
-import { MAPS } from '../../content/maps/index.js';
+import { VISITOR_ROLES, VISITOR_SPOTS, VISITOR_ABOUT } from '../../content/visitors.js';
 import { ITEMS } from '../../content/items.js';
 import { near } from './people.js';
 
-const MAX_ACTIVE = 4;
-const MAX_BOOK = 12;
-const DIRS = ['up', 'down', 'left', 'right'];
-
+import {
+  FIRST_NO,
+  MAX_BOOK,
+  visitorsOk,
+  planVisitors,
+  lockVisitors,
+  describeVisitor,
+} from '../visitor-profile.js';
 export const visitors = {
   id: 'sim.visitors',
   provides: ['visitors'],
@@ -36,39 +32,13 @@ export const visitors = {
     'kitchen',
     'body',
     'modifiers',
+    'persona',
   ],
   writes: ['visitors'],
   install(ctx) {
     const { schema, commands, queries, reactions, core, people, store, pack, kitchen, body } =
       ctx.services;
-    const { modifiers } = ctx.services;
-
-    const activeOk = v =>
-      is.obj(v) &&
-      is.str(v.id, 30) &&
-      is.str(v.name, 20) &&
-      Object.hasOwn(VISITOR_ROLES, v.role) &&
-      is.str(v.look, 40) &&
-      Object.hasOwn(MAPS, v.map) &&
-      is.int(v.x, 0, 99) &&
-      is.int(v.y, 0, 99) &&
-      DIRS.includes(v.dir) &&
-      is.arr(v.traits, 2) &&
-      v.traits.every(t => VISITOR_TRAITS.includes(t)) &&
-      is.int(v.until, 1) &&
-      is.int(v.rel, 0, 99) &&
-      is.int(v.talkedDay, 0) &&
-      typeof v.done === 'boolean';
-
-    const bookOk = b =>
-      is.obj(b) &&
-      is.str(b.id, 30) &&
-      is.str(b.name, 20) &&
-      Object.hasOwn(VISITOR_ROLES, b.role) &&
-      is.arr(b.traits, 2) &&
-      b.traits.every(t => VISITOR_TRAITS.includes(t)) &&
-      is.int(b.rel, 1, 99) &&
-      is.int(b.visits, 1, 99);
+    const { modifiers, persona } = ctx.services;
 
     const makeStarter = () => {
       const role = VISITOR_ROLES.scholar;
@@ -83,6 +53,11 @@ export const visitors = {
         y: pos.y,
         dir: pos.dir,
         traits: ['爱茶', '爱吃'],
+        tempers: ['generous', 'calm', 'content'],
+        stress: 0,
+        no: FIRST_NO,
+        about: VISITOR_ABOUT.scholar,
+        aboutAi: false,
         until: 3,
         rel: 0,
         talkedDay: 0,
@@ -91,83 +66,15 @@ export const visitors = {
     };
 
     schema.slice('visitors', {
-      initial: () => ({ day: 1, active: [makeStarter()], book: [] }),
-      validate: v =>
-        check([
-          [is.obj(v), 'obj'],
-          [is.int(v.day, 1), 'day'],
-          [
-            is.arr(v.active, MAX_ACTIVE) &&
-              v.active.every(activeOk) &&
-              new Set(v.active.map(x => x.id)).size === v.active.length,
-            'active',
-          ],
-          [
-            is.arr(v.book, MAX_BOOK) &&
-              v.book.every(bookOk) &&
-              new Set(v.book.map(x => x.id)).size === v.book.length,
-            'book',
-          ],
-        ]),
+      initial: () => ({
+        day: 1,
+        active: [makeStarter()],
+        book: [],
+        nextNo: FIRST_NO + 1,
+        slots: [],
+      }),
+      validate: visitorsOk,
     });
-
-    const pick = (w, list) => list[Math.floor(core.random(w) * list.length)];
-
-    function placeFor(w, mapId) {
-      const list = VISITOR_SPOTS[mapId] || VISITOR_SPOTS.tea;
-      const free = list.filter(
-        p => !w.visitors.active.some(v => v.map === mapId && v.x === p.x && v.y === p.y),
-      );
-      return free.length ? free[0] : list[0];
-    }
-
-    function spawnOne(w) {
-      const usedIds = new Set(w.visitors.active.map(v => v.id));
-      const returning = w.visitors.book.filter(b => !usedIds.has(b.id));
-      if (returning.length && core.random(w) < 0.6) {
-        const old = pick(w, returning);
-        const role = VISITOR_ROLES[old.role];
-        const pos = placeFor(w, role.spot);
-        old.visits = Math.min(99, old.visits + 1);
-        return {
-          id: old.id,
-          name: old.name,
-          role: old.role,
-          look: role.look,
-          map: role.spot,
-          x: pos.x,
-          y: pos.y,
-          dir: pos.dir,
-          traits: [...old.traits],
-          until: w.clock.day + role.stay,
-          rel: old.rel,
-          talkedDay: 0,
-          done: false,
-        };
-      }
-      const roleId = pick(w, ROLE_IDS);
-      const role = VISITOR_ROLES[roleId];
-      const pos = placeFor(w, role.spot);
-      const name = pick(w, VISITOR_SURNAMES) + pick(w, VISITOR_GIVEN);
-      const t1 = pick(w, VISITOR_TRAITS);
-      let t2 = pick(w, VISITOR_TRAITS);
-      if (t2 === t1) t2 = VISITOR_TRAITS[(VISITOR_TRAITS.indexOf(t1) + 1) % VISITOR_TRAITS.length];
-      return {
-        id: 'v_' + core.nextId(w),
-        name,
-        role: roleId,
-        look: role.look,
-        map: role.spot,
-        x: pos.x,
-        y: pos.y,
-        dir: pos.dir,
-        traits: [t1, t2],
-        until: w.clock.day + role.stay,
-        rel: 0,
-        talkedDay: 0,
-        done: false,
-      };
-    }
 
     function remember(w, v) {
       const entry = w.visitors.book.find(b => b.id === v.id);
@@ -180,7 +87,10 @@ export const visitors = {
         id: v.id,
         name: v.name,
         role: v.role,
+        look: v.look,
         traits: [...v.traits],
+        tempers: [...v.tempers],
+        no: v.no,
         rel: Math.max(1, v.rel),
         visits: 1,
       });
@@ -194,20 +104,14 @@ export const visitors = {
       return v;
     }
 
-    // 清早刷新过客：清理已离开的；赶上五日一集、换季首日或村里空了时新来 2 位。
-    reactions.on(
-      'day.started',
-      s => {
-        const w = s.world;
-        const day = w.clock.day;
-        w.visitors.day = day;
-        w.visitors.active = w.visitors.active.filter(v => v.until >= day);
-        const fair = day % 5 === 0 || day % 14 === 1;
-        if (fair || (w.visitors.active.length === 0 && day % 2 === 0)) {
-          while (w.visitors.active.length < 2) w.visitors.active.push(spawnOne(w));
-        }
-      },
-      { priority: 50 },
+    // 睡前补开缺席的槽，旧档和新档走同一条规则。day.ended 的钟已拨到新的一天。
+    reactions.on('day.ended', (s, e) => planVisitors(s.world, e.data.day + 1, core));
+    reactions.on('day.started', s => lockVisitors(s.world, s.world.clock.day), { priority: 49 });
+    reactions.on('day.started', s => planVisitors(s.world, s.world.clock.day + 1, core), {
+      priority: 50,
+    });
+    commands.register('visitor.describe', ({ draft, input }) =>
+      describeVisitor(draft.world, input),
     );
 
     commands.register('visitor.talk', ({ draft, input, fact }) => {
@@ -282,6 +186,9 @@ export const visitors = {
           talkLine: role.talkLine,
           greeting: v.done ? words.visitorDone : words.visitorNeed(role.need.text),
           traits: v.traits,
+          tempers: v.tempers,
+          about: v.about,
+          aboutAi: v.aboutAi,
           rel: v.rel,
           left: Math.max(1, v.until - w.clock.day + 1),
           talkedToday: v.talkedDay === w.clock.day,
@@ -298,14 +205,22 @@ export const visitors = {
         name: b.name,
         title: VISITOR_ROLES[b.role].title,
         traits: b.traits,
+        tempers: b.tempers,
         rel: b.rel,
         visits: b.visits,
-        // 人物页和乡邻名册要画这个人：同一种来意的过客穿戴一样
+        // 人物页和乡邻名册照原来的衣装画，不因回访重新拼装。
         role: b.role,
-        look: VISITOR_ROLES[b.role].look,
+        look: b.look,
       })),
     }));
 
+    const vex = ctx.own((w, id, delta) => {
+      const v = w.visitors.active.find(x => x.id === id);
+      if (!v) return 0;
+      v.stress = Math.max(0, Math.min(100, v.stress + Math.round(delta)));
+      return v.stress;
+    });
+    persona.visitorVex(vex);
     ctx.provide('visitors', Object.freeze({ active: w => w.visitors.active }));
   },
 };

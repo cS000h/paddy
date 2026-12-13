@@ -109,7 +109,7 @@ test('秋社清早各忙活计，午前错峰来，入座后分批回营生地',
       assert.equal(villager(g, id).doing, QIUSHE_DOING[id].after);
     }
     for (const id of BANQUET_COMMON.qiushe.cooks) assert.equal(villager(g, id).map, 'tea');
-    assert.equal(g.save().version, 56);
+    assert.equal(g.save().version, 57);
   }
 });
 
