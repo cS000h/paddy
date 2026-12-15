@@ -30,7 +30,7 @@ function request(w, person, short) {
         f.big &&
         f.season === tomorrow.season &&
         f.day === tomorrow.dayOfSeason &&
-        tomorrow.year >= (f.from || 1),
+        tomorrow.year >= ('from' in f ? f.from : 1),
     ),
   };
   const key = job.reasons.find(k => reasons[REQUESTS[k][0]]);
@@ -90,6 +90,8 @@ export const favors = {
       const p = nearby(w, to);
       if (!p) return [];
       const row = help(w, p);
+      /** @typedef {{ key: string, group: string, label: string, line: string }} HeardRow */
+      /** @type {(NonNullable<ReturnType<typeof help>> | HeardRow)[]} */
       const rows = row ? [row] : [];
       for (const x of queries.run('heard', w)) {
         if (x.who !== to && x.to !== to) continue;

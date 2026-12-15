@@ -11,7 +11,7 @@ export const JOBS = [
     doing: [
       WORK_LINES.stall,
       ...Object.values(STALLS)
-        .filter(s => s.resident)
+        .filter(s => 'resident' in s && s.resident)
         .map(s => '在路南摆' + s.name),
     ],
     slots: [0, 1, 2, 3],
