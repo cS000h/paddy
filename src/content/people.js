@@ -211,43 +211,56 @@ export const RETURN_GIFT = Object.freeze({
   },
 });
 
-// 0.12原有的各地点动作描述。
+// 日程和搭把手共用活动描述，换一句话时两边仍能对应。
+export const WORK_LINES = Object.freeze({
+  crop: '蹲在田埂上看菜',
+  soil: '弯腰看土',
+  check: '在铺子里核对菜账',
+  shop: '趴在柜台上算账',
+  stall: '在集上摆茶叶摊',
+  net: '蹲在船头补网',
+  tea: '在茶垄间采茶',
+  wash: '隔着墙在晾衣裳',
+  veg: '在屋檐下择菜',
+  basket: '在樟树下编竹筐',
+});
+
 export const DOING = {
   aman: {
-    field: '蹲在田埂上看菜',
+    field: WORK_LINES.crop,
     tea: '坐着剥茶叶蛋',
-    market: '在铺子里核对菜账',
+    market: WORK_LINES.check,
     yard: '在门口歇脚',
     river: '推着板车给老周送菜',
   },
   gui: {
-    yard: '隔着墙在晾衣裳',
+    yard: WORK_LINES.wash,
     tea: '和街坊说着话',
     market: '挑着鸡蛋',
   },
   shi: {
-    field: '弯腰看土',
+    field: WORK_LINES.soil,
     tea: '端着茶杯不说话',
-    yard: '在樟树下编竹筐',
+    yard: WORK_LINES.basket,
   },
   qiao: {
-    market: '趴在柜台上算账',
+    market: WORK_LINES.shop,
     creek: '在溪边踩水',
     tea: '给茶摊送货',
   },
   zhou: {
-    river: '蹲在船头补网',
+    river: WORK_LINES.net,
     tea: '端着茶碗讲古',
   },
   yun: {
-    hill: '在茶垄间采茶',
-    tea: '在集上摆茶叶摊',
+    hill: WORK_LINES.tea,
+    tea: WORK_LINES.stall,
     creek: '在溪边洗茶篓',
   },
 };
 export const RAIN_DOING = {
   gui: {
-    yard: '在屋檐下择菜',
+    yard: WORK_LINES.veg,
   },
   shi: {
     yard: '在樟树下躲雨',
