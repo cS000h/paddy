@@ -45,9 +45,25 @@ const messages = (task, input) => [
   { role: 'user', content: JSON.stringify(input) },
 ];
 export const firstPrompt = pack =>
-  messages('写第一幕。用村况里独有的具体见闻原话或人事做引子，给后续留个悬念。', pack);
+  messages(
+    '第一幕主角必须是' +
+      pack.lead.name +
+      '（a 填 ' +
+      pack.lead.id +
+      '）。只写两到三个不同选项。' +
+      '从主角的' +
+      pack.lead.topic +
+      '长出这件事，引用本村具体事实，给后续留下悬念。' +
+      (pack.lead.topic === '盼头'
+        ? '写主角自己的盼头，不借用别人的盼头。'
+        : '本篇禁止围绕盼头写，不用 hope。近日见闻可写主角对村中新事的反应。'),
+    {
+      ...pack,
+      hopes: pack.hopes.filter(h => pack.lead.topic === '盼头' && h.who === pack.lead.id),
+    },
+  );
 export const secondPrompt = input =>
   messages(
-    '写第二幕。让已选行动的实际成败和中途新事一起引出意外，按第三天在村情况和盼头写，离村者不得出场。',
+    '写第二幕。紧扣 chosen.option 与 chosen.outcome，让这次选择带出独有的后果。让已选行动的实际成败和中途新事一起引出意外，按第三天在村情况和盼头写，离村者不得出场。',
     input,
   );

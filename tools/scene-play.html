@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>稻 · 两幕盲读</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f0e6;
+        color: #2b322e;
+        font:
+          17px/1.75 -apple-system,
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans SC',
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #24463d;
+        color: #fff;
+        padding: 10px 16px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header b {
+        font-size: 18px;
+        letter-spacing: 2px;
+        margin-right: auto;
+      }
+      header input {
+        font: inherit;
+        font-size: 15px;
+        width: 110px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 0;
+      }
+      header button {
+        font: inherit;
+        font-size: 14px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 0;
+        background: #f6ecd2;
+        color: #24463d;
+        cursor: pointer;
+      }
+      .bar {
+        height: 4px;
+        background: #3d6a5d;
+      }
+      .bar i {
+        display: block;
+        height: 4px;
+        background: #e0b25a;
+        width: 0;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 16px 16px 120px;
+      }
+      .intro {
+        background: #fffaf0;
+        border: 1px solid #e6dcc4;
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin-bottom: 14px;
+        font-size: 15px;
+      }
+      .intro summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .intro ol {
+        margin: 8px 0 4px;
+        padding-left: 20px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+        align-items: center;
+        font-size: 14px;
+      }
+      nav span {
+        color: #7a7f75;
+        margin: 0 4px 0 8px;
+      }
+      nav button {
+        font: inherit;
+        font-size: 14px;
+        min-width: 38px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        border: 1px solid #d8d2c0;
+        background: #fff;
+        cursor: pointer;
+      }
+      nav button.done {
+        background: #dfe9dc;
+        border-color: #a9c0a3;
+      }
+      nav button.cur {
+        outline: 2px solid #24463d;
+      }
+      nav button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .scene {
+        background: #fffdf7;
+        border: 1px solid #e3dac4;
+        border-radius: 14px;
+        padding: 18px 20px;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 13px;
+        color: #8a6a2e;
+        background: #f6ecd2;
+        border-radius: 99px;
+        padding: 1px 10px;
+        margin-bottom: 8px;
+      }
+      .prev {
+        background: #f6ecd2;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+      .prev b {
+        color: #7a5317;
+      }
+      .nar {
+        margin: 6px 0;
+        color: #3c4440;
+      }
+      .opts {
+        margin-top: 14px;
+        border-top: 1px dashed #d9cfb6;
+        padding-top: 6px;
+      }
+      .opts h3 {
+        font-size: 14px;
+        color: #8a7f66;
+        font-weight: normal;
+        margin: 6px 0;
+      }
+      .ask {
+        background: #fff;
+        border: 1px solid #e3dac4;
+        border-radius: 14px;
+        padding: 6px 20px 14px;
+        margin-top: 14px;
+      }
+      .q {
+        padding: 12px 0;
+        border-bottom: 1px solid #efe9da;
+      }
+      .q:last-of-type {
+        border-bottom: 0;
+      }
+      .q .t {
+        font-weight: 600;
+      }
+      .ch {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .ch button {
+        flex: 1;
+        font: inherit;
+        font-size: 15px;
+        padding: 8px 4px;
+        border-radius: 10px;
+        border: 1px solid #d8d2c0;
+        background: #faf8f2;
+        cursor: pointer;
+      }
+      .ch button.on {
+        background: #24463d;
+        color: #fff;
+        border-color: #24463d;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .card {
+        border: 1px solid #d8d2c0;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 14px;
+        line-height: 1.6;
+        background: #faf8f2;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        color: inherit;
+      }
+      .card p {
+        margin: 2px 0;
+      }
+      .card p:first-of-type {
+        font-weight: 600;
+      }
+      .card .h {
+        display: block;
+        font-weight: 700;
+        color: #24463d;
+        margin-bottom: 2px;
+      }
+      .card.on {
+        background: #24463d;
+        color: #fff;
+        border-color: #24463d;
+      }
+      .card.on .h {
+        color: #f6ecd2;
+      }
+      .unsure {
+        margin-top: 8px;
+        font: inherit;
+        font-size: 14px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 1px solid #d8d2c0;
+        background: #fff;
+        cursor: pointer;
+      }
+      .unsure.on {
+        background: #7a7f75;
+        color: #fff;
+      }
+      textarea {
+        width: 100%;
+        font: inherit;
+        font-size: 15px;
+        border: 1px solid #d8d2c0;
+        border-radius: 8px;
+        padding: 6px 8px;
+        margin-top: 6px;
+      }
+      footer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #fffdf7ee;
+        border-top: 1px solid #e3dac4;
+        padding: 10px 16px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+      }
+      footer button {
+        font: inherit;
+        padding: 8px 18px;
+        border-radius: 10px;
+        border: 1px solid #d8d2c0;
+        background: #fff;
+        cursor: pointer;
+      }
+      footer .go {
+        background: #24463d;
+        color: #fff;
+        border-color: #24463d;
+      }
+      footer button:disabled {
+        opacity: 0.4;
+      }
+      #msg {
+        font-size: 14px;
+        color: #9a3d26;
+        min-width: 0;
+      }
+      @media (max-width: 560px) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        body {
+          font-size: 16px;
+        }
+        .scene,
+        .ask {
+          padding: 14px;
+        }
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      .ch button:hover:not(:disabled) {
+        border-color: #28674b;
+      }
+      .scene {
+        margin-top: 14px;
+        scroll-margin-top: 126px;
+      }
+      .pick {
+        flex-wrap: wrap;
+      }
+      .pick button {
+        min-width: 135px;
+      }
+      .card span {
+        display: block;
+      }
+      .outcome {
+        background: #f6ecd2;
+        padding: 12px;
+        border-radius: 10px;
+        margin-top: 12px;
+      }
+      footer button {
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>稻 · 两幕盲读</b
+      ><label>署名 <input id="who" maxlength="20" placeholder="你的名字" /></label
+      ><button id="exp">导出评分</button><button id="keep">另存填写版</button>
+    </header>
+    <div class="bar"><i id="bar"></i></div>
+    <main>
+      <details class="intro" id="intro" open>
+        <summary>怎么读、怎么打分（一分钟看完）</summary>
+        <ol>
+          <li>先读故事和做法，回答两题。点选做法后开头评分锁定。</li>
+          <li>读完自己选出的结果和续篇，回答三题。换个选项再看时，请和刚才那条续篇比较。</li>
+          <li>每篇读一条即可，也可以换选。若续篇缺失，只记录选择，不必给缺失部分打分。</li>
+          <li>打完点右上角「导出评分」，把文件发给对方。两人都交了以后再一起看答案。</li>
+        </ol>
+        <div style="color: #8a8a80">
+          进度自动存在这个浏览器里。换电脑或怕丢，点「另存填写版」，下次打开那份文件接着填。
+        </div>
+      </details>
+      <nav id="nav"></nav>
+      <div id="view"></div>
+    </main>
+    <footer>
+      <button id="prev">← 上一篇</button><span id="msg"></span
+      ><button class="go" id="next">下一篇 →</button>
+    </footer>
+    <script id="data" type="application/json">
+      PLAY_DATA
+    </script>
+    <script id="saved" type="application/json">
+      null
+    </script>
+    <script>
+      /*PLAY_SCRIPT*/
+    </script>
+  </body>
+</html>

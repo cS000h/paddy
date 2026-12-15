@@ -2,6 +2,20 @@ import { termOf } from '../src/content/calendar.js';
 import { CROPS } from '../src/content/items.js';
 import { RECIPES } from '../src/content/recipes.js';
 
+// 已留给手写对照的桂嫂、小乔、云姑盼头不再分给试写。
+const leads = ['shi', 'aman', 'qiao', 'gui', 'zhou', 'yun'];
+const topics = [
+  '盼头',
+  '盼头',
+  '手头的活',
+  '近日见闻',
+  '手头的活',
+  '手头的活',
+  '手头的活',
+  '近日见闻',
+  '近日见闻',
+  '手头的活',
+];
 const sampleDays = [15, 40, 70, 100, 6, 21, 34, 49, 57, 84];
 function present(q) {
   return [
@@ -87,6 +101,15 @@ export function sample(settle, toEvening) {
       }
     }
     const pack = snapshot(q);
+    const id = leads[i % leads.length];
+    const resident = q('residents').find(p => p.id === id);
+    pack.lead = {
+      id,
+      name: resident.name,
+      topic: topics[i],
+      doing: resident.doing,
+      place: resident.place,
+    };
     pack.heard = [
       ...pack.heard.filter(x => x.act !== 'chat'),
       ...visits.slice(0, 3),

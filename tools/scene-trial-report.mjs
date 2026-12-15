@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { compare } from './scene-distance.mjs';
 import { shuffled } from './voice-eval.mjs';
 import { budget, resolve } from './scene-trial-check.mjs';
 import { FEASTS } from '../src/content/almanac.js';
@@ -88,7 +91,7 @@ function village(p) {
   ].join('\n\n');
 }
 const signed = n => (n > 0 ? '增加' + n : '减少' + Math.abs(n));
-function prose(s, detailed = false) {
+function prose(s, detailed = false, outcome) {
   const name = id => (id === 'all' ? '全村人' : (PEOPLE[resolve(s, id)]?.name ?? '旁人'));
   function effect(o) {
     if (!detailed) {
@@ -150,7 +153,8 @@ function prose(s, detailed = false) {
     s.bsay && name('b') + '插话道' + s.bsay,
     ...(s.say ?? []).map(line => name('a') + '说' + line),
   ];
-  for (const o of s.opts) {
+  if (outcome) lines.splice(0, lines.length, effect(outcome));
+  for (const o of outcome ? [] : s.opts) {
     const c = o.check;
     if (!detailed) {
       const result = c
@@ -198,27 +202,32 @@ function metrics(items) {
     请求失败: count('请求'),
   };
 }
-export function report(trials, model, selection, picking) {
+const pct = v => (v === null ? '样本不足' : (v * 100).toFixed(1) + '%');
+function pairs(rows) {
+  return rows.map(x => x.a + ' 与 ' + x.b + ' 相差 ' + pct(x.value)).join('，') || '样本不足';
+}
+function render(items) {
+  const payload = JSON.stringify(items).replaceAll('<', '\\u003c');
+  const hash = createHash('sha256').update(payload).digest('hex');
+  const file = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  return file('scene-play.html')
+    .replace('/*PLAY_SCRIPT*/', () => file('scene-play.js'))
+    .replace('PLAY_DATA', () => '{"hash":"' + hash + '","items":' + payload + '}');
+}
+export function report(trials, model, requests, picking) {
   const base = trials.filter(t => !t.id);
+  const order = shuffled(trials, 940);
+  order.forEach((t, i) => (t.no = String(i + 1).padStart(2, '0')));
+  const difference = compare(order);
   const stats = {
     第一幕: metrics(base.map(t => t.first)),
-    第二幕: metrics(base.flatMap(t => (t.second ? [t.second] : []))),
-    对照续写: metrics(
-      trials
-        .filter(t => t.id)
-        .map(t => t.second)
-        .filter(Boolean),
-    ),
+    第二幕: metrics(base.flatMap(t => t.paths.map(p => p.second))),
+    对照续写: metrics(trials.filter(t => t.id).flatMap(t => t.paths.map(p => p.second))),
   };
-  const reader = [
-    '# 村里的两幕事',
-    '两位读者各留一份。先读村况，按编号独立打分。每项一到五分。先猜来处再看续篇。',
-  ];
   const key = [
     '# 核对答案',
-    model,
+    model + '，共 ' + requests + ' 个生成任务。手写对照只有开头两题用于来源比较。',
     budget,
-    selection,
     picking,
     ...Object.entries(stats).map(
       ([k, m]) =>
@@ -228,87 +237,89 @@ export function report(trials, model, selection, picking) {
           .map(([a, b]) => a + ' ' + b)
           .join('，'),
     ),
+    '## 续篇字面差异',
+    '| 同一开头下各选项 | 不同开头随机配对 |\n|---|---|\n|' +
+      pct(difference.within) +
+      '|' +
+      pct(difference.between) +
+      '|',
+    '去除标点、数字和空白，按对白、旁白、选项文字和回复的相邻字对计算 1 − Dice。重复字对按较小次数计交集。0% 相同，100% 无共同字对。只计通过的续篇，同篇两两比较后按篇等权平均。跨篇候选对以种子 24371 打乱，不放回抽取同样数量作参照，按相同分组求均值。样本不足不计。',
   ];
   const cards = shuffled(base, 243);
   const ids = new Map(cards.map((t, i) => [t.row, '村况' + (i + 1)]));
-  cards.forEach(t => reader.push('## ' + ids.get(t.row), card(t.row.pack)));
-  const later = [];
-  const order = shuffled(trials, 940);
-  for (const [i, t] of order.entries()) {
-    const no = String(i + 1).padStart(2, '0');
+  const items = [];
+  for (const t of order) {
     const other = base[t.i ^ 1].row;
     const b = facts(other.pack);
-    const hits = facts(t.row.pack).filter(
+    t.hits = facts(t.row.pack).filter(
       f => !b.includes(f) && JSON.stringify(t.first.scene ?? '').includes(f),
     );
-    const pair = [ids.get(t.row), ids.get(other)].sort().join(' 或 ');
-    Object.assign(t, { no, hits, pair, card: ids.get(t.row) });
-    const errors = [...t.first.errors, ...(t.second?.errors ?? [])];
-    const c = t.input?.chosen;
+    t.card = ids.get(t.row);
+    const { seed, pack } = t.row;
     key.push(
       '## ' +
-        no +
+        t.no +
         '　' +
-        (t.id ? '手写 ' + t.id : model) +
+        (t.id ? '手写 ' + t.id : model + ' · ' + pack.lead.name + ' · ' + pack.lead.topic) +
         '　' +
         t.card +
         '（种子' +
-        t.row.seed +
+        seed +
         '，第' +
-        t.row.pack.day +
+        pack.day +
         '天）',
-      '独有事实逐字命中 ' + hits.length + ' 条。' + hits.join('、'),
+      '独有事实逐字命中 ' + t.hits.length + ' 条。' + t.hits.join('、'),
       '第一幕 ' + (t.first.errors.join('；') || '通过'),
-      '第二幕 ' + (t.second ? model + ' ' + (t.second.errors.join('；') || '通过') : '跳过'),
     );
-    if (c)
-      key.push(
-        '各项得分 ' +
-          c.scores.join('、') +
-          '，选「' +
-          c.option.label +
-          '」，' +
-          c.result +
-          (c.chance ? '（掷出' + c.dice.toFixed(2) + '，成功线低于' + c.chance + '）' : '') +
-          '。中途发生了' +
-          t.input.event.line,
-      );
-    if (t.input)
-      key.push(
-        '第' +
-          t.input.day +
-          '天，' +
-          t.input.actors.map(p => p.name + (p.present ? '在村' : '已离村')).join('、') +
-          '。' +
-          t.input.hopes.map(h => PEOPLE[h.who].name + '的盼头' + h.stage).join('，'),
-      );
     if (t.first.errors.length) continue;
-    key.push('### 第一幕选项明细', prose(t.first.scene, true));
-    if (!errors.length) key.push('### 第二幕选项明细', prose(t.second.scene, true));
-    const score = '想接 __　想看后续 __　像这个村子 __　意外感 __（各 1–5）';
-    reader.push('## ' + no + '　' + pair, prose(t.first.scene), score + '　这一幕出自哪份村况 __');
-    if (!errors.length)
-      later.push(
-        '## ' + no + '　第三天',
-        '先前选了「' +
-          c.option.label +
-          '」' +
-          (c.chance ? '，' + c.result + '。' : '。') +
-          t.input.event.line.replace(/。?$/, '。'),
-        prose(t.second.scene),
-        score,
+    const s = t.first.scene;
+    key.push(
+      prose(s, true),
+      '同篇平均 ' + pct(t.within) + '。' + pairs(t.pairs),
+      '跨篇参照 ' + pct(t.between) + '。' + pairs(t.reference),
+      '中途第' + t.input.event.day + '天，' + t.input.event.line,
+      '第' +
+        t.input.day +
+        '天，' +
+        t.input.actors.map(p => p.name + (p.present ? '在村' : '已离村')).join('、') +
+        '。' +
+        t.input.hopes.map(h => PEOPLE[h.who].name + '的盼头' + h.stage).join('，'),
+    );
+    const options = t.paths.map(({ chosen: c, second }, i) => {
+      key.push(
+        '### ' + (i + 1) + '　' + c.option.label,
+        c.result +
+          (c.chance ? '（掷出' + c.dice.toFixed(2) + '，成功线低于' + c.chance + '）' : ''),
+        '第二幕 ' + model + ' ' + (second.errors.join('；') || '通过'),
+        second.errors.length ? '' : prose(second.scene, true),
       );
+      return {
+        label: c.option.label,
+        result: [c.chance && c.result, c.near, prose(s, false, c.outcome)]
+          .filter(Boolean)
+          .join('　'),
+        next: second.errors.length ? null : prose(second.scene),
+      };
+    });
+    items.push({
+      no: t.no,
+      intro: prose({ ...s, opts: [] }),
+      event: t.input.event.line,
+      options,
+      cards: [t.row, other]
+        .map(r => ({ id: ids.get(r), lines: card(r.pack).split('  \n') }))
+        .sort((a, b) => a.id.localeCompare(b.id)),
+    });
   }
-  reader.push(
-    '# 三天以后',
-    ...later,
-    '## 缺的原语（现有字段表达不了的事）',
-    '|编号|想写的桥段|缺什么|没人接时如何了结|站位怎么避让|\n|---|---|---|---|---|\n| | | | | |',
+  key.push(
+    '# 原村况',
+    ...cards.flatMap(t => ['## ' + ids.get(t.row), village(t.row.pack)]),
+    '## 缺的原语',
+    '|编号|桥段|缺什么|无人接时如何了结|站位怎么避让|\n|---|---|---|---|---|\n| | | | | |',
   );
-  key.push('# 原村况', ...cards.flatMap(t => ['## ' + ids.get(t.row), village(t.row.pack)]));
   return {
-    reader: reader.join('\n\n') + '\n',
-    key: key.join('\n\n') + '\n',
-    data: { model, metrics: stats, selection, picking, budget, trials: order },
+    reader: render(items),
+    key: key.filter(Boolean).join('\n\n') + '\n',
+    data: { model, requests, metrics: stats, difference, picking, budget, trials: order },
   };
 }
