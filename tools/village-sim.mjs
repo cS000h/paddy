@@ -22,6 +22,9 @@ import { visitorId } from '../src/sim/visitor-profile.js';
 import { VISITOR_UNKNOWN_NAME } from '../src/content/visitors.js';
 import { PEOPLE, ON_MAP } from '../src/content/people.js';
 import { DEEDS } from '../src/content/deeds.js';
+import { busyJob } from '../src/sim/plugins/favors.js';
+import { ROUTINE_DAY } from '../src/content/people.js';
+import { mention } from '../src/content/favors.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
@@ -451,4 +454,49 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       seed = Number(args[1] || 1);
     console.log(printLog(simulate({ days, seed }), quiet));
   }
+}
+
+// 两组同种子、同作息。主动组每天轮换一个时段拜访六人，先打招呼，有活就帮。
+export function favorRun(seed, active, days = 42) {
+  const game = settle(seed);
+  const stats = Object.fromEntries(
+    ON_MAP.map(id => [id, { busy: 0, shown: 0, help: 0, news: 0, returns: 0, loans: 0, value: 0 }]),
+  );
+  game.onCommit(facts => {
+    for (const { type, data } of facts) {
+      if (type === 'gift.returned') stats[data.from].returns++;
+      if (type === 'debt.asked') stats[data.who].loans++;
+    }
+  });
+  const go = to => game.ask('hero').map === to || game.dispatch('travel.to', { to }).ok;
+  for (let day = 1; day <= days; day++) {
+    const start = ROUTINE_DAY.slots[(day + seed) % 4];
+    while (game.ask('clock').minute < start && !game.ask('clock').stopped) {
+      if (!game.dispatch('clock.advance', { minutes: 60 }).ok) throw Error('走时失败');
+    }
+    if (active)
+      for (const id of ON_MAP) {
+        const find = () => game.ask('residents').find(p => p.id === id);
+        if (!find()?.visible || !go(find().map)) continue;
+        const p = find();
+        if (!p.visible || p.map !== game.ask('hero').map) continue;
+        const row = stats[id];
+        const options = game.ask('interaction.options', id);
+        if (busyJob(p, game.ask('clock').minute)) row.busy++;
+        const help = options.find(o => o.command === 'favor.help');
+        if (help) row.shown++;
+        const greeting = game.ask('resident.greeting', id);
+        if (
+          game.dispatch('talk', { to: id, reply: true }).ok &&
+          ON_MAP.some(other => greeting === mention(PEOPLE[other].name))
+        )
+          row.news++;
+        if (help && !help.reason && game.dispatch('favor.help', help.input).ok) row.help++;
+      }
+    if (active) go('yard');
+    toEvening(game);
+    if (day === days) for (const id of ON_MAP) stats[id].value = game.ask('opinion', id).value;
+    else if (!game.dispatch('sleep', {}).ok) throw Error('过夜失败');
+  }
+  return stats;
 }

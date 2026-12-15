@@ -574,6 +574,11 @@ export function createChaos(
     const deal = pick(goods(at).filter(x => x.carried > 0 && wants.includes(kindOf(x.id))));
     if (deal && chance(0.5))
       return send(chance(0.6) ? 'neighbor.sell' : 'neighbor.swap', { to: p.id, item: deal.id, at });
+    // 秋社回放要逐步沿用原来的操作，普通乱玩才在接话前帮忙。
+    if (!keepLegacyOrder) {
+      const favor = game.ask('favor.options', p.id).find(row => row.command === 'favor.help');
+      if (favor && !favor.reason) return send('favor.help', { to: p.id, at });
+    }
     // 见面聊日常；有时再问问近况、安排、天色（问过的、天黑了问安排，规则会拒绝）
     if (chance(0.6))
       return send('talk', {
@@ -1278,6 +1283,7 @@ export function askEverything(game) {
     'action.cost': [['hoe'], ['seed'], ['can'], ['hand']],
     'cook.preview': [[{ items: ['rice'], spices: [], method: 'stew', cut: null }], [{}]],
     'drink.why': [[at.x, at.y, at]],
+    'favor.options': [...ON_MAP.map(id => [id]), ['nowhere'], []],
     'farm.detail': [[plot.x, plot.y]],
     'farm.plots': Object.keys(MAPS).map(m => [m]),
     'farm.why': ['hoe', 'seed', 'can', 'hand', 'refill'].map(t => [t, plot.x, plot.y, at]),

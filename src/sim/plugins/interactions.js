@@ -55,6 +55,8 @@ function ranked(row, category, rank = menu.rank[category]) {
 
 function situationRank(row, late) {
   const ranks = menu.situation;
+  if (row.command === 'favor.help') return ranks.help;
+  if (row.key.startsWith('heard.')) return ranks.heard;
   if (row.command === 'visit.meet') return ranks.appointment;
   if (row.command === 'scene.choose') return ranks.scene;
   if (row.command === 'debt.do') {

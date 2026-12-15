@@ -19,6 +19,7 @@ import {
   ROUTINES,
   ROUTINE_DAY,
   DOING,
+  RAIN_DOING,
   LINES,
   RETURN_GIFT,
   PERSONA,
@@ -55,6 +56,8 @@ import {
 } from '../../src/content/pantry.js';
 import { ACTIONS } from '../../src/content/actions.js';
 import { BODY, BUFFS, DRINKS, buffUses, moodWord, thirstWord } from '../../src/content/body.js';
+import { JOBS } from '../../src/content/favors.js';
+import { STALLS } from '../../src/content/stalls.js';
 import { FESTIVE } from '../../src/content/people.js';
 
 test('地图：每行一样宽，只用登记过的地面和物件', () => {
@@ -93,6 +96,21 @@ test('地图：菜地里有能锄的格子，可互动的物件旁边至少有�
       [-1, 0],
     ].some(([dx, dy]) => walkable(map, x + dx, y + dy));
     assert.ok(around, `${kind} (${x},${y}) 四周没有能站的格子`);
+  }
+});
+
+test('搭把手：每句活计都能在平日、雨天的日程或村民出摊时说出来', () => {
+  // 从实际日程取词，不能用 WORK_LINES 自证，否则日程换了说法也查不出来。
+  const lines = new Set(
+    [DOING, RAIN_DOING].flatMap(table => Object.values(table).flatMap(row => Object.values(row))),
+  );
+  for (const stall of Object.values(STALLS)) {
+    if (stall.resident) lines.add('在路南摆' + stall.name);
+  }
+  for (const job of JOBS) {
+    for (const line of job.doing) {
+      assert.ok(line && lines.has(line), `搭把手的活计「${line}」在日程和村民摊位中都找不到`);
+    }
   }
 });
 

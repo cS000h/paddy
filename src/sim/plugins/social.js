@@ -8,6 +8,7 @@
 //       合口味 +3，平常 +2，夹生烧糊的 +1（心意到了）。
 //   day.started → gift.returned {from, item, n}   昨天收了东西的人留下回礼和便条
 import { is, check } from '../../kernel/schema.js';
+import { favorNote } from '../../content/favors.js';
 import { refuse } from '../../kernel/dispatch.js';
 import {
   PEOPLE,
@@ -258,6 +259,12 @@ export const social = {
       });
     });
 
+    function owe(w, from) {
+      const day = w.clock.day + 1;
+      if (!w.bonds.owed.some(o => o.from === from && o.day === day))
+        w.bonds.owed.push({ from, day });
+    }
+
     commands.register('gift', ({ draft, input, fact }) => {
       const w = draft.world;
       target(w, input);
@@ -318,7 +325,7 @@ export const social = {
       }
       b.gifted[to] = w.clock.day;
       const gain = relate(w, to, value, 'gift');
-      b.owed.push({ from: to, day: w.clock.day + 1 });
+      owe(w, to);
       fact('gift.given', {
         to,
         item: input.item || null,
@@ -341,7 +348,17 @@ export const social = {
         for (const o of w.bonds.owed.filter(x => x.day <= w.clock.day)) {
           const g = RETURN_GIFT[o.from];
           const where = pack.deliver(w, people.who(w), g.item, g.n, `${PEOPLE[o.from].name}的回礼`);
-          core.post(w, { title: `${PEOPLE[o.from].name}的回礼`, text: g.text });
+          const helped = w.witness.list.some(
+            x =>
+              x.act === 'favorHelp' &&
+              x.to === o.from &&
+              x.day === o.day - 1 &&
+              x.who === people.who(w),
+          );
+          core.post(w, {
+            title: PEOPLE[o.from].name + '的回礼',
+            text: helped ? favorNote(PEOPLE[o.from].name) : g.text,
+          });
           emit('gift.returned', { from: o.from, item: g.item, n: g.n, where });
         }
         w.bonds.owed = w.bonds.owed.filter(x => x.day > w.clock.day);
@@ -378,6 +395,7 @@ export const social = {
     ctx.provide(
       'social',
       Object.freeze({
+        owe: ctx.own(owe),
         /** 跟这个村民熟到什么程度（熟悉的点数）；不是村民给 null。 */
         familiar: (w, id) => (ON_MAP.includes(id) ? w.bonds.known[id] : null),
         relate: ctx.own((w, to, n, source) => {
