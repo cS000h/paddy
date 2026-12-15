@@ -81,7 +81,13 @@ test('检定本身不加分，结果固定，续篇只取当时已知的新事',
     input,
     second: { scene: first, errors: [] },
   }));
-  const { reader } = report(trials, '离线样例', '', '');
+  const { reader, key } = report(trials, '离线样例', '', '');
   assert.doesNotMatch(reader, /[{}]|手写|模型|离线样例|undefined|null/);
   assert.match(reader, /想看后续 __/);
+  assert.doesNotMatch(reader, /好感增加|盼头增加|更显|帮衬救济|时令菜可做|无需检定/);
+  assert.match(key, /第一幕选项明细[\s\S]*好感增加8[\s\S]*第二幕选项明细[\s\S]*帮衬救济/);
+  const [opening, later] = reader.split('# 三天以后');
+  assert.equal(opening.match(/这一幕出自哪份村况/g).length, 2);
+  assert.doesNotMatch(later, /哪份村况/);
+  assert.equal(later.match(/意外感 __/g).length, 2);
 });

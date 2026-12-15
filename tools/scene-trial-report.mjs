@@ -26,6 +26,43 @@ function facts(p) {
     ),
   ];
 }
+function card(p) {
+  const events = p.heard
+    .filter(e => e.act !== 'chat' && !e.line.includes('闲聊'))
+    .slice(0, 4)
+    .sort((a, b) => a.day - b.day)
+    .map(e => e.line.replace(/。?$/, '。'));
+  const wishes = p.hopes.filter(h => h.stage !== '尚未起念' && p.people.some(x => x.id === h.who));
+  const priority = h =>
+    Number(!['已如愿', '没能如愿'].includes(h.stage)) * 2 +
+    Number(events.some(e => e.includes(PEOPLE[h.who].name)));
+  const lines = wishes
+    .sort((a, b) => priority(b) - priority(a))
+    .slice(0, 2)
+    .map(h => {
+      const who = PEOPLE[h.who].name;
+      if (h.stage === '已如愿') return who + '盼着' + h.want + '，如今已经如愿了。';
+      if (h.stage === '没能如愿') return who + '原想' + h.want + '，这回没能如愿。';
+      return who + '想' + h.want + '（' + h.stage + '）。';
+    });
+  return [
+    p.season +
+      '季，' +
+      p.term +
+      '。今天' +
+      p.weather.today +
+      '，明天预报' +
+      p.weather.tomorrow +
+      '。' +
+      (p.market.fair ? '今天赶集。' : '今天不赶集。'),
+    '在村的有' + p.people.map(x => x.name).join('、') + '。',
+    events.slice(0, 2).join(''),
+    events.slice(2).join(''),
+    ...lines,
+  ]
+    .filter(Boolean)
+    .join('  \n');
+}
 function village(p) {
   return [
     p.season +
@@ -51,9 +88,38 @@ function village(p) {
   ].join('\n\n');
 }
 const signed = n => (n > 0 ? '增加' + n : '减少' + Math.abs(n));
-function prose(s) {
+function prose(s, detailed = false) {
   const name = id => (id === 'all' ? '全村人' : (PEOPLE[resolve(s, id)]?.name ?? '旁人'));
   function effect(o) {
+    if (!detailed) {
+      const memory = o.like?.[0];
+      const reason =
+        memory &&
+        WHY[memory[1]].label.replaceAll(
+          '他',
+          memory[0] === 'all'
+            ? '大伙儿'
+            : ['gui', 'yun', 'qiao'].includes(resolve(s, memory[0]))
+              ? '她'
+              : '他',
+        );
+      const note =
+        memory && name(memory[0]) + '记着' + (reason.includes('你') ? '' : '你') + reason;
+      const consequence = [
+        o.coins && (o.coins < 0 ? '花了' : '得了') + Math.abs(o.coins) + '文',
+        ...Object.entries(o.cost ?? {}).map(([id, n]) => '用掉' + n + '份' + ITEMS[id].name),
+        o.gain && '得了' + o.gain[1] + '份' + ITEMS[o.gain[0]].name,
+        note ||
+          (o.hope && name('a') + (o.hope > 0 ? '离心愿又近了一步' : '的心愿又耽搁了')) ||
+          (o.seen && name(o.seen[0]) + '看在了眼里') ||
+          (o.mood && (o.mood > 0 ? '心里舒坦了些' : '心里有些闷')) ||
+          (o.energy && '你出了把力气') ||
+          (o.news && '你听到一桩新鲜事'),
+      ]
+        .filter(Boolean)
+        .join('，');
+      return [o.reply, o.story, consequence && consequence + '。'].filter(Boolean).join(' ');
+    }
     return [
       o.reply,
       o.story,
@@ -86,6 +152,13 @@ function prose(s) {
   ];
   for (const o of s.opts) {
     const c = o.check;
+    if (!detailed) {
+      const result = c
+        ? '成了：' + effect({ ...o, ...c.ok }) + '  \n  没成：' + effect({ ...o, ...c.bad })
+        : effect(o);
+      lines.push('- **' + o.label + '**　' + result);
+      continue;
+    }
     lines.push(
       '- **' +
         o.label +
@@ -102,7 +175,7 @@ function prose(s) {
           : effect(o)),
     );
   }
-  if (s.echo) lines.push('隔天，' + name(s.echo[0]) + '说' + s.echo[1]);
+  if (detailed && s.echo) lines.push('隔天，' + name(s.echo[0]) + '说' + s.echo[1]);
   return lines
     .filter(Boolean)
     .join('\n\n')
@@ -158,7 +231,7 @@ export function report(trials, model, selection, picking) {
   ];
   const cards = shuffled(base, 243);
   const ids = new Map(cards.map((t, i) => [t.row, '村况' + (i + 1)]));
-  cards.forEach(t => reader.push('## ' + ids.get(t.row), village(t.row.pack)));
+  cards.forEach(t => reader.push('## ' + ids.get(t.row), card(t.row.pack)));
   const later = [];
   const order = shuffled(trials, 940);
   for (const [i, t] of order.entries()) {
@@ -210,17 +283,17 @@ export function report(trials, model, selection, picking) {
           t.input.hopes.map(h => PEOPLE[h.who].name + '的盼头' + h.stage).join('，'),
       );
     if (t.first.errors.length) continue;
-    const score = '想接 __　想看后续 __　像这个村子 __　意外感 __（各 1–5）　这一幕出自哪份村况 __';
-    reader.push('## ' + no + '　' + pair, prose(t.first.scene), score);
+    key.push('### 第一幕选项明细', prose(t.first.scene, true));
+    if (!errors.length) key.push('### 第二幕选项明细', prose(t.second.scene, true));
+    const score = '想接 __　想看后续 __　像这个村子 __　意外感 __（各 1–5）';
+    reader.push('## ' + no + '　' + pair, prose(t.first.scene), score + '　这一幕出自哪份村况 __');
     if (!errors.length)
       later.push(
         '## ' + no + '　第三天',
         '先前选了「' +
           c.option.label +
-          '」，' +
-          c.result +
-          '。' +
-          (c.near ?? '') +
+          '」' +
+          (c.chance ? '，' + c.result + '。' : '。') +
           t.input.event.line.replace(/。?$/, '。'),
         prose(t.second.scene),
         score,
