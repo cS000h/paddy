@@ -12,6 +12,7 @@
 //     node tools/village-sim.mjs --seeds 200 --against .cache/底.json --focus borrow,dark
 //     node tools/village-sim.mjs --seeds 200 --from 201 --against .cache/底-201.json --focus 同上
 // 测试里 import { simulate } 拿一局的日志，{ measure } 拿多局的数；汇总和比较分别在 village-stats.mjs、village-compare.mjs。
+import { sample } from './scene-packs.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -365,10 +366,19 @@ export function exportNarrationRequests({ seeds = 1, days = 42, from = 1 } = {})
 
 const USAGE =
   '用法：node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]' +
-  ' [--json 出.json] [--against 底.json --focus borrow,dark] [--requests 请求.json]';
+  ' [--json 出.json] [--against 底.json --focus borrow,dark] [--requests 请求.json]' +
+  ' [--scene-packs 村况.json]';
+
+export const scenePacks = () => sample(settle, toEvening);
 
 /** 多种子的命令行。返回退出码：红线没守住、复现不了是 1，参数不对是 2。 */
 function main(argv) {
+  if (argv.includes('--scene-packs')) {
+    const file = argv[argv.indexOf('--scene-packs') + 1] ?? '.cache/scene-trial/packs.json';
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(scenePacks(), null, 2));
+    return 0;
+  }
   const opt = (key, fallback) => {
     const i = argv.indexOf('--' + key);
     return i >= 0 ? argv[i + 1] : fallback;
@@ -435,7 +445,7 @@ function main(argv) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  if (argv.some(arg => ['--seeds', '--focus', '--requests'].includes(arg)))
+  if (argv.some(arg => ['--seeds', '--focus', '--requests', '--scene-packs'].includes(arg)))
     process.exitCode = main(argv);
   else {
     const args = argv.filter(a => !a.startsWith('--'));
