@@ -19,6 +19,7 @@ import { quality } from './plugins/quality.js';
 import { prizes } from './plugins/prizes.js';
 import { land } from './plugins/land.js';
 import { paddy } from './plugins/paddy.js';
+import { favors } from './plugins/favors.js';
 import { interactions } from './plugins/interactions.js';
 import { social } from './plugins/social.js';
 import { cooking } from './plugins/cooking.js';
@@ -158,6 +159,7 @@ export const PLUGINS = Object.freeze([
   wardrobe,
   attire,
   gear,
+  favors,
   interactions,
   harvestStart,
 ]);

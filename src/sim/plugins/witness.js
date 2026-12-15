@@ -133,6 +133,14 @@ export const witness = {
         until: day + def.fade,
         ...(feast ? { feast } : {}),
       };
+      // 搭把手只由受助者亲口传给聊上天的人，旁观者和普通闲话都不代传。
+      if (act === 'chat' && ON_MAP.includes(who) && ON_MAP.includes(to)) {
+        for (const favor of x.list) {
+          if (favor.act !== 'favorHelp') continue;
+          const listener = favor.to === who ? to : favor.to === to ? who : null;
+          if (listener && !favor.knows.includes(listener)) favor.knows.push(listener);
+        }
+      }
       x.list.push(item);
       if (x.list.length > WITNESS_KEEP) x.list.splice(0, x.list.length - WITNESS_KEEP);
       return item;
@@ -143,6 +151,7 @@ export const witness = {
     // 一条见闻能不能由 from 说给 to 听：说的人知道、听的人还不知道、不是听的人自己做的；
     // secrets 为真：传闲话，专挑当事人不想让人知道的那几件（自己做的不说）
     const tellable = (i, from, to, secrets) =>
+      i.act !== 'favorHelp' &&
       (secrets ? i.secret && i.who !== from : !i.secret) &&
       i.knows.includes(from) &&
       !i.knows.includes(to) &&

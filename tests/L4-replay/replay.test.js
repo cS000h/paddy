@@ -42,7 +42,13 @@ export function randomPlay(seed, steps) {
       ];
     },
     () => ['farm.refill', { x: 18, y: 18, at: { x: 17, y: 18, dir: 'right' } }],
-    () => ['talk', { to: pick(['shi', 'gui']) }],
+    () => {
+      const to = pick(['shi', 'gui']);
+      const help = game
+        .ask('favor.options', to)
+        .find(row => row.command === 'favor.help' && !row.reason);
+      return [help ? 'favor.help' : 'talk', { to }];
+    },
     () => ['gift', { to: pick(['shi', 'gui']), item: 'veg.qingcai' }],
     () => ['pack.take', { item: 'veg.qingcai', n: 'all' }],
     () => ['pack.put', { item: 'veg.qingcai', n: 1 + Math.floor(r() * 3) }],
@@ -71,7 +77,8 @@ export function randomPlay(seed, steps) {
 // #108 过夜留下结构化的说书记录，公开风闻会给主角增加见闻。
 // #68 清早便条加入地里干湿/积水/停长提示（空地不提），手记加入施肥与开沟两项目标。
 // #235 过客加进日常打分、行动和见闻，存档的回放指纹随之更新。
-const GOLDEN = { seed: 20261113, steps: 600, fingerprint: 'cd7683cd' };
+// #238 同一轮本来要搭话时，有活且体力够就改为帮忙，仍只抽一次对象。
+const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '3adc692a' };
 
 test('乱玩 12 局、每局 400 步：每种命令都真的成功过，世界始终合法', () => {
   const seen = {};

@@ -91,6 +91,7 @@ export const OTHER_DOINGS = Object.freeze({
   feastLeft:   { line: '{a}端上长桌的{dish}，没什么人动', fade: 14, secret: false },
   feastEmpty:  { line: '{a}空着手在长桌上吃了一顿', fade: 14, secret: false },
   feastMissed: { line: '秋社长桌上少了{a}，没尝到这家的菜', fade: 14, secret: false },
+  favorHelp: { line: '{a}给{b}搭了把手', fade: 3, secret: false },
 });
 
 /** 用毛病解闷时，见闻里的说法。 */
