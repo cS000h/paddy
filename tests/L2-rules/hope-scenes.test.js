@@ -179,3 +179,22 @@ test('端午两位不常去渡口的主持人能落到已有站位，走过去�
   assert.equal(watch.input.id, 'hope.feastPrep.day');
   must(g, watch.command, watch.input);
 });
+
+test('收工见闻按揭晓日而非前一日的天气推在场人', () => {
+  for (const [previous, today, qiaoSees] of [
+    ['drizzle', 'sunny', false],
+    ['sunny', 'drizzle', true],
+  ]) {
+    const day = 30;
+    const g = edit(sample(9, 'fame', HOPE_KINDS.fame.need, 0, day), w => {
+      w.clock.minute = 14 * 60;
+      w.hopes.gui.params = { thing: 'pickle', day, place: 'market' };
+      Object.assign(w.weather, { today, now: today, history: [previous, today] });
+    });
+    must(g, 'sleep');
+    const witness = g.save().state.world.witness.list.findLast(w => w.act === 'hopeDone');
+    assert.equal(witness.day, day);
+    // 晴午小乔在溪边，只有遇雨才留在铺子里。
+    assert.equal(witness.knows.includes('qiao'), qiaoSees);
+  }
+});

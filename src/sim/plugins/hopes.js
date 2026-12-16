@@ -318,13 +318,15 @@ export const hopes = {
       // 内核此时已排了次日清早；见闻、冷却以及口碑从办事那日算，结果便条次晨读。
       const w = s.world;
       const { day, minute } = e.data;
+      // 天气历史还停在当天，推当天的站位时只给查询一份按当天看时间的视图。
+      const ended = { ...w, clock: { ...w.clock, day } };
       let closed = false;
       for (const id of IDS) {
         const h = w.hopes[id];
         if (h.state !== 'saving' || !HOPE_KINDS[h.kind]?.reveal || day !== h.params.day) continue;
         const { place } = h.params;
         const slots = showSlots(day, place).filter(slot => slot <= residents.slotOf(minute));
-        const present = slots.length ? residents.placesOn(w, day, slots.at(-1)) : {};
+        const present = slots.length ? residents.placesOn(ended, day, slots.at(-1)) : {};
         const seenBy = ON_MAP.filter(who => present[who] === place);
         finishHope(w, id, h.n >= needOf(id, h), day, emit, { seenBy });
         closed = true;
