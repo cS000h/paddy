@@ -2,7 +2,8 @@
 import { FAMILY, KEEPSAKES, REASONS, OLD_TIES } from '../content/settle.js';
 import { OLD_TRAITS } from '../content/traits.js';
 import { PEOPLE } from '../content/people.js';
-import { temperNotes, lineNotes } from './traits-text.js';
+import { originBlock } from './person.js';
+import { temperNotes } from './traits-text.js';
 import { uiIconImg } from './icons.js';
 import { esc, paged } from './html.js';
 
@@ -17,7 +18,7 @@ const card = (icon, head, notes) =>
 
 const earnedRow = t =>
   `<li class="${t.owned ? 'active-perk' : ''}"><span class="what">` +
-  `<b>${t.owned ? '已得' : '未得'} · ${esc(t.name)}</b>` +
+  `<b><span class="book-seal${t.owned ? '' : ' muted'}">${t.owned ? '已得' : '未得'}</span> ${esc(t.name)}</b>` +
   `<small>${esc(t.effect)}</small><small>${esc(t.need)}</small></span></li>`;
 
 /** 性情从哪儿来：落脚单上随家里来的、头半个月做出来的；旧档（开局两选）升上来的说不清，就不写。 */
@@ -44,10 +45,8 @@ export function temperPage(m, game) {
   const line = me.line;
   const keep = origin?.keepsake ? KEEPSAKES[origin.keepsake] : null;
   const lineCard = line
-    ? card(uiIconImg('tab_skills', 32), `出身 · ${line.name}${line.lv}级「${line.title}」`, [
-        keep ? `随身旧物：${keep.name}。${keep.text}` : '',
-        ...lineNotes(line.id, line.lv),
-      ])
+    ? `<li class="active-perk">${uiIconImg('tab_skills', 32)}<div class="what folio-origin">
+      ${originBlock(me, true, true)}${keep ? small([`随身旧物：${keep.name}。${keep.text}`]) : ''}</div></li>`
     : '';
   const settled = origin?.reason
     ? `<p class="aside">${esc(REASONS[origin.reason].name)}　旧交情：${esc(PEOPLE[origin.friend].name)}，${esc(OLD_TIES[origin.friend].note)}</p>`
@@ -57,7 +56,7 @@ export function temperPage(m, game) {
   const head = (text, sub) => `<h3>${esc(text)}<small>${esc(sub)}</small></h3>`;
   return {
     body: `${head('我的性情', '人物三格里的那几个')}<ul class="items">${mine.join('')}${lineCard}</ul>${settled}
-      ${head('历练', `做出来的 · ${book.page + 1} / ${book.pages} 页`)}<ul class="items">${book.items.join('')}</ul>`,
+      ${head('历练', `做出来的 第 ${book.page + 1} 页，共 ${book.pages} 页`)}<ul class="items">${book.items.join('')}</ul>`,
     buttons: book.buttons,
   };
 }

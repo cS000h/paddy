@@ -78,16 +78,26 @@
 }
 .folio-traits {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 16px 0 10px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  line-height: 1.55;
 }
-.folio-traits b,
-.folio-traits small {
+.folio-traits > div {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+}
+.folio-traits b {
   display: block;
-  margin-top: 3px;
+  font: bold var(--large)/1.2 var(--font-title);
+}
+.folio-traits small {
+  color: #786f5e;
+  align-self: center;
+}
+.folio-traits .folio-blank {
+  margin: 0;
 }
 .folio-blank {
   display: block;
@@ -98,9 +108,9 @@
 }
 .folio-stress {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 2.5em auto 1fr auto;
   align-items: center;
-  gap: 4px;
+  gap: 4px 6px;
   margin-top: 6px;
 }
 .stress-levels {
@@ -183,16 +193,13 @@
 }
 .folio-stat i {
   flex: 1;
-  height: 7px;
+  height: 4px;
   background: #ddd3ba;
 }
 .folio-stat em {
   display: block;
   height: 100%;
-  background: #55635d;
-}
-.folio-stat[aria-expanded='true'] em {
-  background: #547a4a;
+  background: var(--sprout);
 }
 .folio-detail,
 .folio-mods {
@@ -239,10 +246,6 @@
   width: 36px;
   height: 72px;
 }
-.compact .folio-traits {
-  margin: 6px 0;
-  padding-bottom: 5px;
-}
 .compact .folio-identity h2 {
   font-size: 22px;
 }
@@ -270,4 +273,268 @@
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.08em;
+}
+
+/* 纸面两栏分别翻动，给合上册子和页边留位置。 */
+.folio-profile {
+  --small: 12.5px;
+  --body: 14px;
+  --large: 18px;
+  font-size: var(--body);
+  line-height: 1.6;
+}
+.folio-profile > section {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  max-height: calc(100vh - 86px - var(--safe-t) - var(--safe-b));
+}
+.folio-profile > section:last-child > header {
+  gap: 12px;
+}
+.folio-profile .folio-stamp {
+  white-space: nowrap;
+  font-size: var(--body);
+}
+.folio-profile .folio-identity h2 {
+  font: bold 23px/1.3 var(--font-title);
+  color: var(--ink);
+}
+.folio-profile .folio-stat span,
+.folio-profile .folio-stat b {
+  font: bold 16px/1.3 var(--font-title);
+  color: var(--ink);
+}
+.folio-profile .folio-stat b {
+  font-size: 21px;
+}
+.folio-profile .folio-title,
+.folio-profile small {
+  font-size: var(--small);
+  line-height: 1.6;
+}
+.folio-profile .folio-mods,
+.folio-profile .folio-picker button,
+.folio-profile .folio-stat {
+  font-size: var(--body);
+}
+
+.folio-title {
+  white-space: nowrap;
+}
+.book-tag,
+.book-seal {
+  display: inline-block;
+  white-space: nowrap;
+  border: 1px solid var(--frame-2);
+  padding: 0 4px;
+  font-size: var(--small, 13px);
+  line-height: 1.5;
+  font-weight: 400;
+}
+.book-seal {
+  color: var(--cinnabar);
+  border-color: currentColor;
+  vertical-align: middle;
+}
+.book-seal.muted,
+.book-note,
+.folio-origin small,
+.folio-picker small {
+  color: #786f5e;
+}
+.items .what b:has(.book-seal),
+.items .folio-origin,
+.items small.book-xp {
+  color: var(--ink);
+}
+.folio-picker summary {
+  list-style: none;
+}
+.folio-picker summary::after {
+  content: '';
+  display: inline-block;
+  margin: 0 3px 2px 6px;
+  border: 3px solid transparent;
+  border-top: 5px solid currentColor;
+  border-bottom: 0;
+}
+.folio-picker summary::-webkit-details-marker {
+  display: none;
+}
+.folio-profile .folio-origin {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding: 6px 0;
+}
+.folio-origin small {
+  display: block;
+}
+.origin-label {
+  letter-spacing: 0.25em;
+}
+.origin-name {
+  font: bold var(--large, 18px)/1.5 var(--font-title);
+  white-space: nowrap;
+}
+.origin-rows {
+  display: grid;
+  grid-template-columns: 2.5em 1fr;
+  gap: 2px 6px;
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.origin-rows span {
+  white-space: nowrap;
+}
+.compact .folio-profile .folio-origin {
+  margin-top: 1px;
+  padding-top: 2px;
+}
+.compact .origin-rows {
+  font-size: 12px;
+}
+.compact .folio-profile .folio-person {
+  width: 30px;
+  height: 60px;
+}
+.folio-profile .origin-rows > small,
+.folio-stress > small,
+.folio-profile .folio-hint {
+  color: #786f5e;
+}
+.folio-hint {
+  display: block;
+  margin-top: 4px;
+}
+.folio-detail small {
+  margin-right: 0.6em;
+}
+.folio-profile .folio-six {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.folio-profile .folio-stat[aria-expanded='true'] {
+  background: #e8ebd9;
+  box-shadow: inset 3px 0 #547a4a;
+}
+.folio-profile .folio-detail {
+  font-size: var(--body);
+  line-height: 1.6;
+}
+.folio-detail small,
+.folio-profile header small {
+  color: #786f5e;
+}
+.folio-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+.folio-sources .book-tag {
+  padding: 0 2px;
+  margin-right: 2px;
+}
+.folio-origin .gain,
+.folio-sources .gain {
+  color: var(--sprout);
+}
+.folio-origin .loss,
+.folio-sources .loss {
+  color: var(--cinnabar);
+}
+.compact .folio-profile {
+  --small: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.compact .folio-profile > section {
+  max-height: calc(100vmin - 72px - var(--safe-t) - var(--safe-b));
+  padding: 4px 9px;
+}
+.compact .folio-profile > section:last-child > header {
+  min-height: 30px;
+  padding-right: 28px;
+}
+.compact .folio-profile .folio-stat {
+  min-height: 33px;
+  gap: 4px;
+  padding: 0 3px;
+}
+.compact .folio-six {
+  column-gap: 8px;
+}
+.compact .folio-stat b {
+  width: 1.3em;
+}
+.compact .folio-profile .folio-detail {
+  margin-top: 2px;
+  letter-spacing: -0.06em;
+  margin-inline: -2px;
+  font-size: var(--small);
+}
+.compact .folio-sources {
+  margin-bottom: 0;
+  letter-spacing: -0.04em;
+}
+/* 未知性情也占满三格，避免下一段的出身名只露半行。 */
+.compact .folio-traits {
+  min-height: 136px;
+  align-content: space-between;
+  gap: 1px;
+  padding: 0 0 4px;
+}
+.compact .folio-traits > div {
+  gap: 6px;
+}
+.compact .folio-profile > section:first-child > header,
+.compact .folio-picker summary {
+  min-height: 36px;
+}
+.compact .folio-traits b {
+  line-height: 1.1;
+}
+.compact .folio-sources small {
+  margin-right: 0.25em;
+}
+.compact .folio-profile .folio-identity {
+  margin-top: -8px;
+  gap: 6px;
+}
+
+.compact .folio-profile .folio-stress {
+  margin-top: 0;
+  row-gap: 0;
+}
+.compact .folio-profile > section:first-child {
+  line-height: 1.45;
+}
+.compact .folio-origin {
+  line-height: 1.6;
+}
+
+.compact .folio-stress {
+  font-size: 12px;
+}
+.compact .folio-profile > section:first-child > .origin-rows {
+  margin-top: 3px;
+}
+.compact .folio-profile .folio-hint {
+  margin-top: 1px;
+  line-height: 1.45;
+}
+/* 只有可滚动的左页才有滚动时间线，抵达末尾时恢复纸面。 */
+@supports (animation-timeline: scroll(self)) {
+  .compact .folio-profile > section:first-child {
+    animation: folio-fade auto steps(1, end) both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes folio-fade {
+    from {
+      mask-image: linear-gradient(black calc(100% - 16px), rgba(0, 0, 0, 0.28));
+    }
+    to {
+      mask-image: none;
+    }
+  }
 }

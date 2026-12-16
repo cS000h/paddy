@@ -219,6 +219,7 @@ function start() {
   }
   if (loadProblem) actions.saves();
 
+  intents.on('book', actions.book);
   intents.on('tool', data => {
     const id = data.id
       ? TOOLBAR_TOOLS.find(t => t.id === data.id)?.id

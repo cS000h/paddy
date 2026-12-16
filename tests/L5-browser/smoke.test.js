@@ -184,6 +184,13 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
         box.x >= 0 && box.y >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844;
       assert.ok(inside, `${selector} 要完整地在屏幕里`);
     }
+    // 竖持时点的是转过来的小人，沿用头像打开的人物页。
+    const me = await mobile.evaluate(() => window.__dao.world.scene().player.tile);
+    const self = await onScreen(mobile, me.x, me.y);
+    await mobile.touchscreen.tap(self.x, self.y);
+    await mobile.locator('.folio-stat').first().waitFor();
+    assert.equal(await mobile.locator('.folio-stat').count(), 6);
+    await mobile.locator('.sheet [data-do="close"]').last().click();
     // 竖着拿的时候，手指往屏幕下方划 = 游戏里往右走
     const swipe = await mobile.evaluate(() => window.__dao.platform.viewport.toLocalDelta(0, 10));
     assert.deepEqual(swipe, { x: 10, y: 0 });
@@ -453,7 +460,15 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       const household = p.locator('[data-attr="chijia"]');
       await household.click();
       assert.match(await p.locator('.folio-detail').textContent(), /底子/);
+      const detail = p.locator('.folio-detail');
+      assert.match(await detail.textContent(), /有什么用.*极品/s);
+      const parts = await p.evaluate(
+        () => window.__dao.game.ask('persona').attrs.find(a => a.id === 'chijia').parts,
+      );
+      const source = await detail.locator('.folio-sources').textContent();
+      for (const part of parts) assert.ok(source.includes(part.label), part.label);
       if (session === desk) await shot(p, 'a03a-person-desktop.png');
+      assert.match(await p.locator('.folio-future').textContent(), /天生.*还不知道.*手艺.*还没学/s);
       const stress = p.locator('.folio-stress');
       assert.ok(await stress.isVisible());
       for (const label of ['平', '烦', '快憋不住'])
@@ -461,11 +476,19 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       if (session === desk) await shot(p, 'a10-stress-desktop.png');
       await household.click();
       assert.equal(await p.locator('.folio-detail').count(), 0);
+      await p.locator('[data-attr="yueli"]').click();
+      assert.equal(await p.locator('.folio-detail').count(), 1);
+      assert.equal(await detail.getAttribute('aria-label'), '阅历明细');
+      assert.match(await detail.textContent(), /验鱼/);
       if (session === wide) await shot(p, 'a03a-person-phone.png');
       await p.locator('.folio-picker summary').click();
       await p.locator('[data-do="bookWho"][data-who="shi"]').click();
       assert.match(await p.locator('.folio-traits').textContent(), /还看不出/);
       assert.equal(await p.locator('.folio-stress').count(), 0);
+      await household.click();
+      assert.match(await detail.textContent(), /有什么用/);
+      assert.doesNotMatch(await detail.textContent(), /从哪儿来|底子/);
+      assert.equal(await p.locator('.folio-sources, .folio-future').count(), 0);
       if (session === desk) await shot(p, 'a03a-shi.png');
       await p.locator('[data-tab="ledger"]').click();
       await p.locator('[data-do="ledgerWho"][data-who="shi"]').click();
