@@ -15,9 +15,9 @@ function eve() {
   while (game.ask('clock').day < 37) must(game, 'sleep');
   game = stocked(game, { newRice: 3, pork: 3, ginger: 3, wood: 3 });
   const saved = structuredClone(game.save());
-  // 固定秋社前夜的预报和抽签状态，以便清早安排到老食客和采药人。
+  // 固定秋社前夜的预报和种子，让清早抽到老食客和采药人。过客抽签规则改动后要重新找种子。
   saved.state.world.weather.tomorrow = 'cloudy';
-  saved.state.world.meta.seed = 1100098174;
+  saved.state.world.meta.seed = 1100098424;
   game = createGame({ saved, debug: true });
   must(game, 'sleep');
   assert.deepEqual(
