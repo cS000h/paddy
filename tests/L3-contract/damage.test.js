@@ -48,9 +48,22 @@ test('每人、每户、每张地图各一份的数据，少了一份或换成�
     w => (w.narrate.told = { 'feastDish:hero': 700 }),
     w => delete w.land.hill,
     w => (w.achievements.stranger = { counts: {}, earned: {} }),
-    w => delete w.people.yun,
+    w => w.people.yun && delete w.people.yun,
     w => (w.player.controls = 'shi'),
     w => (w.shops.wares = { market: [] }),
+    w => (w.hopes.shi.kind = 'no.such.kind'),
+    w => (w.hopes.shi.round = -1),
+    w => (w.hopes.shi.params = { extra: 1 }),
+    w => (w.hopes.shi.params = null),
+    w => (w.hopes.shi.playerN = -1),
+    w => (w.hopes.shi.gifted = 'yes'),
+    w => (w.hopes.shi.caps = { unknown: 1 }),
+    w => Object.assign(w.hopes.shi, { kind: 'makeUp', params: { target: 'shi', why: 'welshed' } }),
+    w =>
+      Object.assign(w.hopes.shi, {
+        kind: 'fame',
+        params: { thing: 'pickle', day: 0, place: 'market' },
+      }),
   ];
   for (const breakIt of broken) {
     const saved = JSON.parse(JSON.stringify(base));

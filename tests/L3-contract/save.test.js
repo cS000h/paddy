@@ -167,3 +167,28 @@ test('衣镜只换得上衣箱里有的，拒绝无效选项，读档保留人�
   must(back, 'wardrobe.wear', { ...wear, coat: 'plain' });
   assert.equal(back.ask('hero').look, 'hero/plain/loose/3');
 });
+
+test('v57 读入将现有六桩标为手写第一桩，进度与阶段原样保留', () => {
+  const old = JSON.parse(readFileSync(path.join(fixtures, 'save-v57.json'), 'utf8'));
+  const w = old.state.world;
+  w.clock.day = 25;
+  w.hopes.shi = { state: 'saving', n: 55, stage: 1, told: 0, side: true, since: 4, at: 0 };
+  w.hopes.aman = { state: 'done', n: 100, stage: 2, told: 2, side: true, since: 6, at: 24 };
+  w.hopes.gui = { state: 'idle', n: 0, stage: 0, told: -1, side: false, since: 0, at: 0 };
+  const copy = structuredClone(old);
+  const g = createGame({ saved: old, debug: true });
+  assert.deepEqual(old, copy);
+  assert.equal(g.save().version, SAVE_VERSION);
+  const h = g.save().state.world.hopes;
+  assert.equal(h.shi.kind, 'custom');
+  assert.equal(h.shi.round, 1);
+  assert.equal(h.shi.n, 55);
+  assert.equal(h.shi.stage, 1);
+  assert.equal(h.shi.told, 0);
+  assert.equal(h.shi.side, true);
+  assert.equal(h.aman.kind, 'custom');
+  assert.equal(h.aman.round, 1);
+  assert.equal(h.aman.at, 24);
+  assert.equal(h.gui.kind, 'custom');
+  assert.equal(h.gui.round, 0);
+});

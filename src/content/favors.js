@@ -89,4 +89,6 @@ export const ANSWERS = {
   fix: ['院子是我收拾的。'],
   tendPaddy: ['我帮着拨了水口。'],
   reap: ['我帮着割了稻。'],
+  hopeDone: ['那件事总算如愿办成了。'],
+  hopeFailed: ['那件事这回没成，往后再说吧。'],
 };

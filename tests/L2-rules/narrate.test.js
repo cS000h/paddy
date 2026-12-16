@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { RUMOR_NOTE_TITLE } from '../../src/content/voice/rules.js';
 import { createGame } from '../../src/port/game.js';
-import { createSim, PLUGINS } from '../../src/sim/index.js';
+import { createSim, PLUGINS, SAVE_VERSION } from '../../src/sim/index.js';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { bestFire, dine, must, near, newGame, stocked, STOVE } from '../helpers.js';
 
@@ -46,7 +46,7 @@ test('过夜保存结构化村志，按需重建兜底与批量请求', () => {
     assert.equal(g.ask('narrate.check', item, '12').ok, false);
   }
   const saved = g.save();
-  assert.equal(saved.version, 57);
+  assert.equal(saved.version, SAVE_VERSION);
   assert.equal(JSON.stringify(saved.state.world.narrate).includes('fallback'), false);
   const resumed = createGame({ saved });
   assert.deepEqual(resumed.ask('narrate.book'), book);
@@ -172,7 +172,7 @@ test('v55 存档升级时村志留空，下一次过夜接着记录', () => {
     readFileSync(new URL('../fixtures/save-v55.json', import.meta.url), 'utf8'),
   );
   const game = createGame({ saved, debug: true });
-  assert.equal(game.save().version, 57);
+  assert.equal(game.save().version, SAVE_VERSION);
   assert.deepEqual(game.ask('narrate.book'), []);
   must(game, 'sleep');
   assert.equal(game.ask('narrate.book').length, 1);
@@ -236,7 +236,7 @@ test('出锅叙事经端口重建，校验与别名展示不会写进存档或�
     game.ask('narrate.check', { ...critique, key: 'dish.99.1.critique' }, critique.fallback).reason,
     'stale',
   );
-  assert.equal(save.version, 57);
+  assert.equal(save.version, SAVE_VERSION);
   dine(game, cooked.ids);
   assert.equal(game.ask('narrate.check', critique, critique.fallback).reason, 'stale');
 });

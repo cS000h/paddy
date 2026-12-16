@@ -159,11 +159,16 @@ export const scenes = {
       if (door && !w.scenes.done[door]) open(w, door, w.clock.day, emit);
     });
 
-    // 盼头攒到一半：那一件挂几天
+    // 盼头攒到一半（只针对手写的第一桩）：那一件挂几天
     reactions.on('hope.stage', (s, e, emit) => {
       const w = s.world,
         id = 'hope.' + e.data.who;
-      if (e.data.stage === 1 && SCENES[id] && !w.scenes.done[id])
+      if (
+        e.data.stage === 1 &&
+        (!e.data.kind || e.data.kind === 'custom') &&
+        SCENES[id] &&
+        !w.scenes.done[id]
+      )
         open(w, id, w.clock.day + HOPE_STAY - 1, emit);
     });
 
@@ -319,7 +324,8 @@ export const scenes = {
         const x = witness.tell(w, e.a, hero);
         if (x) notes.push('听来一件事：' + witnessLine(w, x) + '。');
       }
-      if (out.hope) hopes.push(w, e.a, out.hope);
+      if (out.hope && (def.kind !== 'hope' || w.hopes[e.a]?.kind === 'custom'))
+        hopes.push(w, e.a, out.hope);
       if (out.temper) leaning.add(w, out.temper, LEAN.pick);
       if (out.tags?.length) stress.apply(w, hero, out.tags, fact);
       if (def.feast) almanac.join(w);

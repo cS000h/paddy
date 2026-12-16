@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
+import { SAVE_VERSION } from '../../src/sim/index.js';
 import { newGame, settle, must } from '../helpers.js';
 import { RESIDENT_MENU } from '../../src/content/encounters.js';
 import { RETURN_GIFT } from '../../src/content/people.js';
@@ -8,7 +9,7 @@ import { witnessLine } from '../../src/sim/plugins/witness.js';
 
 function reload(g, setup = () => {}) {
   const saved = structuredClone(g.save());
-  assert.equal(saved.version, 57);
+  assert.equal(saved.version, SAVE_VERSION);
   setup(saved.state.world);
   return createGame({ saved, debug: true });
 }

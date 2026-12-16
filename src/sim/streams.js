@@ -35,6 +35,8 @@ export const STREAM = Object.freeze({
   qiusheDay: 13,
   /** scene-alone.js：乡邻自己办过期局面时的打分起伏。 */
   sceneAlone: 14,
+  /** hopes.js：选下一桩盼头种类、参数与冷却天数的起伏。 */
+  hopePick: 15,
 });
 
 /** 村里掷一次：一个 0 到 1 的数，只看开局种子、stream 和 ns 这几个整数，不动存档里的随机数。 */
