@@ -58,7 +58,8 @@ test('每人、每户、每张地图各一份的数据，少了一份或换成�
     w => (w.hopes.shi.playerN = -1),
     w => (w.hopes.shi.gifted = 'yes'),
     w => (w.hopes.shi.caps = { unknown: 1 }),
-    w => Object.assign(w.hopes.shi, { kind: 'makeUp', params: { target: 'shi', why: 'welshed' } }),
+    w => Object.assign(w.hopes.shi, { kind: 'makeUp', params: { target: 'shi', why: 'outburst' } }),
+    w => Object.assign(w.hopes.shi, { kind: 'makeUp', params: { target: 'aman', why: 'welshed' } }),
     w =>
       Object.assign(w.hopes.shi, {
         kind: 'fame',

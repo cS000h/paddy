@@ -18,6 +18,7 @@ import {
   needOf,
   sourcesOf,
   stageOf,
+  shouldAbandonEarly,
   hopeText,
   giftMatches,
   pickNextHope,
@@ -143,7 +144,7 @@ export const hopes = {
       }
     }
 
-    function finishHope(w, id, ok, day, emit) {
+    function finishHope(w, id, ok, day, emit, { gaveUp = false } = {}) {
       const h = w.hopes[id];
       const text = textOf(w, id, h);
       h.state = ok ? 'done' : 'failed';
@@ -171,13 +172,16 @@ export const hopes = {
           notes: [`${name(id)}：${say}`, ...reacts.map(said)],
         });
       } else {
-        core.post(w, { title: name(id) + '没办成', text: text.fail.story });
+        const line = gaveUp ? text.fail.giveUp : text.fail.story;
+        const say = gaveUp ? text.fail.giveUpSay : text.fail.say;
+        core.post(w, { title: name(id) + '没办成', text: line });
         emit('hope.failed', {
           who: id,
           kind: h.kind,
           round: h.round,
-          line: text.fail.story,
-          notes: [`${name(id)}：${text.fail.say}`],
+          gaveUp,
+          line,
+          notes: [`${name(id)}：${say}`],
         });
       }
     }
@@ -252,7 +256,7 @@ export const hopes = {
       (s, e, emit) => {
         const w = s.world;
         const day = w.clock.day;
-        // 1. 结算进行中的盼头成败（含揭晓日当天的判定）
+        // 1. 结算进行中的盼头成败（先判正常完成或到期，再判过半未达两成提前放手）
         for (const id of IDS) {
           const h = w.hopes[id];
           if (h.state !== 'saving') continue;
@@ -262,12 +266,18 @@ export const hopes = {
             const big = FEASTS[almanac.feast(w)?.id]?.big;
             if (h.n >= need && (!def.feast || big)) finishHope(w, id, true, day, emit);
             else if (day - h.since > def.days) finishHope(w, id, false, day, emit);
+            else if (shouldAbandonEarly(id, h, day))
+              finishHope(w, id, false, day, emit, { gaveUp: true });
           } else if (HOPE_KINDS[h.kind].reveal) {
             if (day === h.params.day) finishHope(w, id, h.n >= need, day, emit);
             else if (day > h.params.day) finishHope(w, id, false, day, emit);
+            else if (shouldAbandonEarly(id, h, day))
+              finishHope(w, id, false, day, emit, { gaveUp: true });
           } else {
             if (h.n >= need) finishHope(w, id, true, day, emit);
             else if (day - h.since > HOPE_KINDS[h.kind].days) finishHope(w, id, false, day, emit);
+            else if (shouldAbandonEarly(id, h, day))
+              finishHope(w, id, false, day, emit, { gaveUp: true });
           }
         }
 

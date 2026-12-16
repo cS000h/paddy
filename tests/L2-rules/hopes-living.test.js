@@ -6,7 +6,16 @@ import { createGame } from '../../src/port/game.js';
 import { newGame, must, wait } from '../helpers.js';
 import { ON_MAP, PEOPLE } from '../../src/content/people.js';
 import { giftable } from '../../src/content/pantry.js';
-import { HOPES, HOPE_LIFE, HOPE_THINGS, HOPE_KINDS, FEAST_GIFTS } from '../../src/content/hopes.js';
+import {
+  HOPES,
+  HOPE_LIFE,
+  HOPE_THINGS,
+  HOPE_KINDS,
+  FEAST_GIFTS,
+  FEAST_TASKS,
+  MAKEUP_REASONS,
+} from '../../src/content/hopes.js';
+import { FEASTS } from '../../src/content/almanac.js';
 import { SCENES } from '../../src/content/scenes.js';
 import { isFairDay } from '../../src/content/calendar.js';
 import { feastOn } from '../../src/sim/plugins/almanac.js';
@@ -44,13 +53,35 @@ test('种类表与物件表：每种至少两位村民能起，礼物皆可送�
       assert.ok(giftable(item), `${tid} 礼 ${item} 不可送`);
       assert.ok(!FORBIDDEN.has(item), `${tid} 含禁物 ${item}`);
     }
-    if (t.cat === 'craft' || t.cat === 'tool' || t.cat === 'fish') {
+    if (t.cat === 'craft' || t.cat === 'weave' || t.cat === 'tool' || t.cat === 'fish') {
       const sample = hopeText('qiao', {
         kind: 'fame',
         params: { thing: tid, day: 10, place: 'market' },
       });
       assert.doesNotMatch(sample.done.story, /尝过|火候/);
+      assert.doesNotMatch(sample.stages[2].join(''), /摆上出来|搬出出来/);
+      if (t.cat === 'weave') assert.doesNotMatch(sample.done.story, /笔法/);
     }
+  }
+  // fame want 与 feastPrep 具象任务
+  const fameSample = hopeText('qiao', {
+    kind: 'fame',
+    params: { thing: 'calligraphy', day: 21, place: 'river' },
+  });
+  assert.equal(fameSample.want, '在端午把自家的端正字幅挂到渡口去，挣个好名声');
+  for (const fid of Object.keys(FEASTS)) assert.ok(FEAST_TASKS[fid], `${fid} 缺节令具体事项`);
+  assert.match(
+    hopeText('gui', { kind: 'feastPrep', params: { feast: 'duanwu', day: 21, place: 'river' } })
+      .want,
+    /包粽子/,
+  );
+  // 排除钱债缘由
+  for (const debtWhy of ['welshed', 'overdue', 'refused', 'dunned']) {
+    assert.equal(
+      Object.hasOwn(MAKEUP_REASONS, debtWhy),
+      false,
+      `${debtWhy} 不该出现在 MAKEUP_REASONS`,
+    );
   }
   for (const [fid, list] of Object.entries(FEAST_GIFTS)) {
     for (const item of list) assert.ok(giftable(item), `${fid} 节礼 ${item} 不可送`);
@@ -72,7 +103,7 @@ test('种类表与物件表：每种至少两位村民能起，礼物皆可送�
           w.opinion.notes.push({
             from: id,
             to: id === 'shi' ? 'aman' : 'shi',
-            why: 'welshed',
+            why: 'outburst',
             n: -15,
             until: 90,
           });
@@ -204,7 +235,7 @@ test('性情与处境对比：同处境不同性情、同人不同处境所起�
   const guiPick = pickNextHope(w1, 'gui', api1);
   assert.notEqual(yunPick.kind, guiPick.kind, '不同性情起的种类不同');
 
-  // 对比 2：同一人（老周）顺境 vs 刚遇大开销且有被赖账真实缘由
+  // 对比 2：同一人（老周）顺境 vs 刚遇大开销且有非钱债的负向缘由
   const zhouGood = staged(fresh(15), w => {
     w.clock.day = 30;
     w.hopes.zhou = { ...w.hopes.zhou, state: 'done', kind: 'custom', round: 1, at: 18 };
@@ -217,17 +248,20 @@ test('性情与处境对比：同处境不同性情、同人不同处境所起�
     w.purses.houses.zhou = { coins: 5, fortune: -2, short: { id: 'hullLeak', n: 30, day: 29 } };
     w.purses.spent.push({ house: 'zhou', id: 'hullLeak', day: 29, n: 45 });
     w.persona.zhou.stress = 35;
-    w.opinion.notes.push({ from: 'zhou', to: 'qiao', why: 'welshed', n: -15, until: 90 });
+    w.opinion.notes.push({ from: 'zhou', to: 'qiao', why: 'outburst', n: -15, until: 90 });
   });
   const pGood = pickNextHope(zhouGood.save().state.world, 'zhou', api1);
   const pBad = pickNextHope(zhouBad.save().state.world, 'zhou', api1);
   assert.notEqual(pGood.kind, pBad.kind, '同一人顺境与逆境起的种类不同');
 
-  // 只有低好感但没有 WHY 负向记录时，绝对不能起 makeUp
+  // 只有低好感但没有 WHY 负向记录、或只有钱债负向记录时，绝对不能起 makeUp
   const noReason = staged(fresh(15), w => {
     w.clock.day = 30;
     w.hopes.zhou = { ...w.hopes.zhou, state: 'done', kind: 'custom', round: 1, at: 18 };
-    w.opinion.notes = [];
+    w.opinion.notes = [
+      { from: 'zhou', to: 'aman', why: 'welshed', n: -15, until: 90 },
+      { from: 'zhou', to: 'qiao', why: 'overdue', n: -10, until: 90 },
+    ];
   });
   assert.equal(
     pickNextHope(noReason.save().state.world, 'zhou', {
@@ -235,12 +269,13 @@ test('性情与处境对比：同处境不同性情、同人不同处境所起�
       opinion: { of: () => ({ value: -50 }) },
     })?.kind === 'makeUp',
     false,
+    '钱债负向缘由不得触发 makeUp',
   );
-  // 有真实缘由时，makeUp 引用 {缘由}
+  // 有非钱债真实缘由时，makeUp 引用 {缘由}
   const hasReason = staged(fresh(15), w => {
     w.clock.day = 30;
     w.hopes.zhou = { ...w.hopes.zhou, state: 'done', kind: 'custom', round: 1, at: 18 };
-    w.opinion.notes.push({ from: 'zhou', to: 'aman', why: 'welshed', n: -15, until: 90 });
+    w.opinion.notes.push({ from: 'zhou', to: 'aman', why: 'outburst', n: -15, until: 90 });
     w.purses.houses.zhou.coins = 5;
     w.purses.houses.zhou.fortune = -2;
   });
@@ -249,14 +284,44 @@ test('性情与处境对比：同处境不同性情、同人不同处境所起�
     opinion: { of: () => ({ value: -40 }) },
   });
   if (mk?.kind === 'makeUp') {
-    assert.equal(mk.params.why, 'welshed');
+    assert.equal(mk.params.why, 'outburst');
     const txt = hopeText('zhou', { kind: 'makeUp', params: mk.params }, [
       'calm',
       'content',
       'trusting',
     ]);
-    assert.match(txt.stages[0][1], /借钱拖着没还清/);
+    assert.match(txt.stages[0][1], /冲人发过火/);
   }
+  // 物件季节筛查：春天可出头茬茶但无新米饭；秋社以后可出新米饭但无头茬茶
+  const springThings = new Set();
+  const autumnThings = new Set();
+  for (let d = 20; d <= 30; d++) {
+    const gSpr = staged(fresh(d), w => {
+      w.clock.day = 5;
+      w.hopes.yun = { ...w.hopes.yun, state: 'done', kind: 'custom', round: 1, at: 1 };
+      w.hopes.shi = { ...w.hopes.shi, state: 'done', kind: 'custom', round: 1, at: 1 };
+      w.purses.houses.yun.fortune = 2;
+      w.purses.houses.shi.fortune = 2;
+    });
+    const spYun = pickNextHope(gSpr.save().state.world, 'yun', api1);
+    const spShi = pickNextHope(gSpr.save().state.world, 'shi', api1);
+    if (spYun?.params?.thing) springThings.add(spYun.params.thing);
+    if (spShi?.params?.thing) springThings.add(spShi.params.thing);
+
+    const gAut = staged(fresh(d), w => {
+      w.clock.day = 40;
+      w.hopes.yun = { ...w.hopes.yun, state: 'done', kind: 'custom', round: 1, at: 20 };
+      w.hopes.shi = { ...w.hopes.shi, state: 'done', kind: 'custom', round: 1, at: 20 };
+      w.purses.houses.yun.fortune = 2;
+      w.purses.houses.shi.fortune = 2;
+    });
+    const auYun = pickNextHope(gAut.save().state.world, 'yun', api1);
+    const auShi = pickNextHope(gAut.save().state.world, 'shi', api1);
+    if (auYun?.params?.thing) autumnThings.add(auYun.params.thing);
+    if (auShi?.params?.thing) autumnThings.add(auShi.params.thing);
+  }
+  assert.equal(springThings.has('rice'), false, '春天不应挑出新米饭');
+  assert.equal(autumnThings.has('tea'), false, '秋天不应挑出头茬茶');
 });
 
 test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及揭晓日成败进见闻', () => {
@@ -323,7 +388,7 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
       kind: 'fame',
       params: { thing: 'pickle', day: 30, place: 'market' },
       round: 2,
-      n: 60,
+      n: HOPE_KINDS.fame.need,
       stage: 2,
       told: 2,
       since: 16,
@@ -345,7 +410,7 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
   assert.ok(wit && wit.brief === '把老坛腌菜做出名声');
   assert.ok(fg.save().state.world.opinion.notes.some(x => x.to === 'gui' && x.why === 'fameGood'));
 
-  // 4. 玩家帮衬封顶在 need 一半：第一桩 shi(need=100) 连帮+送+局面推，playerN <= 50
+  // 4. 玩家帮衬封顶在 need 一半：第一桩 shi(need=94) 连帮+送+局面推，playerN <= 47
   let capG = staged(fresh(5), w => {
     w.clock.day = 4;
     w.hopes.shi = {
@@ -366,8 +431,32 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
     Object.assign(w.people.hero, { map: shi4.map, x: shi4.x, y: shi4.y + 1, dir: 'up' });
   });
   must(capG, 'gift', { to: 'shi', item: 'tea' });
-  assert.equal(capG.save().state.world.hopes.shi.playerN, 50);
-  assert.equal(capG.save().state.world.hopes.shi.n, 50);
+  assert.equal(capG.save().state.world.hopes.shi.playerN, 47);
+  assert.equal(capG.save().state.world.hopes.shi.n, 47);
+
+  // 5. 提前放弃：过了期限一半、进度不到两成时自己说算了、当天算没成并腾出名额
+  const halfFail = staged(fresh(9), w => {
+    w.clock.day = 28;
+    w.hopes.shi = {
+      ...w.hopes.shi,
+      state: 'saving',
+      kind: 'gear',
+      params: { thing: 'hoe' },
+      round: 2,
+      n: 5,
+      stage: 0,
+      since: 10, // 已过 19 天 > 35/2，且 5 < 78*0.2=15.6
+      capDay: 28,
+      caps: {},
+    };
+  });
+  const vexBefore = halfFail.save().state.world.persona.shi.stress;
+  const abandoned = must(halfFail, 'sleep');
+  assert.ok(abandoned.includes('hope.failed'));
+  const wAfter = halfFail.save().state.world;
+  assert.equal(wAfter.hopes.shi.state, 'failed');
+  assert.ok(wAfter.persona.shi.stress > vexBefore, '提前放弃照常涨心烦');
+  assert.ok(wAfter.witness.list.some(x => x.who === 'shi' && x.act === 'hopeFailed'));
 });
 
 test('同一种子、同一串命令跑两遍，盼头结果逐字节一致', () => {

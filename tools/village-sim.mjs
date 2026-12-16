@@ -28,9 +28,10 @@ import { mention } from '../src/content/favors.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
-import { FIELDS, tally, redLines, formatSummary } from './village-stats.mjs';
+import { FIELDS, tally, redLines, formatSummary, formatHopesCompare } from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
 import { narrationEvalRow } from '../src/sim/narration.js';
+import { createSim, PLUGINS } from '../src/sim/index.js';
 
 const name = id =>
   id === 'hero'
@@ -191,6 +192,7 @@ const ACT_FIELDS = {
 };
 // 事实记到哪一格（事实落在哪天，就记进哪一季）。
 const FACT_FIELDS = {
+  'hope.started': 'hopeStarted',
   'hope.stage': 'hopeStage',
   'hope.done': 'hopeDone',
   'hope.failed': 'hopeFailed',
@@ -233,6 +235,12 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
     coins: { n: Infinity, house: '', day: 0 },
     stress: { lo: Infinity, hi: -Infinity },
   };
+  const hopes = { started: 0, done: 0, failed: 0, gaveUp: 0, byKind: {}, activeAt: {} };
+  const bumpKind = (kind, key) => {
+    const k = (hopes.byKind[kind] ||= { started: 0, done: 0, failed: 0, gaveUp: 0 });
+    k[key]++;
+    hopes[key]++;
+  };
   const hash = createHash('sha256');
   game.onCommit(facts => {
     const day = game.ask('clock').day;
@@ -244,6 +252,12 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
         bump(day, d.house, 'spent');
         if (d.short) bump(day, d.house, 'short');
       } else if (Object.hasOwn(FACT_FIELDS, f.type)) bump(day, d.who, FACT_FIELDS[f.type]);
+      if (f.type === 'hope.started') bumpKind(d.kind, 'started');
+      if (f.type === 'hope.done') bumpKind(d.kind, 'done');
+      if (f.type === 'hope.failed') {
+        bumpKind(d.kind, 'failed');
+        if (d.gaveUp) bumpKind(d.kind, 'gaveUp');
+      }
       if (f.type === 'debt.asked') watch.asks.push(day);
     }
   });
@@ -306,11 +320,41 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
       for (const a of ON_MAP)
         for (const b of ON_MAP)
           if (a !== b) seasons[s].opinions.push(game.ask('opinion', a, b).value);
+    if (day === 30 || day === 60 || day === 90)
+      hopes.activeAt[day] = game.ask('hopes').filter(h => h.state === 'saving').length;
     const slept = game.dispatch('sleep', {});
     if (own && !slept.ok) throw Error(`种子 ${seed} 第 ${day} 天过夜失败：${slept.reason}`);
   }
   watch.honest = ON_MAP.filter(id => w.persona[id].tempers.includes('honest'));
-  return { seed, rows, seasons, watch, hash: hash.digest('hex').slice(0, 16) };
+  return { seed, rows, seasons, watch, hopes, hash: hash.digest('hex').slice(0, 16) };
+}
+
+function mergeHopes(list, seeds) {
+  const out = {
+    seeds,
+    started: 0,
+    done: 0,
+    failed: 0,
+    gaveUp: 0,
+    byKind: {},
+    activeAt: { 30: [], 60: [], 90: [] },
+  };
+  for (const h of list) {
+    out.started += h.started;
+    out.done += h.done;
+    out.failed += h.failed;
+    out.gaveUp += h.gaveUp;
+    for (const [k, v] of Object.entries(h.byKind)) {
+      const dst = (out.byKind[k] ||= { started: 0, done: 0, failed: 0, gaveUp: 0 });
+      dst.started += v.started;
+      dst.done += v.done;
+      dst.failed += v.failed;
+      dst.gaveUp += v.gaveUp;
+    }
+    for (const d of [30, 60, 90])
+      if (h.activeAt[d] !== undefined) out.activeAt[d].push(h.activeAt[d]);
+  }
+  return out;
 }
 
 /**
@@ -325,6 +369,7 @@ export function measure({ seeds = 200, days = 42, from = 1, onSeed = () => {} } 
     hashes: {},
     problems: [],
   };
+  const hopeList = [];
   for (let seed = from; seed < from + seeds; seed++) {
     const raw = runSeed(seed, days);
     const t = tally(raw);
@@ -332,8 +377,10 @@ export function measure({ seeds = 200, days = 42, from = 1, onSeed = () => {} } 
     data.seasons.push(...t.seasons);
     data.hashes[seed] = raw.hash;
     data.problems.push(...redLines(raw));
+    hopeList.push(raw.hopes);
     onSeed(seed - from + 1);
   }
+  data.hopes = mergeHopes(hopeList, seeds);
   data.meta.again = runSeed(from, days).hash === data.hashes[from];
   if (!data.meta.again) data.problems.push(`种子 ${from} 跑两遍，事实不一样`);
   return data;
@@ -367,9 +414,88 @@ export function exportNarrationRequests({ seeds = 1, days = 42, from = 1 } = {})
 const USAGE =
   '用法：node tools/village-sim.mjs --seeds 200 [--days 42] [--from 1]' +
   ' [--json 出.json] [--against 底.json --focus borrow,dark] [--requests 请求.json]' +
-  ' [--scene-packs 村况.json]';
+  ' [--scene-packs 村况.json] [--hopes [--only-sleep]]';
 
 export const scenePacks = () => sample(settle, toEvening);
+
+const pushHelper = {
+  id: 'tool.hopePush',
+  requires: ['commands', 'hopes'],
+  install(ctx) {
+    ctx.services.commands.register('tool.hopePush', ({ draft, input }) => {
+      ctx.services.hopes.push(draft.world, input.who, input.n);
+    });
+  },
+};
+
+/** 单局盼头对照：help 为假时不管；为真时每起一桩用 hopes.push 推一把（+30，照常受 50% 上限）。 */
+export function hopeRun(seed, help, days = 90, { onlySleep = false } = {}) {
+  const pushQueue = [];
+  const hopes = { started: 0, done: 0, failed: 0, gaveUp: 0, byKind: {}, activeAt: {} };
+  const bumpKind = (kind, key) => {
+    const k = (hopes.byKind[kind] ||= { started: 0, done: 0, failed: 0, gaveUp: 0 });
+    k[key]++;
+    hopes[key]++;
+  };
+  const track = facts => {
+    for (const f of facts) {
+      const d = f.data;
+      if (f.type === 'hope.started') {
+        bumpKind(d.kind, 'started');
+        if (help) pushQueue.push(d.who);
+      } else if (f.type === 'hope.done') bumpKind(d.kind, 'done');
+      else if (f.type === 'hope.failed') {
+        bumpKind(d.kind, 'failed');
+        if (d.gaveUp) bumpKind(d.kind, 'gaveUp');
+      }
+    }
+  };
+  const sim = createSim({
+    seed,
+    plugins: [...PLUGINS, ...(help ? [pushHelper] : [])],
+    onCommit: outcome => track(outcome.facts),
+  });
+  const run = (type, input = {}) =>
+    sim.dispatcher.dispatch({ ...input, type, revision: sim.dispatcher.snapshot().revision });
+  const ask = (name, ...args) => sim.queries.run(name, sim.dispatcher.snapshot().world, ...args);
+  run('origin.settle', {
+    reason: 'keeper',
+    keepsake: 'sickle',
+    family: 'boat',
+    own: 'calm',
+    friend: 'gui',
+  });
+  for (let d = 1; d <= days; d++) {
+    if (!onlySleep) {
+      while (!ask('clock').stopped && ask('clock').minute < 20 * 60) {
+        run('clock.advance', { minutes: CALENDAR.tickMinutes * 6 });
+      }
+    }
+    while (pushQueue.length) run('tool.hopePush', { who: pushQueue.shift(), n: 30 });
+    if (d === 30 || d === 60 || d === 90)
+      hopes.activeAt[d] = ask('hopes').filter(h => h.state === 'saving').length;
+    run('sleep', {});
+  }
+  return hopes;
+}
+
+/** 跑两组同种子盼头对照：玩家不管 vs 每桩帮一次。 */
+export function measureHopes({
+  seeds = 200,
+  days = 90,
+  from = 1,
+  onlySleep = false,
+  onSeed = () => {},
+} = {}) {
+  const off = [],
+    on = [];
+  for (let seed = from; seed < from + seeds; seed++) {
+    off.push(hopeRun(seed, false, days, { onlySleep }));
+    on.push(hopeRun(seed, true, days, { onlySleep }));
+    onSeed(seed - from + 1);
+  }
+  return { off: mergeHopes(off, seeds), on: mergeHopes(on, seeds) };
+}
 
 /** 多种子的命令行。返回退出码：红线没守住、复现不了是 1，参数不对是 2。 */
 function main(argv) {
@@ -384,14 +510,28 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const exporting = argv.includes('--requests');
+  const hoping = argv.includes('--hopes');
   const [seeds, days, from] = [
-    opt('seeds', exporting ? 1 : undefined),
-    opt('days', 42),
+    opt('seeds', exporting ? 1 : hoping ? 200 : undefined),
+    opt('days', hoping ? 90 : 42),
     opt('from', 1),
   ].map(Number);
   if (![seeds, days, from].every(n => Number.isInteger(n) && n >= 1)) {
     console.error(USAGE);
     return 2;
+  }
+  if (hoping) {
+    const onlySleep = argv.includes('--only-sleep');
+    const res = measureHopes({
+      seeds,
+      days,
+      from,
+      onlySleep,
+      onSeed: n => process.stderr.write(`\r已跑 ${n}/${seeds} 局`),
+    });
+    process.stderr.write('\n');
+    console.log(formatHopesCompare(res.off, res.on, days).join('\n'));
+    return 0;
   }
   if (exporting) {
     const file = opt('requests');
@@ -445,7 +585,9 @@ function main(argv) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  if (argv.some(arg => ['--seeds', '--focus', '--requests', '--scene-packs'].includes(arg)))
+  if (
+    argv.some(arg => ['--seeds', '--focus', '--requests', '--scene-packs', '--hopes'].includes(arg))
+  )
     process.exitCode = main(argv);
   else {
     const args = argv.filter(a => !a.startsWith('--'));

@@ -4,7 +4,7 @@ import { ON_MAP, PEOPLE } from '../content/people.js';
 import { PLACE_WORDS } from '../content/deeds.js';
 import { WHY } from '../content/opinion.js';
 import { FEASTS } from '../content/almanac.js';
-import { dateOf, isFairDay } from '../content/calendar.js';
+import { CALENDAR, dateOf, isFairDay } from '../content/calendar.js';
 import { kindOf } from '../content/pantry.js';
 import {
   HOPES,
@@ -12,6 +12,7 @@ import {
   HOPE_LIFE,
   HOPE_CATEGORIES,
   HOPE_THINGS,
+  FEAST_TASKS,
   FEAST_GIFTS,
   MAKEUP_REASONS,
   HOPE_KINDS,
@@ -25,6 +26,7 @@ export const STATES = Object.freeze(['idle', 'saving', 'done', 'failed']);
 export const STAGE_WORDS = Object.freeze(['刚起念头', '攒到一半', '差最后一点']);
 const KIND_IDS = Object.freeze(['custom', ...Object.keys(HOPE_KINDS)]);
 const CAP_KEYS = Object.freeze(['env', 'deed', 'pair', 'settled']);
+const DEBT_WHYS = new Set(['welshed', 'overdue', 'refused', 'dunned']);
 
 const FEAST_FALLBACK_PLACE = Object.freeze({
   qixi: 'market',
@@ -72,7 +74,8 @@ function paramsOk(kind, p, id) {
       ON_MAP.includes(p.target) &&
       p.target !== id &&
       Object.hasOwn(WHY, p.why) &&
-      WHY[p.why].n < 0
+      WHY[p.why].n < 0 &&
+      !DEBT_WHYS.has(p.why)
     );
   }
   if (kind === 'fame') {
@@ -125,6 +128,19 @@ export const sourcesOf = (id, h) =>
   h.kind === 'custom' ? HOPES[id].sources : HOPE_KINDS[h.kind].sources;
 export const stageOf = (n, need) => HOPE_PACE.stages.filter(r => n >= Math.ceil(need * r)).length;
 
+/** 过了期限一半、进度还不到两成，当天就自己说一句算了并腾出名额。 */
+export function shouldAbandonEarly(id, h, day) {
+  if (h.state !== 'saving') return false;
+  const need = needOf(id, h);
+  const span =
+    h.kind === 'custom'
+      ? HOPES[id].days
+      : HOPE_KINDS[h.kind].reveal
+        ? Math.max(1, h.params.day - h.since)
+        : HOPE_KINDS[h.kind].days;
+  return day - h.since > span / 2 && h.n < need * HOPE_LIFE.giveUpRate;
+}
+
 /** 按性情挑说辞（热络/急躁/要强/勇敢偏张扬，怕生/沉稳/勤勉/知足偏收着说）。 */
 export function toneOf(tempers = []) {
   let loud = 0;
@@ -144,16 +160,18 @@ function tokensFor(id, h) {
   const feastName = feastId ? FEASTS[feastId].name : p.feast ? FEASTS[p.feast].name : '';
   const dayLabel = p.day ? (feastId ? FEASTS[feastId].name : '大集') : '';
   const whyLabel = p.why ? MAKEUP_REASONS[p.why] || WHY[p.why]?.label || '' : '';
+  const verb = thing?.verb || cat.verb;
   return {
     人名: PEOPLE[id].name,
     物件: thing ? thing.name : '',
     对方: p.target ? PEOPLE[p.target].name : '',
     节令: feastName,
+    节事: p.feast ? FEAST_TASKS[p.feast] || '' : '',
     日子: dayLabel,
     地点: p.place ? PLACE_WORDS[p.place] : '',
     缘由: whyLabel,
-    verb: cat.verb,
-    动词: cat.verb,
+    verb,
+    动词: verb,
     摆法: cat.show,
     看法: cat.judge,
     夸法: cat.praise,
@@ -171,7 +189,14 @@ export function hopeText(id, h, tempers = []) {
       stages: def.stages,
       preview: null,
       done: def.done,
-      fail: def.fail,
+      fail: {
+        ...def.fail,
+        giveUp: `${PEOPLE[id].name}望着案头摇了摇头，这一阵没凑动，{brief}的事先算了。`.replace(
+          '{brief}',
+          def.brief,
+        ),
+        giveUpSay: '“算了……这阵子一直没攒动，先放放吧。”',
+      },
     };
   }
   const def = HOPE_KINDS[h.kind];
@@ -193,6 +218,8 @@ export function hopeText(id, h, tempers = []) {
     fail: {
       story: put(def.fail.story),
       say: put(def.fail.say[tone]),
+      giveUp: put(def.fail.giveUp),
+      giveUpSay: put(def.fail.giveUpSay[tone]),
     },
   };
 }
@@ -272,6 +299,7 @@ function findMakeUpTarget(w, id, api, day, idx) {
       ON_MAP.includes(x.to) &&
       x.to !== id &&
       x.n < 0 &&
+      !DEBT_WHYS.has(x.why) &&
       (!x.until || x.until > day),
   );
   if (!notes.length) return null;
@@ -288,13 +316,28 @@ function findMakeUpTarget(w, id, api, day, idx) {
   return scored[0];
 }
 
+function thingSeasonOk(t, day) {
+  const d = dateOf(day);
+  if (t.seasons && !t.seasons.includes(d.season)) return false;
+  if (t.fromFeast) {
+    const f = FEASTS[t.fromFeast];
+    const order = d.season * CALENDAR.seasonDays + d.dayOfSeason;
+    const minOrder = f.season * CALENDAR.seasonDays + f.day;
+    if (order < minOrder) return false;
+  }
+  return true;
+}
+
 function pickThing(w, id, kind, day, idx) {
   const pool = Object.entries(HOPE_THINGS).filter(
-    ([, t]) => t.kinds.includes(kind) && t.who.includes(id),
+    ([, t]) => t.kinds.includes(kind) && thingSeasonOk(t, day) && t.who.includes(id),
   );
   const list = pool.length
     ? pool
-    : Object.entries(HOPE_THINGS).filter(([, t]) => t.kinds.includes(kind));
+    : Object.entries(HOPE_THINGS).filter(
+        ([, t]) => t.kinds.includes(kind) && thingSeasonOk(t, day),
+      );
+  if (!list.length) return null;
   const r = roll(w, STREAM.hopePick, day, idx, 77);
   return list[Math.floor(r * list.length)][0];
 }
@@ -326,13 +369,19 @@ export function pickNextHope(w, id, api, force = false) {
 
     if (kind === 'gear') {
       if (short > 0 || coins < 15) continue;
-      params = { thing: pickThing(w, id, kind, day, idx) };
+      const thing = pickThing(w, id, kind, day, idx);
+      if (!thing) continue;
+      params = { thing };
     } else if (kind === 'mend') {
       if (!recentSpent && fortune > 0 && stress < 15) continue;
-      params = { thing: pickThing(w, id, kind, day, idx) };
+      const thing = pickThing(w, id, kind, day, idx);
+      if (!thing) continue;
+      params = { thing };
     } else if (kind === 'craft') {
       if (who.tempers.includes('lazy')) continue;
-      params = { thing: pickThing(w, id, kind, day, idx) };
+      const thing = pickThing(w, id, kind, day, idx);
+      if (!thing) continue;
+      params = { thing };
     } else if (kind === 'makeUp') {
       const m = findMakeUpTarget(w, id, api, day, idx);
       if (!m) continue;
@@ -341,6 +390,7 @@ export function pickNextHope(w, id, api, force = false) {
     } else if (kind === 'fame') {
       if (who.tempers.includes('craven') || fortune < -1) continue;
       const thing = pickThing(w, id, kind, day, idx);
+      if (!thing) continue;
       const rev = findFameReveal(w, id, thing);
       if (!rev) continue;
       params = { thing, day: rev.day, place: rev.place };
@@ -352,7 +402,9 @@ export function pickNextHope(w, id, api, force = false) {
       feastWindow = rev.weight;
     } else if (kind === 'rest') {
       if (stress < 15 && who.ai.social >= 0) continue;
-      params = { thing: pickThing(w, id, kind, day, idx) };
+      const thing = pickThing(w, id, kind, day, idx);
+      if (!thing) continue;
+      params = { thing };
     }
 
     const r = roll(w, STREAM.hopePick, day, idx, k);

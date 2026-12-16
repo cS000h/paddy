@@ -101,8 +101,9 @@ test('锁定四十天批量请求，秋社次日纳入缺席风闻', () => {
     must(game, 'sleep');
   }
   // #235 过客参与村中日常，见闻的条目和次序有变，批量请求随之更新。
+  // #255 盼头成败（含过半未达两成放手）进见闻并调平分值，40 天批量请求随之更新。
   const digest = createHash('sha256').update(JSON.stringify(requests)).digest('hex');
-  assert.equal(digest, '471ff28eb5824c2276f3cb901808825a660b44504955a3205c9f5d203e76c416');
+  assert.equal(digest, '795cd6222e869cab27415549680a4bc6ebb3286c52ca792da6f561ceda147cc2');
 });
 
 test('插件启动时拒绝重复登记叙事来源', () => {

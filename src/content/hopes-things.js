@@ -8,6 +8,7 @@ export const HOPE_LIFE = Object.freeze({
   minCooldown: 4,
   maxPerRevealDay: 2,
   playerCapRate: 0.5,
+  giveUpRate: 0.2,
   pickThreshold: 12,
   pickJitter: 10,
   revealWindow: Object.freeze({ min: 7, max: 20, minSearch: 10, maxSearch: 30 }),
@@ -17,45 +18,52 @@ export const HOPE_LIFE = Object.freeze({
   }),
 });
 
-/** 物件类别：各自带动作词与夸法，「尝」「火候」只归吃食，「看」「笔法」只归字画手艺。 */
+/** 物件类别：各自带动作词与夸法，「尝」「火候」只归吃食，「看」「笔法」只归字画，「手艺/收口」归竹编渔网。 */
 export const HOPE_CATEGORIES = Object.freeze({
   food: Object.freeze({
-    verb: '端出',
+    verb: '端',
     show: '摆上',
     judge: '尝过',
     praise: '赞味道真地道',
     miss: '火候还是差了一点',
   }),
   tea: Object.freeze({
-    verb: '沏出',
+    verb: '带',
     show: '捧出',
     judge: '品过',
     praise: '夸茶汤清亮回甘',
     miss: '茶汤还是淡了些',
   }),
   craft: Object.freeze({
-    verb: '挂出',
-    show: '摊开',
+    verb: '拿',
+    show: '亮出',
     judge: '看过',
     praise: '夸手巧笔法稳',
     miss: '手艺笔法还差几分',
   }),
+  weave: Object.freeze({
+    verb: '拎',
+    show: '摊开',
+    judge: '看过',
+    praise: '夸结实又细密',
+    miss: '手艺收口还差几分',
+  }),
   tool: Object.freeze({
-    verb: '备好',
+    verb: '搬',
     show: '搬出',
     judge: '试过',
     praise: '夸结实又趁手',
     miss: '用料做工还差一截',
   }),
   fish: Object.freeze({
-    verb: '拎来',
+    verb: '拎',
     show: '挑出',
     judge: '瞧过',
     praise: '夸活蹦乱跳真肥实',
     miss: '个头成色还是差了些',
   }),
   quiet: Object.freeze({
-    verb: '寻去',
+    verb: '寻',
     show: '独坐',
     judge: '静心',
     praise: '心里总算松快',
@@ -63,19 +71,19 @@ export const HOPE_CATEGORIES = Object.freeze({
   }),
 });
 
-/** 物件表（短叫法，不堆虚词；每样自带 1–2 个对口礼）。 */
+/** 物件表（短叫法，不堆虚词；每样自带 1–2 个对口礼；部分物件看时令或起始节令）。 */
 // prettier-ignore
 export const HOPE_THINGS = Object.freeze({
   pickle:      { name: '老坛腌菜', cat: 'food',  kinds: ['craft', 'fame'], who: ['gui', 'shi', 'aman'], gifts: ['veg.qingcai', 'radish'] },
-  rice:        { name: '新米饭',   cat: 'food',  kinds: ['fame'],          who: ['shi', 'gui'],         gifts: ['newRice', 'rice'] },
-  melon:       { name: '鲜瓜果',   cat: 'food',  kinds: ['fame'],          who: ['aman', 'shi'],        gifts: ['cucumber', 'pumpkin'] },
+  rice:        { name: '新米饭',   cat: 'food',  kinds: ['fame'],          who: ['shi', 'gui'],         gifts: ['newRice', 'rice'], fromFeast: 'qiushe', seasons: [2, 3] },
+  melon:       { name: '鲜瓜果',   cat: 'food',  kinds: ['fame'],          who: ['aman', 'shi'],        gifts: ['cucumber', 'pumpkin'], seasons: [1, 2] },
   broth:       { name: '姜丝鱼汤', cat: 'food',  kinds: ['craft'],         who: ['gui', 'zhou'],        gifts: ['ginger', 'fish'] },
-  tea:         { name: '头茬茶',   cat: 'tea',   kinds: ['craft', 'fame'], who: ['yun', 'qiao', 'zhou'], gifts: ['tea'] },
-  herbTea:     { name: '山草茶',   cat: 'tea',   kinds: ['craft', 'fame'], who: ['yun', 'gui'],         gifts: ['herb', 'mugwort'] },
+  tea:         { name: '头茬茶',   cat: 'tea',   kinds: ['craft', 'fame'], who: ['yun', 'qiao', 'zhou'], gifts: ['tea'], seasons: [0] },
+  herbTea:     { name: '山草茶',   cat: 'tea',   kinds: ['craft', 'fame'], who: ['yun', 'gui'],         gifts: ['herb', 'mugwort'], seasons: [0, 1, 2] },
   fan:         { name: '画猫小扇', cat: 'craft', kinds: ['craft', 'fame'], who: ['qiao'],               gifts: ['lotusFlower', 'shard'] },
-  calligraphy: { name: '端正字幅', cat: 'craft', kinds: ['craft', 'fame'], who: ['qiao', 'shi'],        gifts: ['tea', 'oldCoin'] },
-  net:         { name: '细眼渔网', cat: 'craft', kinds: ['craft', 'gear'], who: ['zhou', 'aman'],       gifts: ['strip', 'willowTwig'] },
-  basket:      { name: '双耳竹筐', cat: 'craft', kinds: ['craft', 'gear'], who: ['shi', 'aman', 'yun'], gifts: ['strip', 'willowTwig'] },
+  calligraphy: { name: '端正字幅', cat: 'craft', kinds: ['craft', 'fame'], who: ['qiao', 'shi'],        gifts: ['tea', 'oldCoin'], verb: '挂' },
+  net:         { name: '细眼渔网', cat: 'weave', kinds: ['craft', 'gear'], who: ['zhou', 'aman'],       gifts: ['strip', 'willowTwig'] },
+  basket:      { name: '双耳竹筐', cat: 'weave', kinds: ['craft', 'gear'], who: ['shi', 'aman', 'yun'], gifts: ['strip', 'willowTwig'] },
   freshFish:   { name: '肥实河鱼', cat: 'fish',  kinds: ['fame'],          who: ['zhou', 'aman'],       gifts: ['ginger', 'fish'] },
   hoe:         { name: '新铁锄',   cat: 'tool',  kinds: ['gear'],          who: ['shi', 'yun'],         gifts: ['tea', 'oldCoin'] },
   jar:         { name: '大瓦罐',   cat: 'tool',  kinds: ['gear', 'mend'],  who: ['gui', 'yun'],         gifts: ['veg.qingcai', 'radish'] },
@@ -92,6 +100,25 @@ export const HOPE_THINGS = Object.freeze({
   boatRest:    { name: '渡口船头', cat: 'quiet', kinds: ['rest'],          who: ['zhou', 'aman'],       gifts: ['tea', 'ginger'] },
 });
 
+/** 每个节令具体张罗什么（从 content/almanac.js 的 note 与 prep 来）。 */
+// prettier-ignore
+export const FEAST_TASKS = Object.freeze({
+  newyear:   '备麦芽糖给娃拜年',
+  sheshu:    '摆春社长桌端社饭',
+  qingming:  '备米糕青柳去扫墓',
+  lixia:     '挂大秤煮蛋斗鸡蛋',
+  duanwu:    '包粽子顺道挂艾草',
+  qixi:      '杂货铺前摆桌穿针',
+  liqiu:     '搬竹匾晒秋炖锅肉',
+  zhongqiu:  '摆月饼挂灯笼赏月',
+  qiushe:    '替秋社长桌备新米',
+  chongyang: '备米糕热茶去登高',
+  lidong:    '支大锅熬热羊肉汤',
+  dongzhi:   '支蒸笼舂米蒸年糕',
+  laba:      '熬一大锅香甜腊八粥',
+  chuxi:     '支桌写春联摆年夜饭',
+});
+
 /** 节令对口礼（每节至多 2 样）。 */
 // prettier-ignore
 export const FEAST_GIFTS = Object.freeze({
@@ -102,18 +129,14 @@ export const FEAST_GIFTS = Object.freeze({
   laba: ['bean', 'chestnut'], chuxi: ['niangao', 'pork'],
 });
 
-/** 和好缘由在口语里的自然说法（兜底用 opinion.js 的 label）。 */
+/** 和好缘由在口语里的自然说法（排除钱债相关缘由，只留日常人情与处事摩擦）。 */
 export const MAKEUP_REASONS = Object.freeze({
-  welshed: '借钱拖着没还清',
-  overdue: '借钱过了约的日子',
   outburst: '冲人发过火',
   sceneCold: '碰上事没顺手帮一把',
   cool: '话赶话没顺着心思',
   tattled: '背后嚼过几句闲话',
   missed: '约好的事失了约',
   cancelled: '临时把约好的事推了',
-  refused: '开口周转时被回绝',
-  dunned: '上门催过账',
   hindered: '办事时暗里添了乱',
   shunned: '犯难时没人搭把手',
   snubbed: '站门口没请进门尝口菜',

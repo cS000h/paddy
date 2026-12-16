@@ -25,6 +25,7 @@ export const LABELS = {
   cope: '用毛病解闷',
   spent: '大开销',
   short: '钱不够',
+  hopeStarted: '盼头起念',
   hopeStage: '盼头进一段',
   hopeDone: '盼头办成',
   hopeFailed: '盼头办不成',
@@ -280,6 +281,57 @@ export function formatSummary(data) {
         ` 赖${n('welsh')} 憋不住${n('snap')}`,
     );
   }
+  if (data.hopes) lines.push('', ...formatHopesStats(data.hopes, meta.days));
   if (problems.length) lines.push('', '没守住的红线：', ...problems.map(p => `  ${p}`));
+  return lines;
+}
+
+/** 单组盼头汇总（按种类成败、起念总数、第 30/60/90 天进行中均数）。 */
+export function formatHopesStats(h, days, label = '盼头明细') {
+  const rows = [];
+  const totalFin = h.done + h.failed;
+  rows.push(
+    `${label}：起念 ${h.started}（人均 ${(h.started / (h.seeds * ON_MAP.length)).toFixed(2)} 桩），` +
+      `办成 ${h.done}，没成 ${h.failed}（提前放弃 ${h.gaveUp}），成功率 ${totalFin ? pct(h.done / totalFin, 1) : '0.0%'}`,
+  );
+  const marks = [30, 60, 90].filter(d => days >= d);
+  if (marks.length) {
+    const segs = marks.map(d => {
+      const xs = h.activeAt[d];
+      const lo = Math.min(...xs),
+        hi = Math.max(...xs);
+      return `第${d}天 ${mean(xs).toFixed(2)} [${lo}..${hi}]`;
+    });
+    rows.push(`  进行中均数：${segs.join(' / ')}`);
+  }
+  const byKind = Object.entries(h.byKind).map(([kind, k]) => {
+    const fin = k.done + k.failed;
+    const rate = fin ? pct(k.done / fin, 1) : '-';
+    return `  ${padEnd(kind, 12)}起 ${String(k.started).padStart(4)}  成 ${String(k.done).padStart(4)}  败 ${String(k.failed).padStart(4)}（放弃 ${String(k.gaveUp).padStart(3)}） ${rate}`;
+  });
+  return [...rows, ...byKind];
+}
+
+/** 两组盼头对比（玩家不管 vs 每桩 hopes.push(+30) 帮一次）。 */
+export function formatHopesCompare(off, on, days) {
+  const rateOf = h => (h.done + h.failed ? (100 * h.done) / (h.done + h.failed) : 0);
+  const diffPt = (rateOf(on) - rateOf(off)).toFixed(1);
+  const kinds = [...new Set([...Object.keys(off.byKind), ...Object.keys(on.byKind)])];
+  const lines = [
+    `=== 盼头两组对照（${off.seeds} 局 × ${days} 天）===`,
+    ...formatHopesStats(off, days, '玩家不管'),
+    ...formatHopesStats(on, days, '每桩帮一次(+30)'),
+    `对比：每桩帮一次成功率 ${rateOf(on).toFixed(1)}% vs 玩家不管 ${rateOf(off).toFixed(1)}%（+${diffPt} 个百分点）`,
+    '按种类对比（起念 / 成 / 败 / 成功率）：',
+  ];
+  for (const kind of kinds) {
+    const a = off.byKind[kind] || { started: 0, done: 0, failed: 0 };
+    const b = on.byKind[kind] || { started: 0, done: 0, failed: 0 };
+    const rA = a.done + a.failed ? pct(a.done / (a.done + a.failed), 1) : '-';
+    const rB = b.done + b.failed ? pct(b.done / (b.done + b.failed), 1) : '-';
+    lines.push(
+      `  ${padEnd(kind, 12)}不管：起${a.started} 成${a.done} 败${a.failed}(${rA}) ｜ 帮一次：起${b.started} 成${b.done} 败${b.failed}(${rB})`,
+    );
+  }
   return lines;
 }
