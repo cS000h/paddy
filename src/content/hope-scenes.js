@@ -75,6 +75,17 @@ export const HOPE_SCENES = Object.freeze({
   'hope.feastPrep.day': { kind: 'hope', hopeKind: 'feastPrep', phase: 'day', opts: show },
 });
 
+// 张罗的人不一定平常来这张图；借已有的站位，不凭空造地图坐标。
+export const HOPE_SHOW_SPOTS = Object.freeze({
+  field: ['shi.field', 'aman.field', 'shi.paddy'],
+  yard: ['gui.yard', 'shi.yard', 'gate.0', 'gate.1'],
+  creek: ['qiao.creek', 'yun.creek', 'south', 'west'],
+  tea: ['shi.tea', 'gui.tea', 'qiao.tea', 'aman.tea', 'yun.tea', 'zhou.tea'],
+  market: ['qiao.market', 'gui.market', 'aman.market', 'yun.stall0', 'yun.stall1'],
+  river: ['crowd.3', 'crowd.0', 'crowd.1', 'crowd.2', 'zhou.river', 'east', 'north'],
+  hill: ['yun.hill', 'south', 'west'],
+});
+
 export const HOPE_SCENE_RULE = Object.freeze({
   ahead: 3,
   fairSlots: [1, 2],

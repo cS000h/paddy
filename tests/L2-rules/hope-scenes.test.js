@@ -154,3 +154,28 @@ test('四桩都在进行时不提前补位，揭晓收工空出的名额按同�
   assert.equal(hope(g, 'yun').since, D);
   assert.equal(active(), 4);
 });
+
+test('端午两位不常去渡口的主持人能落到已有站位，走过去仍能捧场', () => {
+  const duanwu = 21;
+  let g = edit(sample(1, 'feastPrep', 58, 0, duanwu - 1), w => {
+    for (const id of ['aman', 'yun']) {
+      w.hopes[id] = {
+        ...w.hopes.gui,
+        since: duanwu - 10,
+        params: { feast: 'duanwu', day: duanwu, place: 'river' },
+      };
+    }
+    w.hopes.gui.state = 'failed';
+    w.hopes.gui.at = duanwu - 1;
+  });
+  must(g, 'sleep');
+  wait(g, 6 * 60);
+  const r = g.ask('residents').filter(p => ['aman', 'yun'].includes(p.id));
+  assert.equal(r.length, 2);
+  assert.ok(r.every(p => p.map === 'river' && Number.isInteger(p.x) && Number.isInteger(p.y)));
+  assert.notDeepEqual([r[0].x, r[0].y], [r[1].x, r[1].y]);
+  g = meet(g, 'aman');
+  const watch = choices(g, 'aman').find(o => o.input.pick === 'watch');
+  assert.equal(watch.input.id, 'hope.feastPrep.day');
+  must(g, watch.command, watch.input);
+});

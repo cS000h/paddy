@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEASTS } from '../../src/content/almanac.js';
+import { MAPS, walkable } from '../../src/content/maps/index.js';
+import { ON_MAP, mapOfPlace } from '../../src/content/people.js';
 import { ITEMS } from '../../src/content/items.js';
-import { HOPE_SCENES } from '../../src/content/hope-scenes.js';
+import { HOPE_SCENES, HOPE_SHOW_SPOTS } from '../../src/content/hope-scenes.js';
 import { SCENES } from '../../src/content/scenes.js';
 import { ATTRS } from '../../src/content/traits.js';
 import { FEAST_GIFTS, HOPE_THINGS } from '../../src/content/hopes-things.js';
-import { hopeSceneDef } from '../../src/sim/hope-scenes.js';
+import { hopeSceneDef, revealSpot } from '../../src/sim/hope-scenes.js';
 
 function check(kind, params, gifts, who = 'gui') {
   for (const phase of ['prep', 'day']) {
@@ -81,4 +83,28 @@ test('四件局面各项齐全，物件分类与各节令都填出通顺的台�
   const writing = prep('calligraphy', 'qiao').opts.find(o => o.key === 'give.oldCoin');
   assert.match(writing.label, /旧铜钱压纸角/);
   assert.deepEqual(writing.cost, { oldCoin: 2 });
+});
+
+test('每张揭晓场地的可走站位都认得，两人不重叠，不挪赴约或节令定点', () => {
+  for (const [place, anchors] of Object.entries(HOPE_SHOW_SPOTS)) {
+    const { spots } = MAPS[mapOfPlace(place)];
+    for (const key of anchors)
+      assert.ok(spots[key] && walkable(MAPS[mapOfPlace(place)], ...spots[key].slice(0, 2)), key);
+    for (const a of ON_MAP) {
+      for (const b of ON_MAP.filter(who => who !== a)) {
+        const r = { value: {}, spots: {}, fixed: {}, waiting: null };
+        const first = revealSpot(r, a, place);
+        assert.ok(first, place + ' ' + a);
+        r.value[a] = place;
+        r.spots[a] = first;
+        const second = revealSpot(r, b, place);
+        assert.ok(second, place + ' ' + b);
+        assert.notDeepEqual(spots[first].slice(0, 2), spots[second].slice(0, 2));
+        r.fixed[a] = { place, spot: first };
+        assert.equal(revealSpot(r, a, place), null);
+        r.waiting = b;
+        assert.equal(revealSpot(r, b, place), null);
+      }
+    }
+  }
 });

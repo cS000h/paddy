@@ -1,5 +1,7 @@
 // 用校验过的盼头参数展开局面。存档仍只存旧的局面五个字段，不存文案或场地。
 import { FEASTS } from '../content/almanac.js';
+import { MAPS, walkable } from '../content/maps/index.js';
+import { mapOfPlace } from '../content/people.js';
 import { HOPE_THINGS, FEAST_GIFTS, FEAST_GIFT_USES } from '../content/hopes-things.js';
 import {
   HOPE_SCENES,
@@ -7,6 +9,7 @@ import {
   HOPE_SCENE_THINGS,
   HOPE_SCENE_FEAST,
   HOPE_SCENE_FEAST_BITS,
+  HOPE_SHOW_SPOTS,
 } from '../content/hope-scenes.js';
 import { hopeWords } from './hopes-logic.js';
 import { feastOn } from './plugins/almanac.js';
@@ -14,6 +17,29 @@ import { feastOn } from './plugins/almanac.js';
 export function showSlots(day, place) {
   const f = FEASTS[feastOn(day)];
   return f?.place === place && f.slots.length ? f.slots : R.fairSlots;
+}
+
+/** 留住本来的聚人站位；新来的在场地已有的空位里挑，不能顶掉赴约或秋社定点。 */
+export function revealSpot(r, who, place) {
+  if (r.waiting === who || r.fixed[who]) return null;
+  const map = MAPS[mapOfPlace(place)];
+  const posKey = id => map.spots[id]?.slice(0, 2).join(',');
+  const taken = new Set(
+    Object.entries(r.value).flatMap(([id, at]) => {
+      if (id === who) return [];
+      const fixed = r.fixed[id];
+      const here = fixed?.place || at;
+      if (mapOfPlace(here) !== map.id) return [];
+      return [posKey(fixed?.spot || r.spots[id] || id + '.' + here)];
+    }),
+  );
+  const current = r.value[who] === place ? r.spots[who] : null;
+  return (
+    [current, who + '.' + place, ...HOPE_SHOW_SPOTS[place]].filter(Boolean).find(id => {
+      const pos = map.spots[id];
+      return pos && !taken.has(posKey(id)) && walkable(map, pos[0], pos[1]);
+    }) || null
+  );
 }
 
 export function sceneHope(w, e) {

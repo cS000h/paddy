@@ -29,7 +29,13 @@ import {
 import { witnessLine } from './witness.js';
 import { settleScenes } from '../scene-alone.js';
 import { HOPE_SCENES } from '../../content/hope-scenes.js';
-import { hopeSceneDef, hopeSceneStage, readyHopeScenes, sceneHope } from '../hope-scenes.js';
+import {
+  hopeSceneDef,
+  hopeSceneStage,
+  readyHopeScenes,
+  revealSpot,
+  sceneHope,
+} from '../hope-scenes.js';
 
 const IDS = Object.keys(SCENES);
 const rotate = (list, n) => list[Math.abs(n) % list.length];
@@ -222,7 +228,14 @@ export const scenes = {
         for (const e of w.scenes.live) {
           const def = stage(w, e);
           if (!def?.place || !def.slots.includes(slot) || e.until < w.clock.day) continue;
-          if (isHopeScene(e.id) && e.day !== w.clock.day) continue;
+          if (isHopeScene(e.id)) {
+            const spot = e.day === w.clock.day && revealSpot(r, e.a, def.place);
+            if (!spot) continue;
+            r.value[e.a] = def.place;
+            r.spots[e.a] = spot;
+            r.doing[e.a] = def.doing;
+            continue;
+          }
           if (r.waiting === e.a || !r.value[e.a]) continue;
           r.value[e.a] = def.place;
           if (def.spot) r.spots[e.a] = def.spot;
