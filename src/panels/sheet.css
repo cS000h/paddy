@@ -156,6 +156,22 @@
   transform: rotate(-45deg);
 }
 
+.sheet > h2,
+.book-page > h2,
+.folio-identity h2,
+.hero-name b,
+.folio-stamp,
+.sheet .fire-head h2,
+.feast-card-head h2,
+.cat-name,
+.speaker .who b {
+  font-family: var(--font-title);
+}
+
+.sheet h2 small {
+  font-family: var(--font-body);
+}
+
 /* 标题：贴在纸的上沿，滚动时还在 */
 .sheet > h2 {
   position: sticky;

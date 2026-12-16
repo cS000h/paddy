@@ -1,6 +1,6 @@
 @import './sheet.css';
 @import './encounter.css';
-/* 界面的样子跟着稻间走：宣纸、墨、朱砂，正文是宋体。纸是半透明的，世界能透出来，
+/* 界面的样子跟着稻间走：宣纸、墨、朱砂，标题用宋体，正文用系统字体。纸是半透明的，世界能透出来，
    清一些、薄一些，不压着画面；角都方一些，像裱起来的画和册页。常驻的几块在这里；各种小窗在 sheet.css。
    不用媒体查询：手机竖着拿时画面是转过来的，布局变化看平台层设在 #app 上的
    narrow（窄）、compact（矮，横着的手机）、tight（很矮，地址栏还占着一截）。 */
@@ -33,7 +33,11 @@
   --water: #5f8fa0; /* 水 */
   --peach: #a85d63; /* 心 */
   --shadow: 0 6px 18px rgba(36, 40, 42, 0.16);
-  --font: 'Dao Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-title: 'Dao Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-body:
+    'PingFang SC', 'Hiragino Sans GB', 'HarmonyOS Sans SC', 'HarmonyOS Sans', 'Noto Sans CJK SC',
+    'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'DengXian',
+    system-ui, sans-serif;
   --r: 3px; /* 按钮、小块的角 */
   --r-card: 4px; /* 纸面的角 */
   --safe-t: env(safe-area-inset-top, 0px);
@@ -55,7 +59,7 @@ body {
   overflow: hidden;
   background: #d9d3bf;
   color: var(--ink);
-  font-family: var(--font);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -webkit-user-select: none;
   user-select: none;
@@ -169,6 +173,7 @@ button:focus-visible {
 /* 一枚朱砂印：底是印泥，里面一圈细白边，边上斑驳 */
 .seal,
 .name-seal {
+  font-family: var(--font-title);
   display: grid;
   place-items: center;
   background: var(--cinnabar);
@@ -213,6 +218,7 @@ button:focus-visible {
 }
 
 .when b {
+  font-family: var(--font-title);
   display: block;
   font-size: 15px;
   font-weight: 600;
@@ -686,6 +692,7 @@ button:focus-visible {
 
 /* 那枚印：刻着按下去会做的事（两个字竖着排），按下去像盖章 */
 .do {
+  font-family: var(--font-title);
   position: absolute;
   right: calc(20px + var(--safe-r));
   bottom: calc(20px + var(--safe-b));
@@ -1040,6 +1047,7 @@ button:focus-visible {
 }
 
 .journal h2 {
+  font-family: var(--font-title);
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 600;
