@@ -4,11 +4,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { CALENDAR } from '../../src/content/calendar.js';
+import { MAPS, farmable, walkable } from '../../src/content/maps/index.js';
 import { KEY } from '../../src/platform/storage.js';
+import { TILE, facing } from '../../src/world/logic.js';
 import { frames, launch, root, serve } from './browser.js';
 import { must, newGame, settle } from '../helpers.js';
 
-const FIELD = { x: 8, y: 20, at: { x: 8, y: 19, dir: 'down' } };
+const FIELD = { x: 6, y: 19, at: { x: 6, y: 18, dir: 'down' } };
 
 test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确认照旧', async t => {
   const browser = await launch();
@@ -34,8 +36,7 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
   const saved = structuredClone(game.save());
   const world = saved.state.world;
   world.clock.minute = CALENDAR.dark - 40;
-  Object.assign(world.people.hero, FIELD.at);
-  Object.assign(world.land.yard.plots['8,20'], { weeds: true, bugs: true });
+  Object.assign(world.land.yard.plots['6,19'], { weeds: true, bugs: true });
   for (const [id, width, height, hasTouch] of [
     ['desktop', 1280, 800, false],
     ['tablet', 1024, 600, true],
@@ -48,6 +49,14 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => message.type() === 'error' && errors.push(message.text()));
     try {
+      const side = id === 'phone';
+      const at = side ? { x: 5, y: 19, dir: 'up' } : FIELD.at;
+      Object.assign(world.people.hero, at);
+      if (side) {
+        const front = facing(at.x, at.y, at.dir);
+        assert.equal(walkable(MAPS.yard, front.x, front.y), true);
+        assert.equal(farmable(MAPS.yard, front.x, front.y), false);
+      }
       await page.addInitScript(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), {
         key: KEY,
         data: saved,
@@ -55,23 +64,50 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
       await page.goto('http://127.0.0.1:' + server.address().port + '/?debug');
       await page.waitForFunction(() => window.__dao?.shell.get().hint?.verb === '拔草');
       await frames(page, 8);
-      const point = await page.evaluate(() => {
+      const sign = await page.evaluate(() => {
         const { world, platform } = window.__dao;
         const scene = world.scene();
         const tag = scene.children.getByName('plot-sign');
-        if (!tag.visible) throw Error('面前地块没有小签');
+        if (!tag.visible) throw Error('光标所选的地块没有小签');
         const { worldView, zoom } = scene.cameras.main;
         const x = Math.round((tag.x - worldView.x) * zoom);
         const y = Math.round((tag.y - worldView.y) * zoom - 24);
-        return platform.viewport.size().rotated ? { x: innerWidth - y, y: x } : { x, y };
+        const point = platform.viewport.size().rotated ? { x: innerWidth - y, y: x } : { x, y };
+        const css = getComputedStyle(document.getElementById('app')).getPropertyValue(
+          '--font-body',
+        );
+        const { x: tx, y: ty, kind } = scene.target();
+        return {
+          point,
+          target: { x: tx, y: ty, kind },
+          cursor: { x: scene.cursor.x, y: scene.cursor.y },
+          anchor: { x: tag.x, y: tag.y },
+          bodyFont: tag.list[2].style.fontFamily,
+          css,
+        };
       });
+      assert.deepEqual(sign.target, { x: FIELD.x, y: FIELD.y, kind: 'plot' });
+      assert.deepEqual(sign.cursor, { x: FIELD.x * TILE, y: FIELD.y * TILE });
+      assert.deepEqual(sign.anchor, { x: sign.cursor.x + TILE / 2, y: sign.cursor.y + 1 });
+      assert.ok(sign.css.trim());
+      assert.equal(sign.bodyFont, sign.css.trim().replace(/\s+/g, ' '));
+      const { point } = sign;
       const book = page.getByRole('dialog', { name: '看地' });
       assert.equal(await book.count(), 0);
       await page.screenshot({ path: path.join(dir, id + '-tag.png') });
+      if (side) await page.screenshot({ path: path.join(dir, 'phone-side-target-tag.png') });
       if (hasTouch) await page.touchscreen.tap(point.x, point.y);
       else await page.mouse.click(point.x, point.y);
       await book.waitFor({ state: 'visible' });
       assert.equal(await page.evaluate(() => window.__dao.shell.paused()), true);
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const { x, y } = window.__dao.shell.get().modal;
+          return { x, y };
+        }),
+        { x: FIELD.x, y: FIELD.y },
+      );
+      assert.equal(await book.locator('h2 small').textContent(), '约 3 日后可收');
       await book.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
       const box = await book.boundingBox();
       assert.ok(box.x >= -0.5 && box.x + box.width <= width + 0.5, id + ' 册页横向出界');
@@ -92,7 +128,8 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
       await book.locator('summary').click();
       assert.equal(await book.locator('details').getAttribute('open'), '');
       await book.locator('[data-kind="weed"]').click();
-      const crop = () => page.evaluate(() => window.__dao.game.ask('farm.detail', 8, 20));
+      const crop = () =>
+        page.evaluate(({ x, y }) => window.__dao.game.ask('farm.detail', x, y), FIELD);
       assert.equal((await crop()).weeds, false);
       assert.notEqual(await book.locator('.field-portrait > img').getAttribute('src'), artBefore);
       // 册页会暂停，关掉后“做”仍按昼夜和田况在捉虫与看地之间切换。
@@ -128,6 +165,7 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
       await page.locator('[data-do="field"]:visible').click();
       await book.waitFor({ state: 'visible' });
       assert.equal(await book.locator('h2').textContent(), '空地尚未下种');
+      assert.equal(await book.locator('h2 small').textContent(), '尚未下种');
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

@@ -3,7 +3,6 @@ import { SEED_TEXT } from '../content/sowing.js';
 import { seedLabel } from '../shell/seeds.js';
 import { CROPS, cropStage } from '../content/items.js';
 import { FIELD_WEATHER_TIP } from '../content/weather.js';
-import { dateOf } from '../content/calendar.js';
 import { FIELD_EFFECTS } from '../content/field-effects.js';
 import { button, actions, close, esc, title, para } from './html.js';
 import { itemImg } from './icons.js';
@@ -76,7 +75,7 @@ function oddsView(odds) {
 
 function harvestText(p) {
   if (!p.crop) return '尚未下种';
-  if (p.resumes) return p.resumes;
+  if (p.paused) return '暂缓生长';
   if (!p.daysLeft) return '今日可收';
   return '约 ' + p.daysLeft + ' 日后可收';
 }
@@ -98,12 +97,9 @@ function statusRows(p) {
 }
 
 export function fieldView(field, game, at) {
-  const { x, y, confirm, planted } = field;
+  const { x, y, confirm } = field;
   const p = game.ask('farm.detail', x, y);
   if (!p) return title('看地');
-  const date = planted ? dateOf(planted) : null;
-  const sowed = date ? `${date.seasonName}第 ${date.dayOfSeason} 日种下` : '播种日期未记';
-  const small = p.crop ? sowed + ' · ' + harvestText(p) : harvestText(p);
   const progress = Array.from({ length: p.days }, (_, i) =>
     i < p.age ? '<i class="grown"></i>' : '<i></i>',
   ).join('');
@@ -137,7 +133,7 @@ export function fieldView(field, game, at) {
     : '';
   const issue = p.bugs ? '<span class="field-plot-issue">有虫</span>' : '';
   return (
-    title(p.name, small) +
+    title(p.name, harvestText(p)) +
     `<div class="field-spread">
     <div class="field-notes">
       <dl class="field-status">${statusRows(p)}</dl>${oddsView(p.odds)}

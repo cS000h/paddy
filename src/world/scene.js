@@ -176,7 +176,6 @@ export class VillageScene extends Phaser.Scene {
   }
   frame(time, delta) {
     this.inspectField();
-    this.plotTag.frame();
     animatePlotMarks(this, time);
     this.ambient.update(time, delta);
     this.extras.frame(delta);
@@ -197,9 +196,9 @@ export class VillageScene extends Phaser.Scene {
     const move = intents.move();
     // 演着一件活时推摇杆、按方向键：戏就此收场，人照着走
     if ((move.x || move.y) && this.performer.active && !shell.paused()) this.performer.stop();
-    if (this.busy) return;
-    if (shell.paused()) {
-      this.player.animate(false);
+    if (this.busy || shell.paused()) {
+      this.plotTag.frame(null);
+      if (!this.busy) this.player.animate(false);
       return;
     }
     if (move.x || move.y) {
@@ -219,6 +218,7 @@ export class VillageScene extends Phaser.Scene {
   updateHint() {
     const { game, shell } = this.deps;
     const t = this.target();
+    this.plotTag.frame(t);
     const { tool, seed, manualTool, held } = shell.get();
     const key = [t.kind, t.person?.id, t.x, t.y, tool, seed, manualTool, held, game.revision()];
     if (key.join(':') === this.hintKey) return;
@@ -262,7 +262,6 @@ export class VillageScene extends Phaser.Scene {
         map: this.map.id,
         dir: this.player.dir,
         confirm: 0,
-        planted: this.plotTag.planted(t),
       },
     });
   }
