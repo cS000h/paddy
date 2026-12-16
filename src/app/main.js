@@ -15,11 +15,10 @@ import { createGame } from '../port/game.js';
 import { OldSaveError } from '../port/save.js';
 import { createWebPlatform } from '../platform/web.js';
 import { createIntents } from '../shell/intents.js';
-import { createShellState } from '../shell/state.js';
+import { createShellState, TOOLBAR_TOOLS } from '../shell/state.js';
 import { createWorld } from '../world/index.js';
 import { createPanels } from '../panels/index.js';
 import { CALENDAR } from '../content/calendar.js';
-import { TOOLS } from '../content/items.js';
 import { MAPS } from '../content/maps/index.js';
 import { createProblems } from './problems.js';
 import { showFallback } from './fallback.js';
@@ -206,7 +205,6 @@ function start() {
     here,
     report,
     spot: who => world.headOnScreen(who),
-    fieldScreen: peek => world.scene()?.fieldScreen(peek),
     skipFeast: () => world.scene()?.feast?.skip(),
   });
   document.getElementById('boot')?.remove();
@@ -222,7 +220,9 @@ function start() {
   if (loadProblem) actions.saves();
 
   intents.on('tool', data => {
-    const id = data.id || TOOLS[data.index]?.id;
+    const id = data.id
+      ? TOOLBAR_TOOLS.find(t => t.id === data.id)?.id
+      : TOOLBAR_TOOLS[data.index]?.id;
     if (id && !shell.paused())
       shell.set({ tool: id, manualTool: !(shell.get().manualTool && shell.get().tool === id) });
   });

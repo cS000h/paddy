@@ -155,12 +155,13 @@ test('外壳状态：有变化才通知；有小窗就算暂停；工具可以�
   assert.equal(shell.paused(), false);
   shell.set({ modal: { kind: 'sleep' } });
   assert.equal(shell.paused(), true);
-  shell.stepTool(1);
-  assert.equal(shell.get().tool, 'hand');
+  // 徒手仍用于自动采收，手动切换只在三件底栏工具之间循环。
   shell.stepTool(1);
   assert.equal(shell.get().tool, 'hoe');
   shell.stepTool(-1);
-  assert.equal(shell.get().tool, 'hand');
+  assert.equal(shell.get().tool, 'can');
+  shell.stepTool(-1);
+  assert.equal(shell.get().tool, 'seed');
 });
 
 test('寻路：绕开挡路的东西；走不到返回 null；起点就是终点返回空', () => {

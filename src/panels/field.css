@@ -1,135 +1,134 @@
-.field-peek {
-  position: absolute;
-  z-index: 5;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(310px, calc(100% - 12px));
-  max-height: calc(100% - 12px);
-  overflow: auto;
-  padding: 7px 9px;
-  border: 2px solid #846446;
-  border-radius: 4px;
-  background: #fff4da;
-  color: #493a2a;
-  font-size: 13px;
-  line-height: 1.35;
-  pointer-events: auto;
+/* 田地册页沿用居中小窗，只收窄纸页和改内容排版。 */
+.frame[data-kind='fieldSheet'] {
+  width: min(462px, 100%);
 }
-
-.field-peek header,
-.field-actions {
+.frame[data-kind='fieldSheet'] > .x {
+  background: var(--cinnabar);
+}
+.frame[data-kind='fieldSheet'] > .x::before,
+.frame[data-kind='fieldSheet'] > .x::after {
+  background: var(--moon);
+}
+.field-progress {
+  display: flex;
+  gap: 3px;
+  margin: 3px 0 9px;
+}
+.field-progress i {
+  flex: 1;
+  height: 4px;
+  background: var(--mist-2);
+}
+.field-progress .grown {
+  background: var(--sprout);
+}
+.field-status {
+  margin: 0;
+}
+.field-status > div {
+  display: grid;
+  grid-template-columns: 3.15em minmax(0, 1fr);
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.field-status dt {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-weight: 600;
 }
-
-.field-peek header strong {
-  color: #483522;
+.field-status dd {
+  margin: 0;
 }
-
-.field-peek header button:last-child {
-  margin-left: auto;
+.field-status .field-warn {
+  color: var(--cinnabar);
 }
-
-.field-peek button {
-  display: inline-block;
-  padding: 2px 5px;
-  color: inherit;
-  border: 1px solid #c6a980;
-  background: #fbebc8;
-  font: inherit;
+.frame[data-kind='fieldSheet'] details {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+  font-size: 13px;
 }
-
-.field-peek .field-uproot {
-  color: #756351;
-  background: transparent;
-}
-
-.field-growth {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.field-growth i {
-  width: 6px;
-  height: 8px;
-  border: 1px solid #a39984;
-  background: #e5dbc6;
-}
-
-.field-growth .grown {
-  background: #86a15c;
-}
-
-.field-effects {
-  margin: 5px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.field-effects span {
-  display: inline-block;
-  width: 14px;
-}
-
-.field-effects .good {
-  color: #52623e;
-}
-
-.field-effects .warn,
-.field-effects .bad {
-  color: #8e381d;
-}
-
-.field-peek p {
-  margin: 4px 0 0;
-}
-
-.field-peek summary {
-  margin-top: 4px;
+.frame[data-kind='fieldSheet'] summary {
   cursor: pointer;
 }
-
-.field-peek .field-expand {
-  display: none;
+.field-care {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 4px 0 7px;
+}
+.field-care button {
+  min-height: 30px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.field-care small {
+  margin-left: 5px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.field-care .field-uproot {
+  color: var(--cinnabar);
 }
 
-.compact .field-peek:not([data-expanded='true']) > :not(header),
-.field-short:not([data-expanded='true']) > :not(header) {
-  display: none;
+.field-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
 }
 
-.compact .field-peek .field-expand,
-.field-short .field-expand {
-  display: inline-block;
+.field-portrait {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  padding: 0 0 4px 12px;
+  border-left: 1px solid var(--line);
 }
 
-.compact .field-peek[data-expanded='true'],
-.field-short[data-expanded='true'] {
-  width: min(205px, calc(100% - 12px));
-  max-height: 40%;
-}
-.field-effects .field-icon {
-  width: 8px;
-  height: 8px;
-  margin: 0 4px 0 1px;
-  border: 1px solid currentColor;
-  vertical-align: 1px;
+.field-portrait > img {
+  width: 100%;
+  max-width: 144px;
+  height: auto;
+  display: block;
+  margin: 1px auto;
+  image-rendering: pixelated;
 }
 
-.field-icon[data-effect='water'] {
-  border-radius: 65% 65% 65% 10%;
-  transform: rotate(-45deg);
+.field-plot-issue {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 5px;
+  background: var(--cinnabar);
+  color: var(--moon);
+  border-radius: 2px;
+  font-size: 11px;
 }
 
-.field-icon[data-effect='fert'] {
-  box-shadow: inset 0 -3px currentColor;
+.field-portrait .field-progress {
+  max-width: 128px;
+  margin: 8px auto 4px;
 }
 
-.field-icon[data-effect='pests'] {
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 2px #fff4da,
-    inset 0 0 0 5px currentColor;
+.field-status img {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.tight .field-spread {
+  gap: 11px;
+}
+
+.tight .field-status > div {
+  padding-block: 3px;
 }

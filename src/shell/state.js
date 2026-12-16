@@ -3,6 +3,9 @@
 import { TOOLS } from '../content/items.js';
 import { notifyAll } from './notify.js';
 
+// 采收由地块自动决定，手动切换和底栏只用其余三件。
+export const TOOLBAR_TOOLS = Object.freeze(TOOLS.filter(t => t.id !== 'hand'));
+
 /**
  * @param {object} [options]
  * @param {(error: unknown, where: string) => void} [options.onError]
@@ -12,13 +15,13 @@ export function createShellState({ onError = null } = {}) {
   let state = Object.freeze({
     seed: null,
     seedBar: false,
-    tool: TOOLS[0].id, // 当前工具
+    facingFarmable: false, // 光标吸到身边的地也算
+    tool: TOOLBAR_TOOLS[0].id, // 当前工具
     manualTool: false,
     held: null, // 拿在手里的是行囊里哪一格（pack 查询里 slots 的 key），null 是空着手
     servings: null, // 灶台上一锅拨几份，记着上回选的；null 是照下锅几样定
     journal: false, // 手记是否打开，不进存档
     modal: null, // 弹着的东西：null，或 {kind: 'talk' | 'sleep' | 'sign' | 'notes', …}
-    peek: null, // 看地小卡跟着地块和站位走，不影响暂停
     hint: null, // 面前这一格能做什么：{text, ok}
     feastPick: null, // 还没确认的宴席选择，不进存档
     feastStage: false, // 开席放映期间隐藏事件线索提示
@@ -33,10 +36,7 @@ export function createShellState({ onError = null } = {}) {
     /** 改一部分状态；没有变化就不通知。 */
     set(patch) {
       const next = { ...state, ...patch };
-      if (next.modal) {
-        next.peek = null;
-        next.journal = false;
-      }
+      if (next.modal) next.journal = false;
       if (Object.keys(next).every(k => next[k] === state[k])) return;
       state = Object.freeze(next);
       notifyAll(listeners, [state], onError, 'shell');
@@ -62,8 +62,9 @@ export function createShellState({ onError = null } = {}) {
     },
     /** 换到工具栏上的前一件或后一件。 */
     stepTool(by) {
-      const index = TOOLS.findIndex(t => t.id === state.tool);
-      api.set({ tool: TOOLS[(index + by + TOOLS.length) % TOOLS.length].id, manualTool: true });
+      const tools = TOOLBAR_TOOLS;
+      const index = tools.findIndex(t => t.id === state.tool);
+      api.set({ tool: tools[(index + by + tools.length) % tools.length].id, manualTool: true });
     },
   };
   return Object.freeze(api);

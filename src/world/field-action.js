@@ -14,7 +14,6 @@ export function fieldAction(scene, t, state, tool, care, verb) {
       : game.ask('farm.why', tool, t.x, t.y, at, selected?.seed);
   const cost = costText(game.ask('action.cost', tool));
   const text =
-    (reason || `${toolVerb(tool)} · ${selected ? CROPS[selected.crop].name + ' · ' : ''}${cost}`) +
-    (care ? ` · ${care}` : '');
+    reason || `${toolVerb(tool)} · ${selected ? CROPS[selected.crop].name + ' · ' : ''}${cost}`;
   return { tool, seed: selected?.seed, text, verb, ok: !reason, care: !!care };
 }

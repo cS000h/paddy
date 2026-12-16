@@ -1,12 +1,12 @@
 // 看天、挑菜种、看一格地并照料它。
 import { SEED_TEXT } from '../content/sowing.js';
 import { seedLabel } from '../shell/seeds.js';
-import { CROPS, SOIL } from '../content/items.js';
+import { CROPS, cropStage } from '../content/items.js';
 import { FIELD_WEATHER_TIP } from '../content/weather.js';
-import { CALENDAR } from '../content/calendar.js';
 import { FIELD_EFFECTS } from '../content/field-effects.js';
 import { button, actions, close, esc, title, para } from './html.js';
 import { itemImg } from './icons.js';
+import { fieldPicture, fieldIcon } from './field-picture.js';
 
 export function weatherView(m, game) {
   const w = game.ask('weather');
@@ -73,56 +73,73 @@ function oddsView(odds) {
     ${para(parts.join('　') + edge, 'aside')}</details>`;
 }
 
-export function fieldView(peek, game, at) {
-  const { x, y, confirm } = peek;
-  const p = game.ask('farm.detail', x, y);
-  if (!p) return '';
-  const growth = p.resumes
-    ? FIELD_EFFECTS.season(p.resumes)
-    : p.daysLeft === null
-      ? '等你下种'
-      : p.daysLeft === 0
-        ? '能收了'
-        : p.daysLeft === 1
-          ? '明早能收'
-          : `再长 ${p.daysLeft} 日`;
-  const dots = Array.from(
-    { length: p.days },
-    (_, i) => `<i class="${!p.paused && i < p.age ? 'grown' : ''}"></i>`,
-  ).join('');
-  const effects = p.effects
-    .filter(e => e.id !== 'season')
+function harvestText(p) {
+  if (!p.crop) return '尚未下种';
+  if (p.paused) return '暂缓生长';
+  if (!p.daysLeft) return '今日可收';
+  return '约 ' + p.daysLeft + ' 日后可收';
+}
+
+function statusRows(p) {
+  const water = p.effects.find(e => e.id === 'water');
+  const fert = p.effects.find(e => e.id === 'fert');
+  return [
+    ['water', '水', water?.text || FIELD_EFFECTS[p.soil], ['bad', 'warn'].includes(water?.tone)],
+    ['fert', '肥', fert?.text, ['bad', 'warn'].includes(fert?.tone)],
+    ['bugs', '虫', p.bugs ? FIELD_EFFECTS.bugs.replace(/^有虫：/, '') : '未见虫害', p.bugs],
+    ['weeds', '草', p.weeds ? FIELD_EFFECTS.weeds.replace(/^有草：/, '') : '没有杂草', p.weeds],
+  ]
     .map(
-      e =>
-        `<li class="${esc(e.tone)}"><span class="field-icon" data-effect="${esc(e.id)}" aria-hidden="true"></span>
-      ${esc(e.text)}</li>`,
+      ([kind, key, text, warn]) => `<div class="${warn ? 'field-warn' : ''}">
+    <dt>${fieldIcon(kind)}${esc(key)}</dt><dd>${esc(text ?? '')}</dd></div>`,
     )
     .join('');
+}
+
+export function fieldView(field, game, at) {
+  const { x, y, confirm } = field;
+  const p = game.ask('farm.detail', x, y);
+  if (!p) return title('看地');
+  const progress = Array.from({ length: p.days }, (_, i) =>
+    i < p.age ? '<i class="grown"></i>' : '<i></i>',
+  ).join('');
   const farm = ['can', 'hand'].map(kind => ({
     kind,
     reason: game.ask('farm.why', kind, x, y, at),
     cost: game.ask('action.cost', kind),
   }));
   const energy = game.ask('hero').energy;
-  const buttons = [...farm, ...p.options]
+  const care = [...farm, ...p.options]
     .filter(o => !o.reason && o.cost.value <= energy)
     .map(o => {
       const label = o.kind === 'uproot' && confirm ? '再点一下铲掉' : CARE[o.kind];
-      return button('fieldCare', `${label} · ${o.cost.value} 体力`, {
+      return button('fieldCare', label, {
         data: { kind: o.kind },
         cls: o.kind === 'uproot' ? 'field-uproot' : '',
+        html: `<span>${esc(label)}</span><small>${o.cost.value} 体力</small>`,
       });
     })
     .join('');
-  const night = p.bugs && p.options.some(o => o.kind === 'bugs' && o.reason);
-  return `<header><strong>${esc(p.name)}</strong>
-      <span class="field-growth" aria-hidden="true">${dots}</span><span>${esc(growth)}</span>
-      ${button('fieldExpand', '展开', { cls: 'field-expand' })}
-      ${button('fieldClose', '×', { title: '收起看地卡' })}</header>
-    <ul class="field-effects">${effects}</ul>
-    <div class="field-actions">${buttons}</div>
-    ${night ? para(FIELD_EFFECTS.night) : ''}
-    ${!p.drained ? para(FIELD_EFFECTS.drain) : ''}
-    ${!p.fed ? para(FIELD_EFFECTS.manure(2, SOIL.fertRich)) : ''}
-    ${oddsView(p.odds)}`;
+  const picture = fieldPicture({
+    crop: p.crop,
+    stage: p.crop ? cropStage(p.crop, p.age) : -1,
+    soil: p.soil,
+    weeds: p.weeds,
+    bugs: p.bugs,
+    paused: p.paused,
+  });
+  const growth = p.crop
+    ? `<div class="field-progress" aria-label="已长 ${p.age} / ${p.days} 日">${progress}</div>`
+    : '';
+  const issue = p.bugs ? '<span class="field-plot-issue">有虫</span>' : '';
+  return (
+    title(p.name, harvestText(p)) +
+    `<div class="field-spread">
+    <div class="field-notes">
+      <dl class="field-status">${statusRows(p)}</dl>${oddsView(p.odds)}
+      <div class="field-care">${care}</div>
+    </div>
+    <figure class="field-portrait">${picture}${issue}${growth}</figure>
+  </div>`
+  );
 }

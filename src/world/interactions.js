@@ -226,8 +226,7 @@ export function hintFor(scene, t) {
   const state = shell.get();
   const tool = state.manualTool ? state.tool : fieldTool(plot);
   const care = careNote(plot);
-  if (!tool)
-    return { text: care || '看看这格地', verb: '看地', tool: null, ok: true, care: !!care };
+  if (!tool) return { text: '查看这格地', verb: '看地', tool: null, ok: true, care: !!care };
   if (tool === 'weed' || tool === 'bugs') {
     const cost = game.ask('action.cost', tool);
     const option = plot?.options.find(o => o.kind === tool);
