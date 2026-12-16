@@ -42,6 +42,9 @@ export const WHY = Object.freeze({
   shunned:   { label: '犯难时你装没看见', n: -5, days: 20,   stack: 2 },
   pitched:   { label: '出力帮过他',     n: 8,   days: 40,   stack: 2 },
   backed:    { label: '帮他圆过心愿',   n: 12,  days: 90,   stack: 1 }, // 盼头（sim/plugins/hopes.js）
+  madeUp:    { label: '把旧疙瘩说开了', n: 12,  days: 90,   stack: 1 },
+  fameGood:  { label: '露脸那回真体面', n: 6,   days: 45,   stack: 1 },
+  feastGood: { label: '过节张罗得周全', n: 6,   days: 45,   stack: 1 },
   hindered:  { label: '给他使过绊子',   n: -15, days: 60,   stack: 1 },
   // 借、还、帮、传（sim/plugins/ledger.js）
   lent:      { label: '手紧时借过钱',   n: 8,   days: 60,   stack: 2 },

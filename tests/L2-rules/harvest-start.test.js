@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
+import { SAVE_VERSION } from '../../src/sim/index.js';
 import { createHarvestSave } from '../../src/port/harvest-start.js';
 import { FIRST_SHEET } from '../../src/shell/settle.js';
 import { HARVEST_START } from '../../src/content/settle.js';
@@ -43,7 +44,7 @@ test('秋社清早不是静态快照：同一落脚单和种子可复现，十�
   for (let seed = 1; seed <= 10; seed++) {
     const saved = start(seed);
     const g = createGame({ saved, debug: true });
-    assert.equal(saved.version, 57);
+    assert.equal(saved.version, SAVE_VERSION);
     assert.deepEqual(g.save(), saved);
     const { season, dayOfSeason, minute } = g.ask('clock');
     assert.deepEqual([season, dayOfSeason, minute], [2, 10, 360]);

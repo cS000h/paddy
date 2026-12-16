@@ -25,6 +25,23 @@ function v56Tempers(id) {
 }
 
 export const RECENT = {
+  57(state) {
+    const { world } = state;
+    world.meta.version = 58;
+    for (const h of Object.values(world.hopes)) {
+      Object.assign(h, {
+        kind: 'custom',
+        params: {},
+        round: h.state === 'idle' && h.since === 0 ? 0 : 1,
+        playerN: 0,
+        gifted: false,
+        capDay: 0,
+        caps: {},
+        mark: 0,
+      });
+    }
+    return state;
+  },
   56(state) {
     const { world } = state;
     const { visitors } = world;
