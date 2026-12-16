@@ -1,9 +1,10 @@
 // 常驻在画面上的几块：左上的日期、天气和“下一步”，右上的身体四样、铜钱和几个按钮，下方的工具栏，
-// 右下那枚“做”的印（触屏时）。下方那排是随身行囊，一格一样东西；在自家院里时左边多出四件农具。
+// 右下那枚“做”的印（触屏时）。行囊位置固定，院里的三件农具随光标、选种和手动锁定显隐。
 //骨架只建一次，之后只改变了的字和数——原来每走一次时就把
 // 工具栏整个重建，手机上会顿一下，手指正按着的按钮也会被换掉，点了没反应。
 import { selectSeed } from '../shell/seeds.js';
-import { TOOLS, ITEMS } from '../content/items.js';
+import { TOOLBAR_TOOLS } from '../shell/state.js';
+import { ITEMS } from '../content/items.js';
 import { heroPortraitUrl, toolIconUrl, itemIconUrl, uiIconUrl } from './icons.js';
 import { servedImg } from './stove-picture.js';
 import { termOf } from '../content/calendar.js';
@@ -92,8 +93,8 @@ export const HUD_HTML = `
       ${navKey('journal', '手记')}${navKey('menu', '菜单')}
     </nav>
   </div>
-  <nav class="toolbar" data-id="toolbar"><span class="farm" data-id="farm">${TOOLS.map(toolButton).join('')}
-    <span class="tool-mode" data-id="mode" hidden>手选 · 再点解锁</span><button class="chip" data-do="seeds">选种</button><button class="chip" data-do="field">看地</button><span class="sep"></span></span>
+  <nav class="toolbar" data-id="toolbar"><span class="farm" data-id="farm" inert>${TOOLBAR_TOOLS.map(toolButton).join('')}
+    <span class="tool-mode" data-id="mode" hidden>手选 · 再点解锁</span><button class="chip" data-do="seeds">选种</button><button class="chip" data-do="field">看地</button></span>
     <span class="slots" data-id="slots" role="group"></span>
   </nav>`;
 
@@ -118,7 +119,7 @@ function syncTools(el, game, state) {
   const seed = choice?.seed;
   const home = game.ask('home');
   const badge = { seed: choice ? String(choice.n) : '', can: `${home.can}` };
-  for (const tool of TOOLS) {
+  for (const tool of TOOLBAR_TOOLS) {
     const button = el.toolbar.querySelector(`[data-tool="${tool.id}"]`);
     const isSeed = tool.id === 'seed';
     attr(
@@ -133,6 +134,9 @@ function syncTools(el, game, state) {
 
 /** 工具栏上哪件工具拿在手里、行囊里拿起的是哪格；面前那格地要照料时，“看地”点上一点朱砂。 */
 export function syncToolbar(el, state) {
+  const showFarm =
+    el.farm.dataset.map === 'yard' && (state.facingFarmable || state.seedBar || state.manualTool);
+  el.farm.inert = !showFarm;
   el.mode.hidden = !state.manualTool;
   for (const button of el.toolbar.querySelectorAll('button')) {
     if (button.dataset.slot) {
@@ -215,8 +219,7 @@ export function renderHud(el, { game, shell }) {
   lowWords(el, body, clock.day, shell);
   put(el.coins, String(game.ask('home').coins));
   const pack = game.ask('pack');
-  // 农具在自家院子这张图上（篱笆里和菜地）摆出来，出了门收起
-  el.farm.hidden = game.ask('hero').map !== 'yard';
+  el.farm.dataset.map = hero.map;
   syncSlots(el, pack);
   syncTools(el, game, shell.get());
   syncToolbar(el, shell.get());

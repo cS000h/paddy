@@ -503,6 +503,28 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await p.waitForTimeout(250);
       await shot(p, session === desk ? 'm5-weather-desktop.png' : 'm5-weather-phone.png');
       await p.locator('[data-do="close"]').click();
+      // 离地时农具收起。最后一步向南走到田边，能点锄头和选种，又不会提前锄地。
+      const slots = () =>
+        p.locator('.toolbar .slot').evaluateAll(nodes =>
+          nodes.map(node => {
+            const { x, y } = node.getBoundingClientRect();
+            return [x, y];
+          }),
+        );
+      const before = await slots();
+      assert.ok(before.length > 0);
+      await tap(p, 8, 17);
+      await until(p, () => {
+        const hero = window.__dao.world.scene().player;
+        return !hero.path.length && hero.tile.x === 8 && hero.tile.y === 17;
+      });
+      await tap(p, 8, 18);
+      await until(p, () => {
+        const scene = window.__dao.world.scene();
+        const t = scene.target();
+        return !scene.player.path.length && t.kind === 'plot' && t.x === 8 && t.y === 19;
+      });
+      assert.deepEqual(await slots(), before, '走到菜地亮出农具，行囊每格位移为零');
       if (session === wide) {
         // 手机这一局还没锄过 (8,20)：先拿起锄头把它锄松，下面才有地可看、可开沟
         await p.locator('.toolbar [data-tool="hoe"]').tap();

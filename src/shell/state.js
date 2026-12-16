@@ -3,6 +3,9 @@
 import { TOOLS } from '../content/items.js';
 import { notifyAll } from './notify.js';
 
+// 采收由地块自动决定，手动切换和底栏只用其余三件。
+export const TOOLBAR_TOOLS = Object.freeze(TOOLS.filter(t => t.id !== 'hand'));
+
 /**
  * @param {object} [options]
  * @param {(error: unknown, where: string) => void} [options.onError]
@@ -12,7 +15,8 @@ export function createShellState({ onError = null } = {}) {
   let state = Object.freeze({
     seed: null,
     seedBar: false,
-    tool: TOOLS[0].id, // 当前工具
+    facingFarmable: false, // 光标吸到身边的地也算
+    tool: TOOLBAR_TOOLS[0].id, // 当前工具
     manualTool: false,
     held: null, // 拿在手里的是行囊里哪一格（pack 查询里 slots 的 key），null 是空着手
     servings: null, // 灶台上一锅拨几份，记着上回选的；null 是照下锅几样定
@@ -62,8 +66,9 @@ export function createShellState({ onError = null } = {}) {
     },
     /** 换到工具栏上的前一件或后一件。 */
     stepTool(by) {
-      const index = TOOLS.findIndex(t => t.id === state.tool);
-      api.set({ tool: TOOLS[(index + by + TOOLS.length) % TOOLS.length].id, manualTool: true });
+      const tools = TOOLBAR_TOOLS;
+      const index = tools.findIndex(t => t.id === state.tool);
+      api.set({ tool: tools[(index + by + tools.length) % tools.length].id, manualTool: true });
     },
   };
   return Object.freeze(api);

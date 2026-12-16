@@ -224,6 +224,9 @@ export class VillageScene extends Phaser.Scene {
     const key = [t.kind, t.person?.id, t.x, t.y, tool, seed, manualTool, held, game.revision()];
     if (key.join(':') === this.hintKey) return;
     this.hintKey = key.join(':');
+    // 与按下“做”共用目标，面前是路时也可能选中身边的菜地。
+    const facingFarmable = t.kind === 'plot' && farmable(this.map, t.x, t.y);
+    if (shell.get().facingFarmable !== facingFarmable) shell.set({ facingFarmable });
     const hint = hintFor(this, t);
     const old = shell.get().hint;
     if (
