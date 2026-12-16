@@ -5,7 +5,7 @@ import { wardrobeView, clothView } from './wardrobe.js';
 import { chestView } from './chest.js';
 import { savesView } from './saves.js';
 import { marketView, teaView } from './market.js';
-import { weatherView } from './field.js';
+import { fieldView, weatherView } from './field.js';
 import { bookView } from './book.js';
 import { settleView } from './settle.js';
 import { encounterView } from './encounter.js';
@@ -37,6 +37,7 @@ const VIEWS = {
   furnish: decorView,
   tea: teaView,
   weather: weatherView,
+  fieldSheet: fieldView,
   paddyGate: (_m, game, here) => {
     const q = game.ask('paddy', here);
     const range = q.tomorrowBand?.join('–') ?? '不限';
@@ -102,6 +103,7 @@ const VIEWS = {
 const PLACE = {
   talk: 'encounter',
   notes: 'center',
+  fieldSheet: 'center',
   sign: 'dialogue',
   greet: 'dialogue',
   water: 'dialogue',
@@ -158,9 +160,11 @@ export function modalView(modal, game, here, voiceLine, voiceAlias) {
     ? 'role="dialog" aria-modal="true" aria-labelledby="feast-card-title"'
     : modal.kind === 'feastAfter'
       ? `role="dialog" aria-modal="true" aria-label="${BANQUET_LINES.afterTitle}"`
-      : modal.kind === 'notes'
-        ? 'role="dialog" aria-modal="true" aria-label="清早"'
-        : '';
+      : modal.kind === 'fieldSheet'
+        ? 'role="dialog" aria-modal="true" aria-label="看地"'
+        : modal.kind === 'notes'
+          ? 'role="dialog" aria-modal="true" aria-label="清早"'
+          : '';
   const sheet = `<div class="sheet ${cls}">${view(modal, game, here, voiceLine, voiceAlias)}</div>`;
   return `<div class="frame ${cls}" data-kind="${modal.kind}" ${a11y}>${cross}${sheet}</div>`;
 }

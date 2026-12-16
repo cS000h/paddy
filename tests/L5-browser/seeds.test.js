@@ -50,9 +50,11 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
   await until(page, () => window.__dao.game.ask('farm.detail', 8, 21).crop === 'cucumber');
   await page.locator('.award').waitFor({ state: 'detached' });
   await page.locator('[data-do="field"]:visible').click();
-  await page.locator('.field-peek').waitFor();
+  const sheet = page.getByRole('dialog', { name: '看地' });
+  await sheet.waitFor();
+  await sheet.locator('[data-do="dismiss"]').click();
+  await sheet.waitFor({ state: 'hidden' });
   await page.locator('[data-tool="seed"]').click();
-  await page.locator('.field-peek').waitFor({ state: 'hidden' });
   const bar = page.locator('.seed-bar');
   await bar.waitFor();
   assert.equal(await page.evaluate(() => window.__dao.shell.paused()), false);
@@ -90,8 +92,12 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
     await phone.waitForFunction(() => window.__dao?.world.scene()?.player);
     await phone.evaluate(() => window.__dao.shell.set({ modal: null }));
     const seedTool = phone.locator('[data-tool="seed"]');
-    const plotTag = phone.locator('.plot-tag');
-    await plotTag.waitFor();
+    const plotTag = (visible = true) =>
+      phone.waitForFunction(
+        want => window.__dao.world.scene().children.getByName('plot-sign')?.visible === want,
+        visible,
+      );
+    await plotTag();
     await seedTool.tap();
     const bar = phone.locator('.seed-bar');
     await bar.waitFor();
@@ -107,12 +113,11 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
         '选种条挡住 ' + selector,
       );
     }
-    if (viewport.width === 640) await plotTag.waitFor({ state: 'hidden' });
-    else await plotTag.waitFor();
+    await plotTag(viewport.width !== 640);
     await shot(phone, '67-seeds-' + viewport.width + '.png');
     await seedTool.tap();
     await bar.waitFor({ state: 'hidden' });
-    await plotTag.waitFor();
+    await plotTag();
     await phone.close();
   }
   const winterSave = structuredClone(save);
