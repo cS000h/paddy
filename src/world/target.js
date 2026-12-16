@@ -1,5 +1,5 @@
 // 就近对准与人物防穿身挡路：
-// 1. 不必死板正对目标：先查面朝那一格，没东西时自动就近吸住周围一圈的村民、过客、小事、物件或菜地。
+// 1. 不必死板正对目标：先查面朝那一格，没东西时自动就近吸住两侧和前方斜角的村民、过客、小事、物件或菜地。
 // 2. 防穿身：玩家走路和寻路都会避开站着的村民和过客，且允许从重叠处往外走，绝不会把人卡死。
 import { farmable, actAt } from '../content/maps/index.js';
 import { paddyTarget, sceneWaterSource } from './paddy.js';
@@ -7,42 +7,31 @@ import { facing } from './logic.js';
 import { feastPropAt, hiddenTeaTable } from './feast-view.js';
 import { decorAt, decorOnWater } from './interactions.js';
 
+// 每组前两格是两侧，后两格是前方斜角。同分按屏幕方向：朝下先右，朝上先左，横向先下。
 const SIDE_ORDER = {
   down: [
     [1, 0],
     [-1, 0],
-    [0, -1],
     [1, 1],
     [-1, 1],
-    [1, -1],
-    [-1, -1],
   ],
   up: [
     [-1, 0],
     [1, 0],
-    [0, 1],
     [-1, -1],
     [1, -1],
-    [-1, 1],
-    [1, 1],
   ],
   left: [
     [0, 1],
     [0, -1],
-    [1, 0],
     [-1, 1],
     [-1, -1],
-    [1, 1],
-    [1, -1],
   ],
   right: [
     [0, 1],
     [0, -1],
-    [-1, 0],
     [1, 1],
     [1, -1],
-    [-1, 1],
-    [-1, -1],
   ],
 };
 
@@ -74,7 +63,7 @@ function inspectTile(scene, x, y) {
 }
 
 /**
- * 面前有可互动目标优先取面前的；没有则自动在身边一圈挑最顺手的目标。
+ * 面前有可互动目标优先取面前的；没有则自动在两侧、前方斜角依次挑最顺手的目标。
  * @returns {{kind: string, x: number, y: number, rank?: number, mode?: string,
  * person?: import("./actors.js").Villager, visitor?: object, pulse?: object,
  * thing?: object, decor?: object}}
@@ -88,7 +77,7 @@ export function smartTarget(scene) {
     const spot = [
       front,
       ...SIDE_ORDER[scene.player.dir]
-        .slice(0, 3)
+        .slice(0, 2)
         .map(([dx, dy]) => ({ x: here.x + dx, y: here.y + dy })),
     ]
       .map(t => inspectTile(scene, t.x, t.y))
@@ -98,12 +87,12 @@ export function smartTarget(scene) {
   if (direct) return direct;
 
   let best = null;
-  for (const [dx, dy] of SIDE_ORDER[scene.player.dir] || SIDE_ORDER.down) {
+  const order = SIDE_ORDER[scene.player.dir] || SIDE_ORDER.down;
+  for (const [i, [dx, dy]] of order.entries()) {
+    // 两侧都没目标才查前方斜角，免得斜前方的人抢走手边的摆件。
+    if (i === 2 && best) break;
     const hit = inspectTile(scene, here.x + dx, here.y + dy);
-    if (!hit) continue;
-    // 只在正对方向没东西时，优先吸附四邻（上下左右），斜角只吸附人物与小事
-    const diagonal = dx !== 0 && dy !== 0;
-    if (diagonal && hit.rank < 5) continue;
+    if (!hit || (i >= 2 && hit.rank < 5)) continue;
     if (!best || hit.rank > best.rank) best = hit;
   }
   // 踩在小事上：面前、身边没有人时才轮到它。它要是排在面前那格前头，
