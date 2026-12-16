@@ -22,8 +22,10 @@
  * mood 心情；like 谁记下什么来由 [[谁, 来由]]（'a'、'b'、'all' 全村，或村民编号；来由见 content/opinion.js）；
  * seen 被谁看见 [谁, 心里那句]；news 顺嘴捎来一条村里的事；hope 盼头往前推几分（负的是往后拖）；
  * reply 对方回的话，story 旁白；check 看哪一项 {attr, near 差一点, ok 成了, bad 没成}（ok、bad 里能再写上面这些）。
- * 话里的 {a}、{b} 换成演的人的名字。
+ * 话里的 {a}、{b} 换成演的人的名字；有 hopeKind 的模板从当事人的盼头填字。
  */
+import { HOPE_SCENES } from './hope-scenes.js';
+
 // prettier-ignore
 export const SCENES = Object.freeze({
   // —— 头三天找上门的事（G-27 第三节）——
@@ -370,6 +372,7 @@ export const SCENES = Object.freeze({
         reply: '“别、别叫这么多人来！我还没准备好！”', like: [['a', 'hindered']] },
     ],
   },
+  ...HOPE_SCENES,
 });
 
 /** 局面里的选项：在找人页上归在哪一组。 */

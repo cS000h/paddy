@@ -180,6 +180,11 @@ function tokensFor(id, h) {
 }
 
 /** 把模板里的槽位替换成这一桩真实的人名、物件、对方与类别动词。 */
+export function hopeWords(id, h) {
+  const tok = tokensFor(id, h);
+  return s =>
+    s.replace(/\{([^{}]+)\}/g, (whole, key) => (Object.hasOwn(tok, key) ? tok[key] : whole));
+}
 export function hopeText(id, h, tempers = []) {
   if (h.kind === 'custom') {
     const def = HOPES[id];
@@ -200,10 +205,8 @@ export function hopeText(id, h, tempers = []) {
     };
   }
   const def = HOPE_KINDS[h.kind];
-  const tok = tokensFor(id, h);
   const tone = toneOf(tempers);
-  const put = s =>
-    s.replace(/\{([^{}]+)\}/g, (whole, key) => (key in tok ? String(tok[key]) : whole));
+  const put = hopeWords(id, h);
   return {
     brief: put(def.brief),
     want: put(def.want),
@@ -249,8 +252,7 @@ function revealUsed(w, d) {
   return n;
 }
 
-function findFameReveal(w, id, thingId) {
-  const day = w.clock.day;
+function findFameReveal(w, id, thingId, day) {
   const { min, max, minSearch, maxSearch } = HOPE_LIFE.revealWindow;
   const ok = d => revealUsed(w, d) < HOPE_LIFE.maxPerRevealDay;
   let fairPick = null;
@@ -273,8 +275,7 @@ function findFameReveal(w, id, thingId) {
   return fairPick;
 }
 
-function findFeastReveal(w) {
-  const day = w.clock.day;
+function findFeastReveal(w, day) {
   const { min, max } = HOPE_LIFE.revealWindow;
   const ok = d => revealUsed(w, d) < HOPE_LIFE.maxPerRevealDay;
   let smallPick = null;
@@ -343,8 +344,7 @@ function pickThing(w, id, kind, day, idx) {
 }
 
 /** 按 #88 打分给某位村民挑选下一桩盼头（不重复刚结束的那一种）。 */
-export function pickNextHope(w, id, api, force = false) {
-  const day = w.clock.day;
+export function pickNextHope(w, id, api, force = false, day = w.clock.day) {
   const idx = IDS.indexOf(id);
   const h = w.hopes[id];
   const lastKind = h.kind;
@@ -391,12 +391,12 @@ export function pickNextHope(w, id, api, force = false) {
       if (who.tempers.includes('craven') || fortune < -1) continue;
       const thing = pickThing(w, id, kind, day, idx);
       if (!thing) continue;
-      const rev = findFameReveal(w, id, thing);
+      const rev = findFameReveal(w, id, thing, day);
       if (!rev) continue;
       params = { thing, day: rev.day, place: rev.place };
       revealWindow = rev.weight;
     } else if (kind === 'feastPrep') {
-      const rev = findFeastReveal(w);
+      const rev = findFeastReveal(w, day);
       if (!rev) continue;
       params = { feast: rev.feast, day: rev.day, place: rev.place };
       feastWindow = rev.weight;

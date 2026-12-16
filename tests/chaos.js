@@ -1065,8 +1065,9 @@ export function createChaos(
     if (!p?.visible) return;
     if (hero().map !== p.map) return send('travel.to', { to: p.map, at: here() });
     const rows = game.ask('scene.options', e.a, here());
-    const pickKey = rows.length && chance(0.9) ? pick(rows).input.pick : 'x';
-    return send('scene.choose', { id: e.id, pick: pickKey, at: here() });
+    const choice = rows.length && chance(0.9) ? pick(rows).input : null;
+    const input = { id: e.id, pick: choice?.pick || 'x', at: here() };
+    return send('scene.choose', choice?.a ? { ...input, a: choice.a } : input);
   }
 
   // 钱和人情：门口有人开口就答，不然找个在同一张图上的村民借、还、讨、接济，或说件听来的事

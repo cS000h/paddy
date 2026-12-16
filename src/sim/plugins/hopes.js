@@ -1,6 +1,6 @@
 // 村民的盼头（#255）：六人各自先过完手写的第一桩，之后隔 7–14 天按 #88 打分与处境起下一桩，
 // 全村同时进行中维持 2–4 桩。进度只从种类表列出的真事里来；玩家帮忙合计至多占 need 一半，送礼每桩只认一次。
-//   fame / feastPrep 设揭晓日：前一天便条预告，当天清早判成败，成败进见闻（hopeDone / hopeFailed）。
+//   fame / feastPrep 设揭晓日：前一天便条预告，当天睡下判成败，成败进见闻。
 //   事实 hope.started {who, kind, round, want, brief, why, line}、hope.stage、hope.done、hope.failed
 //   查询 hopes → 六位村民各盼什么、到哪一段、办成没有
 import { is } from '../../kernel/schema.js';
@@ -10,6 +10,7 @@ import { HOPES, HOPE_PACE as P, HOPE_LIFE, HOPE_KINDS } from '../../content/hope
 import { FEASTS } from '../../content/almanac.js';
 import { isFairDay } from '../../content/calendar.js';
 import { whyOf } from '../deeds.js';
+import { showSlots } from '../hope-scenes.js';
 import {
   IDS,
   STAGE_WORDS,
@@ -79,6 +80,8 @@ export const hopes = {
     function grantSource(w, id, capKey, pts, cap) {
       const h = w.hopes[id];
       if (h?.state !== 'saving' || pts <= 0 || cap <= 0) return;
+      // 原先揭晓日清早已停自然攒分；多出来的白天只让玩家插手，不让无人管的桩白涨分。
+      if (HOPE_KINDS[h.kind]?.reveal && w.clock.day >= h.params.day) return;
       resetCapsIfNewDay(w, h);
       const used = h.caps[capKey] || 0;
       const add = Math.min(pts, Math.max(0, cap - used));
@@ -104,7 +107,7 @@ export const hopes = {
       h.n = Math.min(need, h.n + add);
     }
 
-    /** 帮一把、使绊子：正数计入玩家 50% 上限；不当场办成，等第二天清早结算。 */
+    /** 帮一把、使绊子：正数计入玩家 50% 上限；成败另到结算时判断。 */
     function push(w, id, n) {
       grantPlayer(w, id, n);
     }
@@ -137,14 +140,14 @@ export const hopes = {
             }))
             .sort((a, b) => b.op - a.op || a.r - b.r)
             .slice(0, count);
-          for (const p of peers) opinion.note(w, p.x, id, why);
+          for (const p of peers) opinion.note(w, p.x, id, why, undefined, day);
         }
       } else if (def.fail.opinionFail && h.params.target) {
         opinion.note(w, id, h.params.target, def.fail.opinionFail[0]);
       }
     }
 
-    function finishHope(w, id, ok, day, emit, { gaveUp = false } = {}) {
+    function finishHope(w, id, ok, day, emit, { gaveUp = false, seenBy = null } = {}) {
       const h = w.hopes[id];
       const text = textOf(w, id, h);
       h.state = ok ? 'done' : 'failed';
@@ -159,6 +162,8 @@ export const hopes = {
         act: ok ? 'hopeDone' : 'hopeFailed',
         map,
         place,
+        day,
+        seenBy,
         brief: text.brief,
       });
       if (ok) {
@@ -251,6 +256,82 @@ export const hopes = {
       if (pts > 0 && cap > 0) grantSource(w, id, 'env', pts, cap);
     }
 
+    // 空出的名额用同一天的日期续起；揭晓者白天仍实际占着一个名额。
+    function replenish(w, day, emit) {
+      const started = new Set();
+      let active = IDS.filter(id => w.hopes[id].state === 'saving').length;
+      const canRound1 = id =>
+        w.hopes[id].state === 'idle' && w.hopes[id].round === 0 && day >= HOPES[id].start;
+      const cooled = (id, minGap = null) => {
+        const h = w.hopes[id];
+        if (h.state !== 'done' && h.state !== 'failed') return false;
+        const gap = minGap ?? cooldownDays(w, id, h.at);
+        return day - h.at >= gap;
+      };
+      const order = list =>
+        list
+          .map((id, i) => ({
+            id,
+            at: w.hopes[id].at,
+            r: roll(w, STREAM.hopePick, day, i, 211),
+          }))
+          .sort((a, b) => a.at - b.at || a.r - b.r)
+          .map(x => x.id);
+
+      for (const id of order(IDS.filter(id => canRound1(id) || cooled(id)))) {
+        if (active >= HOPE_LIFE.maxActive) break;
+        if (canRound1(id)) {
+          startHope(w, id, 'custom', {}, [], day, emit);
+          started.add(id);
+          active++;
+        } else {
+          const pick = pickNextHope(w, id, api, false, day);
+          if (!pick) continue;
+          startHope(w, id, pick.kind, pick.params, whyOf(pick.terms), day, emit);
+          started.add(id);
+          active++;
+        }
+      }
+
+      if (day >= HOPES.shi.start + 2 && active < HOPE_LIFE.minActive) {
+        for (const id of order(
+          IDS.filter(id => canRound1(id) || cooled(id, HOPE_LIFE.minCooldown)),
+        )) {
+          if (active >= HOPE_LIFE.minActive) break;
+          if (canRound1(id)) {
+            startHope(w, id, 'custom', {}, [], day, emit);
+            started.add(id);
+            active++;
+          } else {
+            const pick = pickNextHope(w, id, api, true, day);
+            if (!pick) continue;
+            startHope(w, id, pick.kind, pick.params, whyOf(pick.terms), day, emit);
+            started.add(id);
+            active++;
+          }
+        }
+      }
+      return started;
+    }
+
+    reactions.on('day.ended', (s, e, emit) => {
+      // 内核此时已排了次日清早；见闻、冷却以及口碑从办事那日算，结果便条次晨读。
+      const w = s.world;
+      const { day, minute } = e.data;
+      let closed = false;
+      for (const id of IDS) {
+        const h = w.hopes[id];
+        if (h.state !== 'saving' || !HOPE_KINDS[h.kind]?.reveal || day !== h.params.day) continue;
+        const { place } = h.params;
+        const slots = showSlots(day, place).filter(slot => slot <= residents.slotOf(minute));
+        const present = slots.length ? residents.placesOn(w, day, slots.at(-1)) : {};
+        const seenBy = ON_MAP.filter(who => present[who] === place);
+        finishHope(w, id, h.n >= needOf(id, h), day, emit, { seenBy });
+        closed = true;
+      }
+      if (closed) replenish(w, day, emit);
+    });
+
     reactions.on(
       'day.started',
       (s, e, emit) => {
@@ -269,9 +350,8 @@ export const hopes = {
             else if (shouldAbandonEarly(id, h, day))
               finishHope(w, id, false, day, emit, { gaveUp: true });
           } else if (HOPE_KINDS[h.kind].reveal) {
-            if (day === h.params.day) finishHope(w, id, h.n >= need, day, emit);
-            else if (day > h.params.day) finishHope(w, id, false, day, emit);
-            else if (shouldAbandonEarly(id, h, day))
+            if (day > h.params.day) finishHope(w, id, false, day, emit);
+            else if (day < h.params.day && shouldAbandonEarly(id, h, day))
               finishHope(w, id, false, day, emit, { gaveUp: true });
           } else {
             if (h.n >= need) finishHope(w, id, true, day, emit);
@@ -281,65 +361,13 @@ export const hopes = {
           }
         }
 
-        // 2. 起新盼头（第 1 桩手写 + 冷却 7–14 天的新一桩），守住全村上下限 [2, 4]
-        const started = new Set();
-        let active = IDS.filter(id => w.hopes[id].state === 'saving').length;
-        const canRound1 = id =>
-          w.hopes[id].state === 'idle' && w.hopes[id].round === 0 && day >= HOPES[id].start;
-        const cooled = (id, minGap = null) => {
-          const h = w.hopes[id];
-          if (h.state !== 'done' && h.state !== 'failed') return false;
-          const gap = minGap ?? cooldownDays(w, id, h.at);
-          return day - h.at >= gap;
-        };
-        const order = list =>
-          list
-            .map((id, i) => ({
-              id,
-              at: w.hopes[id].at,
-              r: roll(w, STREAM.hopePick, day, i, 211),
-            }))
-            .sort((a, b) => a.at - b.at || a.r - b.r)
-            .map(x => x.id);
-
-        for (const id of order(IDS.filter(id => canRound1(id) || cooled(id)))) {
-          if (active >= HOPE_LIFE.maxActive) break;
-          if (canRound1(id)) {
-            startHope(w, id, 'custom', {}, [], day, emit);
-            started.add(id);
-            active++;
-          } else {
-            const pick = pickNextHope(w, id, api, false);
-            if (!pick) continue;
-            startHope(w, id, pick.kind, pick.params, whyOf(pick.terms), day, emit);
-            started.add(id);
-            active++;
-          }
-        }
-
-        if (day >= HOPES.shi.start + 2 && active < HOPE_LIFE.minActive) {
-          for (const id of order(
-            IDS.filter(id => canRound1(id) || cooled(id, HOPE_LIFE.minCooldown)),
-          )) {
-            if (active >= HOPE_LIFE.minActive) break;
-            if (canRound1(id)) {
-              startHope(w, id, 'custom', {}, [], day, emit);
-              started.add(id);
-              active++;
-            } else {
-              const pick = pickNextHope(w, id, api, true);
-              if (!pick) continue;
-              startHope(w, id, pick.kind, pick.params, whyOf(pick.terms), day, emit);
-              started.add(id);
-              active++;
-            }
-          }
-        }
+        const started = replenish(w, day, emit);
 
         // 3. 当日清早真事加分、揭晓日前一天便条预告、阶段推进
         for (const id of IDS) {
           const h = w.hopes[id];
           if (h.state !== 'saving' || started.has(id)) continue;
+          if (HOPE_KINDS[h.kind]?.reveal && h.params.day === day) continue;
           applyMorningSource(w, id, h, day);
           const text = textOf(w, id, h);
           if (HOPE_KINDS[h.kind]?.reveal && h.params.day === day + 1 && text.preview) {

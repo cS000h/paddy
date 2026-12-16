@@ -399,16 +399,24 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
       caps: {},
     };
   });
-  const coinsBefore = fg.save().state.world.purses.houses.gui.coins;
   must(fg, 'sleep'); // 到第 29 天：应不提前完成，且发出明日亮相便条
   assert.equal(fg.ask('hopes').find(x => x.who === 'gui').state, 'saving');
   assert.ok(fg.ask('notes', 29).some(n => n.title.includes('明日亮相')));
-  const doneOut = must(fg, 'sleep'); // 到第 30 天：揭晓日当天办成
+  const dawn = must(fg, 'sleep'); // 到第 30 天：白天还可插手
+  assert.ok(!dawn.includes('hope.done'));
+  assert.equal(fg.ask('hopes').find(x => x.who === 'gui').state, 'saving');
+  // 翻日也可能有各户花销；同一份档在同一晚不办成，钱也应一样。
+  const noFame = staged(fg, w => {
+    w.hopes.gui.n = 0;
+  });
+  must(noFame, 'sleep');
+  const coinsBefore = noFame.save().state.world.purses.houses.gui.coins;
+  const doneOut = must(fg, 'sleep'); // 第 30 天睡下时办成
   assert.ok(doneOut.includes('hope.done'));
   assert.equal(fg.ask('hopes').find(x => x.who === 'gui').state, 'done');
   assert.equal(fg.save().state.world.purses.houses.gui.coins, coinsBefore, 'fame 不凭空发钱');
   const wit = fg.save().state.world.witness.list.findLast(x => x.act === 'hopeDone');
-  assert.ok(wit && wit.brief === '把老坛腌菜做出名声');
+  assert.ok(wit && wit.day === 30 && wit.brief === '把老坛腌菜做出名声');
   assert.ok(fg.save().state.world.opinion.notes.some(x => x.to === 'gui' && x.why === 'fameGood'));
 
   // 4. 玩家帮衬封顶在 need 一半：第一桩 shi(need=100) 连帮+送+局面推，playerN <= cap
