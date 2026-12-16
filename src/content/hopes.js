@@ -20,8 +20,8 @@ export * from './hopes-kinds.js';
 // prettier-ignore
 export const HOPES = Object.freeze({
   shi: {
-    start: 4, need: 94, days: 42, brief: '把农谚抄成册', gifts: ['tea', 'strip'],
-    sources: { fortune: [2, 4], fortuneCap: 4, deeds: { withdraw: 5, treat: 4 }, deedCap: 5, favor: 15, gift: 10 },
+    start: 4, need: 100, days: 42, brief: '把农谚抄成册', gifts: ['tea', 'strip'],
+    sources: { fortune: [3, 5], fortuneCap: 5, deeds: { withdraw: 1, treat: 1 }, deedCap: 1, favor: 10, gift: 8 },
     want: '把一辈子农谚抄成册，找个踏实后生传下去',
     stages: [
       ['雨天石伯没下地，坐在草棚下揉膝盖，望着水口长长叹了口气。', '“人老了腿不听使唤，脑子里这些看天种地法子不能带进土。”'],
@@ -39,8 +39,8 @@ export const HOPES = Object.freeze({
     fail: { story: '油灯昏黄，石伯揉着发花的老眼合上半本残册，收进了箱底。', say: '“眼彻底花了，写不动喽，由它去吧。”' },
   },
   aman: {
-    start: 6, need: 94, days: 42, brief: '打一辆新板车', gifts: ['cake', 'pickle'],
-    sources: { fortune: [2, 4], fair: 1, fortuneCap: 4, deeds: { treat: 4, relief: 4, lend: 4 }, deedCap: 4, favor: 15, gift: 10 },
+    start: 6, need: 104, days: 42, brief: '打一辆新板车', gifts: ['cake', 'pickle'],
+    sources: { fortune: [3, 5], fair: 1, fortuneCap: 5, deeds: { treat: 1, relief: 1, lend: 1 }, deedCap: 1, favor: 10, gift: 8 },
     want: '攒钱请木匠打一辆崭新的包铁大板车',
     stages: [
       ['阿满蹲在茶摊长凳上倒鞋里沙子，鞋底磨穿个小洞仍舍不得换。', '“鞋比菜费得快，等我攒够铜板，定打辆结实新板车！”'],
@@ -58,8 +58,8 @@ export const HOPES = Object.freeze({
     fail: { story: '旧板车轮子彻底散了架，阿满蹲在墙根闷头拍车把。', say: '“白跑大半年还是差一截，真憋屈！”' },
   },
   qiao: {
-    start: 8, need: 94, days: 42, brief: '补齐茶摊招牌', gifts: ['lotusFlower', 'shard'],
-    sources: { fortune: [2, 4], fortuneCap: 4, deeds: { treat: 4 }, settled: 8, deedCap: 6, favor: 15, gift: 10 },
+    start: 8, need: 104, days: 42, brief: '补齐茶摊招牌', gifts: ['lotusFlower', 'shard'],
+    sources: { fortune: [3, 5], fortuneCap: 5, deeds: { treat: 1 }, settled: 7, deedCap: 2, favor: 10, gift: 8 },
     want: '练稳毛笔字，亲手补上茶摊招牌掉的那一个「下」字',
     stages: [
       ['小乔托着腮盯窗外“樟一茶”招牌发呆，手里转着毛笔直叹气。', '“掉个‘下’字叫人喊成樟一茶，我偏要亲手把它补上！”'],
@@ -77,8 +77,8 @@ export const HOPES = Object.freeze({
     fail: { story: '小乔把写废的纸团全扫进竹筐，趴在柜台上逗掌柜直叹气。', say: '“算了算了，大概我就只配天天拨算盘吧……”' },
   },
   gui: {
-    start: 10, need: 118, days: 56, feast: true, brief: '迎回远行的儿子', gifts: ['egg', 'ginger'],
-    sources: { fortune: [2, 4], fortuneCap: 4, deeds: { treat: 4, relief: 4 }, deedCap: 4, favor: 15, gift: 10 },
+    start: 10, need: 128, days: 56, feast: true, brief: '迎回远行的儿子', gifts: ['egg', 'ginger'],
+    sources: { fortune: [3, 5], fortuneCap: 5, deeds: { treat: 1, relief: 1 }, deedCap: 1, favor: 10, gift: 8 },
     want: '攒一笔体面钱物，迎远行的儿子小军回乡过节',
     stages: [
       ['桂嫂清早攥着一张揉皱的来信站在院口，搓着纸角不敢开口。', '“小军捎信问家安，我这双手会腌菜，偏不会提笔回信。”'],
@@ -96,8 +96,8 @@ export const HOPES = Object.freeze({
     fail: { story: '大日子夜深了，桂嫂守着凉透的一桌菜，默默收起那副空碗筷。', say: '“路远风雪大，娃今年怕是又回不来了……”' },
   },
   zhou: {
-    start: 12, need: 94, days: 42, brief: '修好老渡船', gifts: ['strip', 'tea'],
-    sources: { fortune: [2, 4], fortuneCap: 4, deeds: { withdraw: 5, lend: 5, treat: 4 }, deedCap: 5, favor: 15, gift: 10 },
+    start: 12, need: 104, days: 42, brief: '修好老渡船', gifts: ['strip', 'tea'],
+    sources: { fortune: [3, 5], fortuneCap: 5, deeds: { withdraw: 1, lend: 1, treat: 1 }, deedCap: 1, favor: 10, gift: 8 },
     want: '大修老渡船，在老伴生辰夜稳稳放一盏河灯',
     stages: [
       ['老周拿破瓢一下下舀着舱底积水，眉头拧得紧紧的。', '“老船陪老头子撑了四十年，缝裂大了，得趁早翻底大修。”'],
@@ -115,8 +115,8 @@ export const HOPES = Object.freeze({
     fail: { story: '风浪太大老船没修成，老周独自拎着半壶黄酒坐在破船头望黑水。', say: '“唉，今年风浪大船又漏，这盏灯只好明年再放喽。”' },
   },
   yun: {
-    start: 16, need: 94, days: 42, brief: '炒出头茬茶、唱山歌', gifts: ['tea', 'chestnut'],
-    sources: { fortune: [2, 4], fortuneCap: 4, deeds: { withdraw: 4, treat: 4 }, deedCap: 4, favor: 15, gift: 10 },
+    start: 16, need: 104, days: 42, brief: '炒出头茬茶、唱山歌', gifts: ['tea', 'chestnut'],
+    sources: { fortune: [3, 5], fortuneCap: 5, deeds: { withdraw: 1, treat: 1 }, deedCap: 1, favor: 10, gift: 8 },
     want: '炒出一罐全村叫好的头茬新茶，敢在茶摊唱完一首山歌',
     stages: [
       ['云姑在茶棚下盯着滚烫铁锅练翻青，指尖微微发红却一声不吭。', '“今年想炒出一罐不焦不涩的好茶……可我总怕别人喝了嫌不好。”'],

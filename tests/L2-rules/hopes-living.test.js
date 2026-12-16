@@ -361,14 +361,15 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
   // 送非对口瓜：不加分
   must(g, 'gift', { to: 'shi', item: 'melon' });
   assert.equal(g.save().state.world.hopes.shi.n, 10);
-  // 下一天送对口茶（hoe 的 gifts 含 tea）：+12，再过一天再送茶不再加分
+  // 下一天送对口茶（hoe 的 gifts 含 tea）：按 gear.sources.gift 加分，再过一天再送茶不再加分
   must(g, 'sleep');
+  const gearGiftN = 10 + HOPE_KINDS.gear.sources.gift;
   const shi2 = g.ask('residents').find(p => p.id === 'shi');
   g = staged(g, w => {
     Object.assign(w.people.hero, { map: shi2.map, x: shi2.x, y: shi2.y + 1, dir: 'up' });
   });
   must(g, 'gift', { to: 'shi', item: 'tea' });
-  assert.equal(g.save().state.world.hopes.shi.n, 22);
+  assert.equal(g.save().state.world.hopes.shi.n, gearGiftN);
   assert.equal(g.save().state.world.hopes.shi.gifted, true);
   must(g, 'sleep');
   const shi3 = g.ask('residents').find(p => p.id === 'shi');
@@ -376,7 +377,7 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
     Object.assign(w.people.hero, { map: shi3.map, x: shi3.x, y: shi3.y + 1, dir: 'up' });
   });
   must(g, 'gift', { to: 'shi', item: 'tea' });
-  assert.equal(g.save().state.world.hopes.shi.n, 22, '同一桩送礼只认一次');
+  assert.equal(g.save().state.world.hopes.shi.n, gearGiftN, '同一桩送礼只认一次');
 
   // 3. fame 揭晓日：提前攒满不提前办完，前一天发预告便条，当天判成并进见闻与口碑（不发钱）
   let fg = staged(fresh(8), w => {
@@ -410,7 +411,8 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
   assert.ok(wit && wit.brief === '把老坛腌菜做出名声');
   assert.ok(fg.save().state.world.opinion.notes.some(x => x.to === 'gui' && x.why === 'fameGood'));
 
-  // 4. 玩家帮衬封顶在 need 一半：第一桩 shi(need=94) 连帮+送+局面推，playerN <= 47
+  // 4. 玩家帮衬封顶在 need 一半：第一桩 shi(need=100) 连帮+送+局面推，playerN <= cap
+  const shiCap = Math.floor(HOPES.shi.need * HOPE_LIFE.playerCapRate);
   let capG = staged(fresh(5), w => {
     w.clock.day = 4;
     w.hopes.shi = {
@@ -431,8 +433,8 @@ test('进度真事驱动、玩家 50% 上限、送礼每桩只认一次，以及
     Object.assign(w.people.hero, { map: shi4.map, x: shi4.x, y: shi4.y + 1, dir: 'up' });
   });
   must(capG, 'gift', { to: 'shi', item: 'tea' });
-  assert.equal(capG.save().state.world.hopes.shi.playerN, 47);
-  assert.equal(capG.save().state.world.hopes.shi.n, 47);
+  assert.equal(capG.save().state.world.hopes.shi.playerN, shiCap);
+  assert.equal(capG.save().state.world.hopes.shi.n, shiCap);
 
   // 5. 提前放弃：过了期限一半、进度不到两成时自己说算了、当天算没成并腾出名额
   const halfFail = staged(fresh(9), w => {
