@@ -17,7 +17,8 @@ function check(kind, params, gifts, who = 'gui') {
     const d = hopeSceneDef({ id, a: who }, { kind, params });
     const copy = [...d.story, ...d.say, ...d.opts.map(o => o.label)];
     assert.ok(d.story.length && d.say.length === 2 && new Set(d.say).size === 2, id);
-    for (const line of copy) assert.doesNotMatch(line, /[{}]|在去|去去|出来出来|端出摆/);
+    for (const line of copy)
+      assert.doesNotMatch(line, /[{}]|在去|去去|出来出来|端出摆|杂货铺杂货铺/);
     for (const opt of d.opts) {
       assert.ok(opt.label.length <= 10, opt.label);
       if (opt.check) assert.ok(Object.hasOwn(ATTRS, opt.check.attr), opt.label);
