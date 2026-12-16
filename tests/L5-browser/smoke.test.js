@@ -124,8 +124,11 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       weeds: false,
       bugs: false,
     });
-    const tag = page.locator('.plot-tag');
-    assert.equal(await tag.innerText(), '锄好的地 · 先浇水');
+    const tag = await page.evaluate(() => {
+      const sign = window.__dao.world.scene().children.getByName('plot-sign');
+      return sign.visible ? sign.list.slice(1).map(part => part.text) : [];
+    });
+    assert.deepEqual(tag, ['锄好的地', '尚未下种 · 先浇水']);
     await tap(page, 8, 20); // 先润土
     await frames(page, 40);
     await page.locator('[data-slot="seeds"]').click();
@@ -555,11 +558,9 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       await frames(p, 1600);
       if (session === wide) await p.locator('[data-do="menu"]').click();
       await p.locator('[data-do="field"]:visible').click();
-      const card = p.locator('[data-id="fieldPeek"]');
+      const card = p.getByRole('dialog', { name: '看地' });
       await card.waitFor({ state: 'visible' });
-      assert.equal(await p.evaluate(() => window.__dao.shell.paused()), false);
-      const expand = card.locator('[data-do="fieldExpand"]');
-      if (await expand.isVisible()) await expand.click();
+      assert.equal(await p.evaluate(() => window.__dao.shell.paused()), true);
       await card.locator('[data-do="fieldCare"][data-kind="drain"]').click();
       assert.equal(
         await p.evaluate(() => window.__dao.game.ask('farm.detail', 8, 20).drained),
@@ -569,7 +570,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       const box = await card.boundingBox();
       assert.ok(box.y >= 0 && box.y + box.height <= p.viewportSize().height);
       await shot(p, session === desk ? 'm5-field-desktop.png' : 'm5-field-phone.png');
-      await card.locator('[data-do="fieldClose"]').click();
+      await card.locator('[data-do="dismiss"]').click();
       assert.deepEqual(session.errors, []);
     }
     // M6与小屋：不通过传送调试接口，沿真实路口走过每张地图。
