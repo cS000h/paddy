@@ -216,9 +216,8 @@
   right: 61px;
   bottom: 92px;
 }
-.touch .toolbar [data-tool='hand'] {
-  right: 6px;
-  bottom: 106px;
+.touch .toolbar .farm {
+  display: contents;
 }
 /* 触屏：农具围着右下的印摆一圈，行囊那排在印的左边、贴着下沿 */
 .touch .toolbar .slots {
@@ -255,7 +254,6 @@
   border: 2px solid var(--cinnabar);
   box-shadow: 0 0 0 1px #dfaa89;
 }
-.touch .toolbar .sep,
 .touch .toolbar .chip,
 .touch .toolbar .name,
 .touch .toolbar .key {

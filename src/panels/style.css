@@ -429,14 +429,24 @@ button:focus-visible {
 }
 
 /* —— 下方正中：工具栏 —— */
-.toolbar {
+/* 两侧等宽时行囊居中。农具收起也保留这一列的宽度，窄窗里行囊才不会跳。 */
+#ui > .toolbar {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: calc(10px + var(--safe-b));
-  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+  align-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+#ui:not(.touch) .toolbar > span {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  pointer-events: auto;
   padding: 5px 8px;
   background: var(--moon-a);
   border: 1px solid var(--line);
@@ -503,13 +513,6 @@ button:focus-visible {
   display: none;
 }
 
-.toolbar .sep {
-  width: 1px;
-  height: 30px;
-  margin: 0 2px;
-  background: var(--line);
-}
-
 .toolbar .chip {
   white-space: nowrap;
   position: relative;
@@ -519,12 +522,26 @@ button:focus-visible {
   font-size: 13.5px;
 }
 
-/* 农具那一组：在自家院里才摆出来；平时和行囊排在同一行 */
 .toolbar .farm {
-  display: contents;
+  justify-self: end;
 }
-.toolbar .farm[hidden] {
-  display: none;
+.toolbar .farm[inert] {
+  visibility: hidden;
+}
+#ui:not(.touch) .tool-mode {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  background: var(--moon-a);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.narrow #ui:not(.touch) .toolbar .farm {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+}
+.narrow #ui:not(.touch) .toolbar .chip {
+  padding: 0 6px;
 }
 
 /* 行囊那排：一格一样东西，空格是虚线，带汤的饭菜占两格宽 */
@@ -1198,9 +1215,7 @@ button:focus-visible {
   font-size: 12.5px;
 }
 
-.compact .toolbar {
-  bottom: calc(8px + var(--safe-b));
-  gap: 5px;
+.compact #ui:not(.touch) .toolbar > span {
   padding: 4px 6px;
   border-radius: 6px;
 }
