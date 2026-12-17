@@ -80,8 +80,11 @@ export const hopes = {
     function grantSource(w, id, capKey, pts, cap) {
       const h = w.hopes[id];
       if (h?.state !== 'saving' || pts <= 0 || cap <= 0) return;
-      // 原先揭晓日清早已停自然攒分；多出来的白天只让玩家插手，不让无人管的桩白涨分。
-      if (HOPE_KINDS[h.kind]?.reveal && w.clock.day >= h.params.day) return;
+      // 揭晓日照常记清早这一轮，白天的事只计玩家插手，不再反复攒分。
+      if (HOPE_KINDS[h.kind]?.reveal) {
+        const day = w.clock.day;
+        if (day > h.params.day || (day === h.params.day && capKey !== 'env')) return;
+      }
       resetCapsIfNewDay(w, h);
       const used = h.caps[capKey] || 0;
       const add = Math.min(pts, Math.max(0, cap - used));
@@ -369,8 +372,8 @@ export const hopes = {
         for (const id of IDS) {
           const h = w.hopes[id];
           if (h.state !== 'saving' || started.has(id)) continue;
-          if (HOPE_KINDS[h.kind]?.reveal && h.params.day === day) continue;
           applyMorningSource(w, id, h, day);
+          if (HOPE_KINDS[h.kind]?.reveal && h.params.day === day) continue;
           const text = textOf(w, id, h);
           if (HOPE_KINDS[h.kind]?.reveal && h.params.day === day + 1 && text.preview) {
             core.post(w, { title: name(id) + '明日亮相', text: text.preview });

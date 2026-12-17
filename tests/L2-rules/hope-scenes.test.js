@@ -72,7 +72,8 @@ test('名声和张罗各在前三天备办、前一天预告并在揭晓时现�
 });
 
 function reveal(seed, help, playerN = 0) {
-  let g = sample(seed, 'fame', HOPE_KINDS.fame.need - 10, playerN, D - 1);
+  const { need, sources } = HOPE_KINDS.fame;
+  let g = sample(seed, 'fame', need - sources.envCap - 3, playerN, D - 1);
   must(g, 'sleep');
   wait(g, 8 * 60);
   g = meet(g);
@@ -110,6 +111,54 @@ test('吆喝能补上临门一脚，结果直到睡下才出，同种子同命�
   assert.equal(missed.h.state, 'failed');
 });
 
+test('揭晓清早照常按年景记一次，玩家能捧场，收工才判定', () => {
+  for (const kind of ['fame', 'feastPrep']) {
+    const { need, sources } = HOPE_KINDS[kind];
+    // 秋社算节令；坏年景不加这笔，顺年景的总分则受当日上限限制。
+    const bad = sources.feastAhead + (kind === 'fame' ? sources.fairOrFeast : 0);
+    for (const [fortune, gain] of [
+      [-1, bad],
+      [1, sources.envCap],
+    ]) {
+      const n = need - gain - 3;
+      const g = edit(sample(8, kind, n, 0, D - 1), w => {
+        w.purses.houses.gui.fortune = fortune;
+      });
+      const dawn = must(g, 'sleep');
+      assert.ok(!dawn.includes('hope.done'));
+      assert.equal(hope(g).n, n + gain);
+      assert.equal(hope(g).capDay, D);
+      assert.deepEqual(hope(g).caps, { env: gain });
+      assert.equal(hope(g).playerN, 0);
+      const read = edit(g, () => {});
+      wait(read, 8 * 60);
+      assert.deepEqual(hope(read), hope(g));
+      const close = must(read, 'sleep');
+      assert.ok(close.includes('hope.failed'));
+      assert.equal(hope(read).n, n + gain);
+      assert.equal(hope(read).capDay, D);
+      assert.equal(hope(read).at, D);
+    }
+  }
+
+  let ready = sample(8, 'fame', HOPE_KINDS.fame.need - 1, 0, D - 1);
+  const dawn = must(ready, 'sleep');
+  assert.ok(!dawn.includes('hope.done'));
+  assert.equal(hope(ready).n, HOPE_KINDS.fame.need);
+  assert.equal(hope(ready).state, 'saving');
+  wait(ready, 8 * 60);
+  ready = meet(ready);
+  const watch = choices(ready).find(
+    o => o.input.id === 'hope.fame.day' && o.input.pick === 'watch',
+  );
+  assert.ok(watch);
+  const acts = must(ready, watch.command, watch.input);
+  assert.ok(!acts.includes('hope.done'));
+  const close = must(ready, 'sleep');
+  assert.equal(close.filter(type => type === 'hope.done').length, 1);
+  assert.equal(hope(ready).at, D);
+});
+
 test('同模板的两人各自接手；礼物消耗与用途一致，旧档过日立即按未成收尾', () => {
   let g = edit(sample(17), w => {
     w.hopes.qiao = { ...w.hopes.gui, params: { ...w.hopes.gui.params, thing: 'calligraphy' } };
@@ -134,6 +183,8 @@ test('同模板的两人各自接手；礼物消耗与用途一致，旧档过�
   const past = sample(3, 'fame', HOPE_KINDS.fame.need, 0, D + 1);
   must(past, 'sleep');
   assert.equal(hope(past).state, 'failed');
+  assert.equal(hope(past).capDay, 0);
+  assert.deepEqual(hope(past).caps, {});
 });
 
 test('四桩都在进行时不提前补位，揭晓收工空出的名额按同一天续起', () => {
