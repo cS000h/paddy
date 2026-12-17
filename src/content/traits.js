@@ -1,6 +1,8 @@
 // 性情、出身、根骨天资、解闷毛病。照 docs/特质与修正表.md（用户 2026-11-19 的原稿，2026-11-23 定下）。
 // 只有数据：谁有哪几样、怎么换算、心烦怎么涨落，由规则插件来管。
 
+import { NEW_LINE_TITLES } from './origin-stories.js';
+
 /** 六项属性。管“这个人”；本事只管干活。 */
 export const ATTRS = Object.freeze({
   renqing: '人情',
@@ -122,6 +124,18 @@ export const LINES_OF_ORIGIN = Object.freeze({
   broker:    { name: '牙行媒人', kind: 'dual', main: 'yueli', sub: 'renqing', skill: 'social', titles: ['跑腿小厮', '牵线牙人', '老练中人', '金牌大媒'], note: '说亲、拉纤与打听底细' },
   scholar:   { name: '耕读传家', kind: 'pure', main: 'xuewen', skill: 'sky', titles: ['粗通文墨', '识字书生', '博闻秀才', '宿学先生'], note: '看天时、读书与教娃' },
   herbalist: { name: '医馆药童', kind: 'dual', main: 'xuewen', sub: 'chijia', skill: 'forage', titles: ['晒药小童', '抓药伙计', '游方郎中', '仁心大夫'], note: '辨草药、治风寒与养生' },
+  performer: {
+    name: '戏班学徒', kind: 'dual', main: 'renqing', sub: 'danliang', skill: 'social',
+    titles: NEW_LINE_TITLES.performer, note: '练交游提人情、胆量',
+  },
+  escort: {
+    name: '镖局趟子手', kind: 'dual', main: 'tige', sub: 'danliang', skill: 'forage',
+    titles: NEW_LINE_TITLES.escort, note: '练采集提体格、胆量',
+  },
+  tiler: {
+    name: '瓦窑匠人', kind: 'dual', main: 'tige', sub: 'chijia', skill: 'craft',
+    titles: NEW_LINE_TITLES.tiler, note: '练手作提体格、持家',
+  },
 });
 
 /**

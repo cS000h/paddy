@@ -21,7 +21,7 @@ import { isFairDay } from '../../src/content/calendar.js';
 import { feastOn } from '../../src/sim/plugins/almanac.js';
 import { pickNextHope, hopeText, toneOf } from '../../src/sim/hopes-logic.js';
 
-const SHEET = { reason: 'keeper', keepsake: 'sickle', family: 'poor', friend: 'gui' };
+const SHEET = { origin: 'inn-cook', family: 'calm', own: 'stingy' };
 const fresh = (seed = 1) => {
   const g = newGame(seed);
   must(g, 'origin.settle', SHEET);

@@ -344,6 +344,20 @@ test('命令的输入要是干净的数据：原型链上的名字、不是普�
   assert.equal(g.revision(), 0);
 });
 
+test('落脚命令只收来历和两个性子，成长页原样取回，两位旧识仍由隔壁桂嫂迎门', () => {
+  const g = newGame();
+  const sheet = { origin: 'old-friends', family: 'gregarious', own: 'calm' };
+  assert.equal(g.ask('growth').origin, null);
+  const out = g.dispatch('origin.settle', sheet);
+  assert.ok(out.ok);
+  assert.deepEqual(g.ask('growth').origin, sheet);
+  const f = out.facts.find(row => row.type === 'origin.settled').data;
+  assert.deepEqual(Object.keys(f).sort(), ['friend', 'keepsake', 'line', 'origin', 'ties', 'who']);
+  assert.deepEqual(f.ties, ['aman', 'qiao']);
+  assert.equal(f.friend, 'aman');
+  assert.equal(out.facts.find(row => row.type === 'origin.greeted').data.who, 'gui');
+});
+
 test('事实和存档都是冻结的，外壳改不了规则里的数据', () => {
   const g = newGame();
   const out = g.dispatch('farm.till', FIELD);

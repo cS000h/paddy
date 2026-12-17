@@ -22,19 +22,22 @@ test('六项从底子 4 起，加上性情、出身线和身边风物，每项�
     '填落脚单之前只有底子',
   );
   assert.deepEqual(g.ask('modifiers').list, []);
-  // 随家里来的知足（人情 +1），自己热络（人情 +2），旧镰是农桑庄户一级（持家 +2）
-  settle(g, { family: 'enough', own: 'gregarious' });
+  // 随家里来的沉稳（学问 +2），自己热络（人情 +2），旧镰是农桑庄户一级（持家 +2）
+  settle(g);
   assert.deepEqual(parts(attr('renqing')), [
     ['底子', 4],
-    ['知足', 1],
     ['热络', 2],
   ]);
-  assert.equal(attr('renqing').value, 7);
+  assert.equal(attr('renqing').value, 6);
+  assert.deepEqual(parts(attr('xuewen')), [
+    ['底子', 4],
+    ['沉稳', 2],
+  ]);
   assert.deepEqual(parts(attr('chijia')), [
     ['底子', 4],
     ['农桑庄户一级', 2],
   ]);
-  assert.equal(attr('danliang').value, 4, '知足 −1、热络 +1 抵平');
+  assert.equal(attr('danliang').value, 5, '热络让胆量多一点');
   const meal = { items: ['rice', 'egg'], spices: [], method: 'fry', cut: null };
   const cooked = g.dispatch('cook', {
     ...meal,

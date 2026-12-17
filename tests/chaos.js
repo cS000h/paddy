@@ -10,7 +10,7 @@ import { ITEMS } from '../src/content/items.js';
 import { kindOf } from '../src/content/pantry.js';
 import { OUTDOOR, HOMEWORK } from '../src/content/activities.js';
 import { TEA_DEEDS } from '../src/content/market.js';
-import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../src/content/settle.js';
+import { ORIGINS } from '../src/content/settle.js';
 import { TEMPERS } from '../src/content/traits.js';
 import { ON_MAP } from '../src/content/people.js';
 import { CUTS, METHODS } from '../src/content/recipes.js';
@@ -84,8 +84,8 @@ const MORE_KEYS = [
   'log',
   'value',
   'minutes',
-  'reason',
-  'keepsake',
+  'origin',
+  'keepsake', // 保留旧落脚字段作乱填输入，也不打乱既有各字段的抽签次序。
   'family',
   'own',
   'friend',
@@ -648,16 +648,10 @@ export function createChaos(
   }
 
   function origin() {
-    // 照落脚单的样子填：旧交情跟着缘由走，自己的性子和家里那个不在同一对里（偶尔撞上，被拒绝也好）
-    const reason = pick(Object.keys(REASONS));
-    send('origin.settle', {
-      reason,
-      keepsake: pick(Object.keys(KEEPSAKES)),
-      family: pick(Object.keys(FAMILY)),
-      // 正式开局不挑自己的性子（头半个月做出来）；测试开局才给，一半给一半不给
-      own: chance(0.5) ? pick(Object.keys(TEMPERS)) : undefined,
-      friend: REASONS[reason].friend ?? pick(Object.keys(OLD_TIES)),
-    });
+    const id = pick(Object.keys(ORIGINS));
+    const family = pick(ORIGINS[id].families).temper;
+    const own = pick(Object.keys(TEMPERS).filter(k => TEMPERS[k].pair !== TEMPERS[family].pair));
+    send('origin.settle', { origin: id, family, own });
   }
 
   // 乱填：随便一条命令，每个字段一半填像样的值、一半填乱七八糟的值。
@@ -673,11 +667,9 @@ export function createChaos(
     cut: () => pick(Object.keys(CUTS)),
     items: () => some(Object.keys(ITEMS), int(1, 3)),
     spices: () => ['salt'],
-    reason: () => pick(Object.keys(REASONS)),
-    keepsake: () => pick(Object.keys(KEEPSAKES)),
-    family: () => pick(Object.keys(FAMILY)),
+    origin: () => pick(Object.keys(ORIGINS)),
+    family: () => pick(Object.keys(TEMPERS)),
     own: () => pick(Object.keys(TEMPERS)),
-    friend: () => pick(Object.keys(OLD_TIES)),
     seed: () => 'seed.qingcai',
   };
   function rough() {

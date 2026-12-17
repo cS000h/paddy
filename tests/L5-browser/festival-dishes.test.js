@@ -21,11 +21,9 @@ test('秋社应景小签：桌面与手机横屏的首做预览和出锅都能�
   t.after(() => server.close());
   const scenario = newGame();
   must(scenario, 'origin.settle', {
-    reason: 'keeper',
-    keepsake: 'basket',
-    family: 'kind',
+    origin: 'mountain-forager',
+    family: 'diligent',
     own: 'gregarious',
-    friend: 'gui',
   });
   while (scenario.ask('clock').day < 38) must(scenario, 'sleep');
   const saved = stocked(scenario, { stickyRice: 4, redBean: 4, wood: 6 }).save();

@@ -1,5 +1,5 @@
 // 册子的「性情」页：你自己的性情从哪儿来、有什么用，出身线到了哪一级，和做出来的六个历练。
-import { FAMILY, KEEPSAKES, REASONS, OLD_TIES } from '../content/settle.js';
+import { FAMILY, KEEPSAKES, ORIGINS, REASONS, oldFamilyId, originTies } from '../content/settle.js';
 import { OLD_TRAITS } from '../content/traits.js';
 import { PEOPLE } from '../content/people.js';
 import { originBlock } from './person.js';
@@ -24,8 +24,12 @@ const earnedRow = t =>
 /** 性情从哪儿来：落脚单上随家里来的、头半个月做出来的；旧档（开局两选）升上来的说不清，就不写。 */
 function whence(origin, id) {
   if (!origin?.family) return '';
-  const fam = FAMILY[origin.family];
-  if (fam.temper === id) return `随家里来：${fam.from}。${fam.text}`;
+  const fam = FAMILY[oldFamilyId(origin.family)];
+  if (origin.family === id && origin.legacy) return `随家里来：${fam.from}。${fam.text}`;
+  if (origin.family === id) {
+    const note = ORIGINS[origin.origin]?.families.find(f => f.temper === id)?.story;
+    return note ? '随家里来：' + note : '随家里来';
+  }
   if (origin.own === id) return '你自己的性子';
   return '头半个月做出来的，你认下了';
 }
@@ -43,13 +47,16 @@ export function temperPage(m, game) {
       ]),
     );
   const line = me.line;
-  const keep = origin?.keepsake ? KEEPSAKES[origin.keepsake] : null;
+  const past = ORIGINS[origin?.origin];
+  const keep = past ? KEEPSAKES[past.keepsake] : null;
   const lineCard = line
     ? `<li class="active-perk">${uiIconImg('tab_skills', 32)}<div class="what folio-origin">
       ${originBlock(me, true, true)}${keep ? small([`随身旧物：${keep.name}。${keep.text}`]) : ''}</div></li>`
     : '';
-  const settled = origin?.reason
-    ? `<p class="aside">${esc(REASONS[origin.reason].name)}　旧交情：${esc(PEOPLE[origin.friend].name)}，${esc(OLD_TIES[origin.friend].note)}</p>`
+  const ties = originTies(origin).map(t => PEOPLE[t.who].name + '：' + t.how);
+  const actualReason = origin?.legacy ? REASONS[origin.legacy.reason].name : past?.name;
+  const settled = actualReason
+    ? '<p class="aside">' + [actualReason, ...ties].map(esc).join('<br>') + '</p>'
     : '';
   const earned = traits.filter(t => !Object.hasOwn(OLD_TRAITS, t.id)).map(earnedRow);
   const book = paged(earned, m.page || 0, 3, 'bookPage');

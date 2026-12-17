@@ -25,7 +25,7 @@ import { DEEDS, DEED_ROLL } from '../../src/content/deeds.js';
 import { ON_MAP, PERSONA } from '../../src/content/people.js';
 import { profileOf, scoreOf } from '../../src/sim/deeds.js';
 
-const SHEET = { reason: 'keeper', keepsake: 'sickle', family: 'poor', friend: 'gui' };
+const SHEET = { origin: 'inn-cook', family: 'calm', own: 'stingy' };
 const fresh = (seed = 1) => {
   const g = newGame(seed);
   must(g, 'origin.settle', SHEET);
@@ -153,6 +153,7 @@ test('阿满手头紧、村里没人借得出：清早站到你院门口开口�
   sleepDays(g, 3);
   g = staged(g, w => {
     poorBut(w, ['aman']);
+    like(w, 'aman', 'hero', 20); // 补足上门所需好感，不受落脚性情差异影响
     w.purses.houses.aman.coins = 0;
     w.purses.houses.aman.short = { id: 'wheelOff', n: 16, day: w.clock.day };
   });

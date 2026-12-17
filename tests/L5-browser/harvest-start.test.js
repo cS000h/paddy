@@ -385,7 +385,7 @@ test('秋社空档可恢复、坏档保留，竖持转屏能看全翻页箭头',
       const outer = await body.boundingBox();
       assert.ok(outer);
       const arrows = await body.locator('.settle-arrow').all();
-      assert.equal(arrows.length, 8);
+      assert.equal(arrows.length, 2);
       if (width === 390) {
         for (const arrow of arrows) {
           const inner = await arrow.boundingBox();

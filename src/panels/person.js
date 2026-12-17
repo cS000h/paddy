@@ -1,5 +1,6 @@
 import { SKILLS } from '../content/growth.js';
 import { PEOPLE } from '../content/people.js';
+import { ORIGINS, REASONS, originTies } from '../content/settle.js';
 import { ATTR_USES, OLD_TRAITS, LINE_UP_AT, LINES_OF_ORIGIN } from '../content/traits.js';
 import { tierWord } from '../content/talk.js';
 import { lineNotes, temperNotes } from './traits-text.js';
@@ -56,6 +57,22 @@ function experience(game) {
   const list = earned.map(t => `<div><b>${esc(t.name)}</b>　${esc(t.effect)}</div>`).join('');
   return `<div class="origin-rows"><small>历练</small><div>${list || '还没攒下'}</div></div>
     <div class="folio-future origin-rows"><small>天生</small><span>还不知道</span><small>手艺</small><span>还没学</span></div>`;
+}
+
+function pastOf(game) {
+  const { origin } = game.ask('growth');
+  const title = origin?.legacy ? REASONS[origin.legacy.reason].name : ORIGINS[origin?.origin]?.name;
+  if (!title) return '';
+  const ties = originTies(origin)
+    .map(t => esc(PEOPLE[t.who].name + '：' + t.how))
+    .join('<br>');
+  return (
+    '<div class="origin-rows"><small>来历</small><div>' +
+    esc(title) +
+    '</div>' +
+    (ties ? '<small>旧交情</small><div>' + ties + '</div>' : '') +
+    '</div>'
+  );
 }
 
 function stressBlock({ value, level, snap }) {
@@ -152,7 +169,7 @@ export function personaBody(m, game, mods) {
     <div>${options}</div></details></header>
     <div class="folio-identity">${portrait(person.look)}<div><h2>${esc(person.name)}${worn}</h2></div></div>
     <div class="folio-traits"><small class="origin-label">性情</small>${traits.join('')}</div>
-    <div class="folio-origin">${originBlock(profile, !other)}</div>
+    <div class="folio-origin">${originBlock(profile, !other)}${other ? '' : pastOf(game)}</div>
     ${leaning}${background}
     <div class="origin-rows"><small>毛病</small><span>${names(profile.coping)}</span></div>
     ${profile.stress === null ? '' : stressBlock(game.ask('stress'))}</section>

@@ -2,26 +2,29 @@ import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { SKILLS, TRAITS, LEVELS, LEVEL_NAMES, XP } from '../../content/growth.js';
 import { ACTIONS } from '../../content/actions.js';
-import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../../content/settle.js';
+import { ORIGINS, REASONS, OLD_TIES, oldFamilyId } from '../../content/settle.js';
 import { CALENDAR } from '../../content/calendar.js';
 import { OLD_TRAITS, TEMPERS } from '../../content/traits.js';
-const SETTLE_KEYS = ['reason', 'keepsake', 'family', 'own', 'friend'];
-const TABLES = {
-  reason: REASONS,
-  keepsake: KEEPSAKES,
-  family: FAMILY,
-  own: TEMPERS,
-  friend: OLD_TIES,
-};
-/**
- * 落脚单记下的五项：每项是表里的编号，或者都是空的（旧档的开局两选升上来的）。
- * 自己的性子（own）新开局里是空的：头半个月做出来（sim/plugins/leaning.js）；v28 以前的档和测试开局才有。
- */
-const filled = (o, k) => typeof o[k] === 'string' && Object.hasOwn(TABLES[k], o[k]);
-const originOk = o =>
-  is.keyedBy(o, SETTLE_KEYS) &&
-  (SETTLE_KEYS.every(k => o[k] === null) ||
-    SETTLE_KEYS.every(k => filled(o, k) || (k === 'own' && o[k] === null)));
+const SETTLE_KEYS = ['origin', 'family', 'own'];
+const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
+const differs = (family, own) => TEMPERS[family].pair !== TEMPERS[own].pair;
+
+function originOk(o) {
+  if (!is.obj(o)) return false;
+  const old = Object.hasOwn(o, 'legacy');
+  if (!is.keyedBy(o, old ? [...SETTLE_KEYS, 'legacy'] : SETTLE_KEYS)) return false;
+  // 早期两选档明确已落脚，只是没记来历；null 才是还没填落脚单。
+  if (!old && SETTLE_KEYS.every(k => o[k] === null)) return true;
+  if (!known(ORIGINS, o.origin) || !known(TEMPERS, o.family)) return false;
+  if (o.own !== null && (!known(TEMPERS, o.own) || !differs(o.family, o.own))) return false;
+  if (!old) return o.own !== null && ORIGINS[o.origin].families.some(f => f.temper === o.family);
+  return !!(
+    oldFamilyId(o.family) &&
+    is.keyedBy(o.legacy, ['reason', 'friend']) &&
+    known(REASONS, o.legacy.reason) &&
+    known(OLD_TIES, o.legacy.friend)
+  );
+}
 export const level = xp => LEVELS.reduce((lv, need, i) => (xp >= need ? i : lv), 0);
 /** 今天这门本事已经长了 done（未打折的），再来 raw，实得多少：头 XP.fresh 点照给，往后打折。 */
 // 按全天累计算再取整，零碎的小事攒起来也算数，不会每件都被四舍五入吞掉
@@ -123,33 +126,38 @@ export const growth = {
       mine(w, id).traits.push(t);
       emit('trait.gained', { who: id, trait: t, name: TRAITS[t].name });
     };
-    // 落脚单：缘由、旧物（定出身线）、随家里来的性情、自己的性子（和家里那个不在同一对里）、旧交情。
-    // 缘由跟谁有旧，旧交情就是谁。只填一次；旧档（开局两选）升上来的五项都是空的。
+    // 来历和两个性子只定一次。旧档迁移只存记忆，不重走发钱物、记旧识的命令。
     commands.register('origin.settle', ({ draft, input, fact }) => {
       const w = draft.world,
         id = people.who(w),
         g = mine(w, id);
       if (g.origin) refuse('已经落过脚了，日子往前过');
-      const pick = (table, key) =>
-        typeof input[key] === 'string' && Object.hasOwn(table, input[key]) ? input[key] : null;
-      const reason = pick(REASONS, 'reason'),
-        keepsake = pick(KEEPSAKES, 'keepsake'),
-        family = pick(FAMILY, 'family'),
-        own = pick(TEMPERS, 'own'),
-        friend = pick(OLD_TIES, 'friend');
-      if (!reason || !keepsake || !family || !friend) refuse('落脚单还没填齐');
-      const home = FAMILY[family].temper;
-      if (own && TEMPERS[own].pair === TEMPERS[home].pair)
-        refuse(`「${TEMPERS[own].name}」和随家里来的「${TEMPERS[home].name}」合不到一个人身上`);
-      const tie = REASONS[reason].friend;
-      if (tie && tie !== friend) refuse('这一户的旧交情是定下的');
-      g.origin = { reason, keepsake, family, own, friend };
-      persona.settle(w, id, own ? [home, own] : [home], KEEPSAKES[keepsake].line, g.xp);
-      const r = REASONS[reason];
-      if (r.coins > 0) store.earn(w, r.coins, '落脚时带来的');
-      if (r.coins < 0) store.pay(w, Math.min(store.coins(w), -r.coins), '落脚时手头紧');
+      const { origin, family, own } = input;
+      if (
+        !is.keyedBy(input, [...SETTLE_KEYS, 'type', 'revision']) ||
+        !known(ORIGINS, origin) ||
+        !known(TEMPERS, family) ||
+        !known(TEMPERS, own)
+      )
+        refuse('落脚单还没填齐');
+      const r = ORIGINS[origin];
+      if (!r.families.some(f => f.temper === family)) refuse('这不是这一户家里带来的性子');
+      if (!differs(family, own)) refuse('家里带来的性子和自己的性子，不能从同一对里选');
+      g.origin = { origin, family, own };
+      persona.settle(w, id, [family, own], r.lineOfOrigin, g.xp);
+      const delta = r.coins - store.coins(w);
+      if (delta > 0) store.earn(w, delta, '落脚时带来的');
+      if (delta < 0) store.pay(w, -delta, '落脚时手头紧');
       for (const [item, n] of Object.entries(r.items)) store.add(w, item, n, '落脚时带来的');
-      fact('origin.settled', { who: id, reason, keepsake, friend, line: r.first });
+      const ties = r.ties.map(tie => tie.who);
+      fact('origin.settled', {
+        who: id,
+        origin,
+        keepsake: r.keepsake,
+        friend: ties[0],
+        ties,
+        line: r.first,
+      });
     });
     reactions.on(
       'action.performed',

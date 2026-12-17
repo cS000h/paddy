@@ -1,4 +1,4 @@
-// L2-25 做事攒性情、局面池、年景与节令、村民的盼头（第 4 块）：落脚单只定随家里来的那一个性情，
+// L2-25 做事攒性情、局面池、年景与节令、村民的盼头（第 4 块）：旧档落脚单只定随家里来的那一个性情，
 // 另外两个从头半个月做的事里攒出来，冒出来那一句问你认不认，满半个月落定；头三天找上门的事、
 // 年景小局面、大日子上人碰人、盼头攒到一半，都是接话里的几个选项，选了当场兑现；
 // 一季一个天时年景压到各户的年景上；节令前后有便条、村民先提一句、聚到一处、第二天传开。
@@ -19,13 +19,27 @@ import { ON_MAP } from '../../src/content/people.js';
 import { QIUSHE_DOING } from '../../src/content/qiushe-day.js';
 import { feastOn } from '../../src/sim/plugins/almanac.js';
 
-const SHEET = { reason: 'keeper', keepsake: 'sickle', family: 'poor', friend: 'gui' };
-/** 落脚：家里穷怕了（抠门），自己的性子空着。 */
+const SHEET = { origin: 'tired-peddler', family: 'stingy', own: 'shy' };
 const fresh = (seed = 1) => {
   const g = newGame(seed);
   must(g, 'origin.settle', SHEET);
   return g;
 };
+/** 旧档只挑过家传性情，还能从做法里攒两样；新局只能再攒一样。 */
+function oneTemper() {
+  const saved = structuredClone(fresh().save());
+  const w = saved.state.world;
+  w.meta.version = saved.version = 58;
+  w.growth.hero.origin = {
+    reason: 'keeper',
+    keepsake: 'bell',
+    family: 'poor',
+    friend: 'qiao',
+    own: null,
+  };
+  w.persona.hero.tempers = ['stingy'];
+  return createGame({ saved, debug: true });
+}
 function staged(g, change) {
   const save = structuredClone(g.save());
   change(save.state.world);
@@ -87,18 +101,19 @@ test('数据对得上：局面的选项、性情、来由、东西都指得上�
   assert.equal(feastOn(56), 'chuxi');
 });
 
-test('落脚单不再挑自己的性子：开局只带随家里来的那一个；测试开局给了才有', () => {
-  const g = fresh();
+test('旧档可只带家里那一个性子，新局必须另挑自己的，且不能同对', () => {
+  const g = oneTemper();
   assert.deepEqual(tempers(g), ['stingy']);
   assert.equal(g.ask('leaning').settled, false);
   const t = newGame(2);
-  must(t, 'origin.settle', { ...SHEET, own: 'shy' });
+  refused(t, 'origin.settle', { origin: SHEET.origin, family: SHEET.family });
+  must(t, 'origin.settle', SHEET);
   assert.deepEqual(tempers(t), ['stingy', 'shy']);
-  assert.match(refused(newGame(3), 'origin.settle', { ...SHEET, own: 'generous' }), /合不到/);
+  assert.match(refused(newGame(3), 'origin.settle', { ...SHEET, own: 'generous' }), /同一对/);
 });
 
 test('做事攒性情：局面里选了、做的事贴了标签就攒；攒出苗头村民提一句，攒够了问你认不认', () => {
-  let g = fresh();
+  let g = oneTemper();
   // 头一天桂嫂来借盐，跟着细聊：热络攒三分，聊天的标签当晚再算一分
   act(g, 'scene.choose', { id: 'door.salt', pick: 'chat', at: null });
   must(g, 'sleep');
@@ -141,13 +156,13 @@ test('和家里带来的性情别着劲：违着它心里冒一句；认下对�
     fact(act(g, 'leaning.answer', { take: true }), 'leaning.answered').line,
     offered.clash,
   );
-  assert.deepEqual(tempers(g), ['generous']);
+  assert.deepEqual(tempers(g), ['generous', 'shy']);
   const [by, line] = FAMILY_CLASH.stingy.seen;
   assert.equal(greet(g, by), line);
 });
 
 test('满半个月还空着的，按攒得最多的落定；对着家里那一样不自动顶掉', () => {
-  const g = staged(sleepTo(fresh(), LEAN.days), w => {
+  const g = staged(sleepTo(oneTemper(), LEAN.days), w => {
     w.leaning.tally = { generous: 7, calm: 5, brave: 2 };
   });
   const settled = fact(act(g, 'sleep'), 'leaning.settled');

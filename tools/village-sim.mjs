@@ -61,16 +61,17 @@ function whyWords(d) {
   return `（${lead}${words.join('、')}）`;
 }
 
-/** 开一局：主角每局都用这一张落脚单，落了脚就什么也不做。 */
-function settle(seed, own = 'calm') {
+// 村志两条入口用同一张合法的落脚单；不能用同一对性子让命令悄悄被拒。
+const sheet = (own = 'shy') => ({
+  origin: 'uncle-field',
+  family: own === 'calm' || own === 'hasty' ? 'diligent' : 'calm',
+  own,
+});
+
+function settle(seed, own) {
   const game = createGame({ seed });
-  game.dispatch('origin.settle', {
-    reason: 'keeper',
-    keepsake: 'sickle',
-    family: 'boat',
-    own,
-    friend: 'gui',
-  });
+  const out = game.dispatch('origin.settle', sheet(own));
+  if (!out.ok) throw Error('落脚失败：' + out.reason);
   return game;
 }
 
@@ -458,13 +459,8 @@ export function hopeRun(seed, help, days = 90, { onlySleep = false } = {}) {
   const run = (type, input = {}) =>
     sim.dispatcher.dispatch({ ...input, type, revision: sim.dispatcher.snapshot().revision });
   const ask = (name, ...args) => sim.queries.run(name, sim.dispatcher.snapshot().world, ...args);
-  run('origin.settle', {
-    reason: 'keeper',
-    keepsake: 'sickle',
-    family: 'boat',
-    own: 'calm',
-    friend: 'gui',
-  });
+  const settled = run('origin.settle', sheet());
+  if (!settled.ok) throw Error('落脚失败：' + settled.reason);
   for (let d = 1; d <= days; d++) {
     if (!onlySleep) {
       while (!ask('clock').stopped && ask('clock').minute < 20 * 60) {

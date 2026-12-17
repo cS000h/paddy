@@ -164,9 +164,12 @@ export function createPanels({
     const sameKind = shownModal?.kind === modal.kind;
     const sameLine = sameKind && shownModal?.line === modal.line;
     shownModal = modal;
-    const scroller = el.modal.querySelector('.sheet');
+    // 落脚单只有上半张纸滚动，挑性子重绘时不能把玩家送回页首。
+    const origin = modal.kind === 'origin';
+    const scrollArea = origin ? '.settle-body' : '.sheet';
+    const scroller = el.modal.querySelector(scrollArea);
     const rosterTop = el.modal.querySelector('.folio-ledger nav')?.scrollTop || 0;
-    const keep = force && scroller ? scroller.scrollTop : 0;
+    const keep = force || (sameKind && origin) ? scroller?.scrollTop : 0;
     try {
       el.modal.className = 'modal ' + placementOf(modal);
       el.modal.innerHTML = modalView(modal, game, here(), voiceLine, voiceAlias);
@@ -180,7 +183,7 @@ export function createPanels({
     }
     const roster = el.modal.querySelector('.folio-ledger nav');
     if (roster) roster.scrollTop = rosterTop;
-    if (keep) el.modal.querySelector('.sheet').scrollTop = keep;
+    if (keep) el.modal.querySelector(scrollArea).scrollTop = keep;
     // 说话的那一句一个字一个字地出来；同一句重画时不再重来
     const say = el.modal.querySelector('.say');
     finishTyping();

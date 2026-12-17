@@ -105,13 +105,7 @@ test('木箱：看得见落脚单带来的旧物和旧事、收到的家书；�
     assert.ok(k.story.length <= 62 && k.says.length <= 30, id);
   }
   const g = room(w => {
-    w.growth.hero.origin = {
-      reason: 'keeper',
-      keepsake: 'float',
-      family: 'kind',
-      own: 'gregarious',
-      friend: 'gui',
-    };
+    w.growth.hero.origin = { origin: 'flood-boat', family: 'calm', own: 'gregarious' };
     w.books.hero.letters = [{ day: 2, text: '家里都好，勿念。' }];
     w.bonds.known.zhou = 5;
   });

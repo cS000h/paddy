@@ -21,7 +21,7 @@ export const harvestStart = {
       // 新局唯一的一次落脚加上逐日过夜，正好与日数相等；别拿它重置在玩的档。
       if (
         draft.revision !== day ||
-        !w.growth[who].origin?.reason ||
+        !w.growth[who].origin?.origin ||
         ON_MAP.some(id => social.familiar(w, id) > 0) ||
         kitchen.practiced(w)
       )
