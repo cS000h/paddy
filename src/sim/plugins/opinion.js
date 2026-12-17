@@ -120,7 +120,9 @@ export const opinion = {
     reactions.on('person.talked', (s, e) => {
       if (e.data.gained) note(s.world, e.data.to, e.data.who, 'chat');
     });
-    reactions.on('origin.settled', (s, e) => note(s.world, e.data.friend, e.data.who, 'oldtie'));
+    reactions.on('origin.settled', (s, e) => {
+      for (const friend of e.data.ties) note(s.world, friend, e.data.who, 'oldtie');
+    });
     reactions.on('appointment.fulfilled', (s, e) => note(s.world, e.data.npc, me(s.world), 'met'));
     reactions.on('appointment.missed', (s, e) => note(s.world, e.data.npc, me(s.world), 'missed'));
     reactions.on('appointment.cancelled', (s, e) =>

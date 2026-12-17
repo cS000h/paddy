@@ -8,6 +8,7 @@
 //   清早：跟谁熟络了，他送来一本书；阿满进城回来，一季捎回一封家书
 //   查询 shelf(at) → {here, books, buy, news, letters, line, read: 能不能读的原因或 null}
 //   计算管道 'recipes.hidden'：还没学会的书上菜；'talk.aside'：读完的书、看过的见闻多一句话头
+import { oldFamilyId } from '../../content/settle.js';
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { MAPS } from '../../content/maps/index.js';
@@ -196,7 +197,8 @@ export const reading = {
       const season = d => dateOf(d).season + dateOf(d).year * 4;
       const day = w.clock.day;
       if (isTripDay(day - 1) && !shelf.letters.some(l => season(l.day) === season(day))) {
-        const family = w.growth?.[me]?.origin?.family;
+        const origin = w.growth?.[me]?.origin;
+        const family = origin?.legacy ? oldFamilyId(origin.family) : '';
         const pool = [...(LETTERS[family] || []), ...LETTERS.any];
         const text = pool[shelf.letters.length % pool.length];
         shelf.letters.push({ day, text });

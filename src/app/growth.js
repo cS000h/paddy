@@ -1,11 +1,10 @@
 import { createGame } from '../port/game.js';
 import { createHarvestSave } from '../port/harvest-start.js';
 import { validatedProgress } from './saves.js';
-import { REASONS } from '../content/settle.js';
-import { FIRST_SHEET, rollSheet, cycleSheet } from '../shell/settle.js';
+import { FIRST_SHEET, startSheet, cycleSheet, pickTemper } from '../shell/settle.js';
 // 开局的落脚单、小册子的翻页，以及成就、升级、新特质的提示。
-// 正式玩时落脚单随机抽一户；调试和测试（网址带 ?debug）时开局固定是同一户，结果才对得上
-const firstSheet = debug => (debug ? { ...FIRST_SHEET } : rollSheet(Math.random));
+// 正式从第一页翻起；调试沿用石伯迎门的固定一户。
+const firstSheet = debug => (debug ? { ...FIRST_SHEET } : startSheet());
 
 function emptyHarvestSlot(storage) {
   let preview;
@@ -116,11 +115,11 @@ export function growthActions({
         shell.toast('没能直接到秋社，当前进度没有改变。', true);
       }
     },
-    originRoll() {
-      edit({ sheet: rollSheet(Math.random) });
+    originCycle({ dir }) {
+      edit({ sheet: cycleSheet(shell.get().modal.sheet, Number(dir)) });
     },
-    originCycle({ key, dir }) {
-      edit({ sheet: cycleSheet(shell.get().modal.sheet, key, Number(dir)) });
+    originTemper({ key, id }) {
+      edit({ sheet: pickTemper(shell.get().modal.sheet, key, id) });
     },
     originSettle() {
       const sheet = shell.get().modal.sheet;
@@ -131,10 +130,8 @@ export function growthActions({
       shell.set({ modal: greet ? { kind: 'greet', name: greet.name, lines: greet.lines } : null });
       const me = game.ask('persona');
       const tempers = me.tempers.map(t => t.name).join('、');
-      shell.toast(
-        `${REASONS[sheet.reason].first}（性情：${tempers}；出身：${me.line.name}）`,
-        true,
-      );
+      const first = out.facts.find(f => f.type === 'origin.settled').data.line;
+      shell.toast(`${first}（性情：${tempers}；出身：${me.line.name}）`, true);
     },
   };
 }

@@ -20,7 +20,7 @@ const SEASONS = [
   ['秋', 'seedRadish'],
   ['冬', 'seedCabbage'],
 ];
-const SHEET = { reason: 'keeper', keepsake: 'sickle', family: 'boat', own: 'gregarious' };
+const SHEET = { origin: 'uncle-field', family: 'calm', own: 'gregarious' };
 
 const must = (game, type, input = {}) => {
   const out = game.dispatch(type, input);
@@ -46,7 +46,7 @@ function water(game) {
 
 function prepareSeason(seed, season, crop) {
   const game = createGame({ seed });
-  must(game, 'origin.settle', { ...SHEET, friend: 'gui' });
+  must(game, 'origin.settle', SHEET);
   for (let d = 0; d < season * 14; d++) must(game, 'sleep');
   const saved = JSON.parse(JSON.stringify(game.save()));
   const w = saved.state.world;

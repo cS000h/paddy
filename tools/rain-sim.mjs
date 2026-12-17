@@ -10,14 +10,8 @@ const rain = new Set(['drizzle', 'rain', 'storm']);
 const heavy = new Set(['rain', 'storm']);
 const seasons = CALENDAR.seasons.map(() => ({ days: 0, rain: 0, heavy: 0 }));
 const firsts = [];
-// 跟测出原始春夏降雨占比的落脚单一致。
-const sheet = {
-  reason: 'keeper',
-  keepsake: 'sickle',
-  family: 'boat',
-  own: 'gregarious',
-  friend: 'gui',
-};
+// 保持原来的农桑庄户、沉稳、热络。
+const sheet = { origin: 'uncle-field', family: 'calm', own: 'gregarious' };
 
 function must(game, type, input = {}) {
   const out = game.dispatch(type, input);

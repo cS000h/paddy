@@ -61,7 +61,7 @@ test('夜深了不让坐下读；随手翻两页只花一刻钟，冒一句书�
 
 test('落脚单带了半旧诗册，书架上多一本；托货郎老陈捎书要付钱，有了不再捎', () => {
   const g = newGame();
-  settle(g, { keepsake: 'poems' });
+  settle(g, { origin: 'resting-scholar', family: 'content' });
   assert.ok(
     g
       .ask('shelf')

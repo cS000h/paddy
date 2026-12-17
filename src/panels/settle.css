@@ -1,72 +1,327 @@
-/* 矮横屏只滚动落脚单的内容，两个开局按钮都留在纸上。 */
+/* 只让纸上的内容滚动。竖持时整张纸随画面转，仍按横向排。 */
+.frame.wide[data-kind='origin'] {
+  width: min(812px, 100%);
+}
+
 .frame[data-kind='origin'] .sheet {
   display: flex;
   flex-direction: column;
+  padding: 0;
   overflow: hidden;
+  border-radius: 0;
+  --gutter: 24px;
 }
 
 .settle-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 0 var(--gutter);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.settle-body h2,
+.settle-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  letter-spacing: 0.18em;
+}
+
+.settle-body h2 {
+  margin: 0;
+  padding: 14px 0 9px;
+  font: 700 23px/1.4 var(--font-title);
+  color: var(--ink);
+}
+
+.settle-body h2 small,
+.settle-heading span {
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.settle-body section {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.settle-heading {
+  margin-bottom: 7px;
+  color: var(--ink-3);
+}
+
+.settle-page {
+  display: grid;
+  grid-template-columns: 32px 24% minmax(0, 1fr) 32px;
+  gap: 0 6px;
+  align-items: start;
+  margin: 0 -10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.sheet .settle-body .settle-arrow {
+  align-self: center;
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--frame);
+  font-size: 26px;
+}
+
+.settle-arrow:hover {
+  color: var(--qing);
+}
+
+.settle-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(ellipse, var(--moon), var(--mist));
+  border: 1px solid var(--frame-2);
+  margin-right: 9px;
+}
+
+.settle-picture img {
+  width: 96px;
+  max-width: 100%;
+}
+
+.settle-page strong {
+  font: 700 20px/1.4 var(--font-title);
+  letter-spacing: 0.09em;
+}
+
+.settle-page p {
+  margin: 5px 0 7px;
+  font-size: inherit;
+  line-height: 1.65;
+}
+
+.settle-page dl {
+  display: grid;
+  grid-template-columns: 3.4em 1fr;
+  margin: 0;
+  align-items: center;
+}
+
+.settle-page dt {
+  color: var(--ink-3);
+}
+
+.settle-page dd,
+.settle-friend {
+  display: flex;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.settle-page dd {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.settle-page em {
+  border: 1px solid currentColor;
+  padding: 0 5px;
+  font: normal 12px/1.5 var(--font-body);
+  color: var(--cinnabar);
+}
+
+.settle-friend img {
+  margin-right: -5px;
+}
+
+.settle-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.settle-dots i {
+  width: 6px;
+  height: 6px;
+  background: var(--mist-2);
+}
+
+.settle-dots .here {
+  background: var(--cinnabar);
+}
+
+.settle-family,
+.settle-own {
+  display: grid;
+  margin: 6px 0 10px;
+}
+
+.settle-family {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.settle-own {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: 5px 6px;
+}
+
+.settle-body .settle-family button,
+.settle-body .settle-own button {
+  display: grid;
+  padding: 5px 2px;
+  justify-items: center;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.settle-body .settle-family button {
+  grid-template-columns: 32px auto;
+  align-content: start;
+  justify-items: start;
+  gap: 3px 6px;
+  padding: 8px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.settle-family img {
+  grid-row: 1 / 4;
+}
+
+.settle-family b {
+  color: var(--ink);
+  font: 700 16px/1.4 var(--font-title);
+}
+
+.settle-family small {
+  font-size: inherit;
+  color: #69685c;
+}
+
+.settle-body .settle-family .chosen,
+.settle-body .settle-own .chosen {
+  border-color: var(--qing);
+  box-shadow: inset 0 0 0 1px var(--qing);
+}
+
+.settle-body .settle-own .chosen {
+  background: rgba(148, 128, 92, 0.08);
+}
+
+.settle-unknown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.settle-unknown::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  border: 1px dashed var(--frame);
 }
 
 .settle-footer {
-  align-items: center;
-  border-top: 1px solid var(--line, #c2b8a1);
   display: flex;
   flex: none;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  justify-content: space-between;
-  padding-top: 8px;
-}
-.sheet .settle-footer .actions {
-  margin: 0;
-  padding: 0;
-  position: static;
-}
-
-.settle-harvest {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-}
-.settle-harvest small {
-  color: var(--ink-2);
-  font-size: 12px;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 4px var(--gutter) 12px;
+  background: var(--moon);
 }
 
-#app.tight .settle-footer {
-  gap: 5px 10px;
-  padding-top: 5px;
+.sheet .settle-footer [data-do='originHarvest'] {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  color: var(--qing);
+  font-size: 14px;
 }
-#app.narrow.tight .settle-harvest {
-  gap: 3px 8px;
+
+.sheet .settle-footer .main {
+  border-radius: 0;
+  font: 700 16px/1.4 var(--font-title);
+}
+
+#app.compact .frame[data-kind='origin'] .sheet {
+  --gutter: 15px;
+}
+
+#app.compact .settle-body h2 {
+  padding: 6px 0;
+  font-size: 18px;
+}
+
+#app.compact .settle-page {
+  font-size: 13px;
+}
+
+#app.compact .settle-page strong {
+  font-size: 17px;
+}
+
+#app.compact .settle-page p {
+  margin: 3px 0;
+  font-size: inherit;
+  line-height: 1.5;
+}
+
+#app.compact .settle-body section {
+  padding: 7px 0;
+}
+
+#app.compact .settle-heading {
+  margin-bottom: 4px;
+}
+
+#app.compact .settle-footer {
+  padding-block: 5px;
+  border-top: 1px solid var(--line);
+}
+
+#app.tight .settle-body h2,
+#app.tight .settle-body section {
+  padding-block: 3px;
+}
+
+#app.tight .settle-heading {
+  margin-bottom: 2px;
+}
+
+#app.tight .settle-dots {
+  margin-top: 4px;
+}
+
+#app.narrow .settle-family button {
+  padding: 6px;
+  column-gap: 4px;
+}
+
+#app.narrow .settle-family img {
+  width: 24px;
+  height: 24px;
+  grid-row: 1;
+}
+
+#app.narrow .settle-family :is(small, span) {
+  grid-column: 1 / 3;
 }
 
 .morning-note.harvest-note p {
   white-space: pre-line;
-}
-
-/* 矮屏且够宽：四项排成两列，翻页箭头都在可视区内。 */
-#app.compact:not(.narrow) .items.settle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 16px;
-  align-items: start;
-}
-
-/* 矮屏通用按钮的两侧留白会把箭头挤出 28px 的格子。 */
-#app.compact:not(.narrow) .settle-row .settle-arrow {
-  min-width: 0;
-  padding-inline: 0;
-}
-
-/* 还要滚的时候底边渐隐，看得出下面还有。 */
-#app.compact .settle-body {
-  padding-bottom: 24px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
 }

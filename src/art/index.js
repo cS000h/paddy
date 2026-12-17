@@ -259,6 +259,7 @@ export { wareArt, WARE_NAMES } from './ware.js';
 export { hatIcon, HAT_IDS } from './hats.js';
 export { displayArt, DISPLAY_NAMES } from './display.js';
 export { keepsakeArt, KEEPSAKE_NAMES } from './keepsakes.js';
+export { originKeepsakeArt } from './origin-keepsakes.js';
 export { seasonGrid } from './seasons.js';
 export { plotMark, PLOT_MARKS } from './plot-marks.js';
 export { cropSet, wiltedCrop } from './crops.js';

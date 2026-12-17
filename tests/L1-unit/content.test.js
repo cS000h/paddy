@@ -27,7 +27,14 @@ import {
 } from '../../src/content/people.js';
 import { VISITOR_LINES, ROLE_IDS } from '../../src/content/visitors.js';
 import { SKILLS, LEVELS, TRAITS } from '../../src/content/growth.js';
-import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../../src/content/settle.js';
+import {
+  ORIGINS,
+  ORIGIN_CRAFTS,
+  REASONS,
+  KEEPSAKES,
+  FAMILY,
+  OLD_TIES,
+} from '../../src/content/settle.js';
 import {
   ATTRS,
   ATTR_USES,
@@ -245,6 +252,34 @@ test('日历：日期和钟点的换算', () => {
   assert.equal(timeOf(24 * 60).period, '夜深');
 });
 
+test('十三户来历填全了，家传三选一，旧识、物件与预留的手艺都找得到', () => {
+  const pages = Object.values(ORIGINS);
+  assert.equal(pages.length, 13);
+  assert.deepEqual(pages.map(p => p.keepsake).sort(), Object.keys(KEEPSAKES).sort());
+  for (const [id, p] of Object.entries(ORIGINS)) {
+    assert.ok(p.name && p.story.includes('你') && p.first && p.followUp, id);
+    assert.equal(KEEPSAKES[p.keepsake].line, p.lineOfOrigin, id);
+    assert.equal(p.families.length, 3, id);
+    assert.equal(new Set(p.families.map(f => f.temper)).size, 3, id);
+    for (const f of p.families) assert.ok(Object.hasOwn(TEMPERS, f.temper) && f.story, id);
+    assert.equal(p.ties.length, id === 'old-friends' ? 2 : 1, id);
+    for (const t of p.ties) assert.ok(ON_MAP.includes(t.who) && t.how, id);
+    assert.ok(Number.isInteger(p.coins) && p.coins >= 0, id);
+    for (const [item, n] of Object.entries(p.items))
+      assert.ok(Object.hasOwn(ITEMS, item) && Number.isInteger(n) && n > 0, id);
+    for (const skill of p.craft) assert.ok(Object.hasOwn(ORIGIN_CRAFTS, skill), id);
+  }
+  for (const [id, main, sub, skill] of [
+    ['performer', 'renqing', 'danliang', 'social'],
+    ['escort', 'tige', 'danliang', 'forage'],
+    ['tiler', 'tige', 'chijia', 'craft'],
+  ]) {
+    const l = LINES_OF_ORIGIN[id];
+    assert.deepEqual([l.kind, l.main, l.sub, l.skill], ['dual', main, sub, skill]);
+    assert.ok(l.note && l.titles.every(Boolean));
+  }
+});
+
 test('落脚单：一条出身线一件旧物，家里的性情、缘由的旧交情都在表里，字数照 G-16 的规矩', () => {
   assert.deepEqual(
     Object.values(KEEPSAKES)
@@ -385,7 +420,7 @@ test('特质表：八对性情各两个、方向相反，加减只落在六项�
       `${a}/${b}`,
     );
   }
-  assert.equal(Object.keys(LINES_OF_ORIGIN).length, 10);
+  assert.equal(Object.keys(LINES_OF_ORIGIN).length, 13);
   for (const [id, l] of Object.entries(LINES_OF_ORIGIN)) {
     assert.ok(Object.hasOwn(LINE_BONUS, l.kind) && Object.hasOwn(ATTRS, l.main), id);
     assert.equal(l.kind === 'dual', Object.hasOwn(ATTRS, l.sub || '') && l.sub !== l.main, id);

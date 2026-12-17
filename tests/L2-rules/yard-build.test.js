@@ -119,22 +119,18 @@ test('彩头台只能挣：没赢过比鱼、稻穗不够就支不起；老周�
 test('开局迎门：跟谁有旧谁来领进院，说完站在篱笆里；手记头一件是锄地，添了头一件家什记一笔', () => {
   const g = newGame();
   const facts = must(g, 'origin.settle', {
-    reason: 'oldfriend',
-    keepsake: 'sickle',
-    family: 'boat',
+    origin: 'uncle-field',
+    family: 'calm',
     own: 'gregarious',
-    friend: 'shi',
   });
   assert.ok(facts.includes('origin.greeted'));
   const hero = g.ask('hero');
   assert.deepEqual([hero.x, hero.y], [GREET_AT.x, GREET_AT.y]);
   const other = newGame();
   const out = other.dispatch('origin.settle', {
-    reason: 'keeper',
-    keepsake: 'sickle',
-    family: 'boat',
+    origin: 'inn-cook',
+    family: 'calm',
     own: 'gregarious',
-    friend: 'gui',
   });
   const greet = out.facts.find(f => f.type === 'origin.greeted').data;
   assert.equal(greet.who, 'gui');

@@ -23,7 +23,7 @@ import {
   KEEPSAKE_STORIES,
   CHEST_FINDS,
 } from '../../content/gear.js';
-import { KEEPSAKES } from '../../content/settle.js';
+import { KEEPSAKES, ORIGINS } from '../../content/settle.js';
 import { MAPS } from '../../content/maps/index.js';
 import { dateOf, CALENDAR } from '../../content/calendar.js';
 import { FEEL_BANDS } from '../../content/weather.js';
@@ -238,7 +238,7 @@ export const gear = {
     });
 
     // ---- 床头木箱 ----
-    const keepsakeOf = (w, who) => w.growth?.[who]?.origin?.keepsake || null;
+    const keepsakeOf = (w, who) => ORIGINS[w.growth?.[who]?.origin?.origin]?.keepsake || null;
     /** 今天开箱能不能翻出一样新东西，能的话是哪一样。 */
     const findable = (w, who) => {
       const c = w.chests[who];
@@ -294,7 +294,13 @@ export const gear = {
       const c = w.chests[who];
       return {
         here: nearKind(w, 'chest', at || null),
-        keepsake: id ? { id, name: KEEPSAKES[id].name, story: KEEPSAKE_STORIES[id].story } : null,
+        keepsake: id
+          ? {
+              id,
+              name: KEEPSAKES[id].name,
+              story: KEEPSAKE_STORIES[id]?.story || KEEPSAKES[id].text,
+            }
+          : null,
         letters: letters(w, who),
         found: c.found.map(f => ({ ...f })),
         openedToday: c.opened === w.clock.day,

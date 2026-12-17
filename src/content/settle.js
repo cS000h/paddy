@@ -1,8 +1,7 @@
-// 开局的落脚单（执行方案 M10，文字是 Gemini 的 G-16、G-18 稿）：为什么在这儿落脚、随身带的营生旧物、
-// 随家里来的一个性情、你自己的性子、村里一笔旧交情。只有数据；怎么记由成长插件（origin.settle）来管。
-// 还没接的：带债的两条缘由和旧账（等 M9 的借和还）、做事攒出性情（等做法标签和心烦）、
-// 头三天找上门的事（等局面）。钱和东西的多少都是占位。
+// 落脚单的现行来历与旧档仍用到的落脚记忆。旧档缘由只给历史说明，不再抽签。
+import { ORIGINS } from './origins.js';
 
+export { ORIGINS, ORIGIN_CRAFTS } from './origins.js';
 /**
  * 落脚缘由。text 落脚单上的说明；first 推门进院的第一句；coins 开局的钱多几个少几个；
  * items 家里多放的东西；friend 跟谁有旧（锁死这一户的旧交情，没有就自己挑）；
@@ -66,7 +65,10 @@ export const KEEPSAKES = Object.freeze({
   bell:    { name: '小铜货铃', line: 'peddler',   text: '走十里八乡串村时挂在担头，响一声村里狗都不叫。' },
   abacus:  { name: '乌木算盘', line: 'broker',    text: '昔日在牙行替人估价说媒随身揣着，一拨便知轻重。' },
   poems:   { name: '半旧诗册', line: 'scholar',   text: '祖父留下的农书兼闲诗，翻到哪页都能闻见旧墨香。' },
-  grinder: { name: '小铜药碾', line: 'herbalist', text: '在医馆抓药捣草磨出来的老物件，识得百草凉热。' },
+  grinder:    { name: '小铜药碾', line: 'herbalist', text: '在医馆抓药捣草磨出来的老物件，识得百草凉热。' },
+  clappers:   { name: '竹拍板', line: 'performer', text: '拆台那天留下的一对拍板，边上还留着把玩的亮色。' },
+  escortRope: { name: '走镖旧绳', line: 'escort', text: '从车厢上解下来的绳，握在手里还认得从前的绳结。' },
+  tileKnife:  { name: '旧瓦刀', line: 'tiler', text: '窑门口留下的瓦刀，刀背上还沾着一星干泥。' },
 });
 
 /** 随家里来的性情：从哪儿来、哪个性情、落脚单上那一句，和违着它时心烦的那一句（等心烦接上再用）。 */
@@ -94,6 +96,20 @@ export const OLD_TIES = Object.freeze({
   qiao: { note: '曾帮小乔从屋顶抱下过差点摔着的猫「掌柜」。', hello: '恩人来啦！掌柜刚才还冲你摇尾巴，它可记你的好呢！' },
   zhou: { note: '以前帮老周修补过破渔网，换听了他一下午老故事。', hello: '这不是帮老头子补网的小友吗？今儿风平，来渡口坐坐！' },
   yun:  { note: '曾在后山帮云姑捡回滚下石阶的整筐嫩茶芽。', hello: '是你呀……上回多亏你帮我捡回茶芽，一直想谢你呢。' },
+});
+
+/** 回读旧档仍显示实际旧识，不把新来历里的关系倒送给玩家。 */
+export function originTies(record) {
+  const friend = record?.legacy?.friend;
+  if (friend) return [{ who: friend, how: OLD_TIES[friend].note }];
+  return ORIGINS[record?.origin]?.ties ?? [];
+}
+
+/** 早期落脚档里的家传性情和家书，以原来的性情编号找回。 */
+export const oldFamilyId = temper => Object.keys(FAMILY).find(id => FAMILY[id].temper === temper);
+
+export const ORIGIN_LINES = Object.freeze({
+  uneasy: '这事跟家里的脾气拧着来，心里一时还不大自在。',
 });
 
 export const HARVEST_START = Object.freeze({

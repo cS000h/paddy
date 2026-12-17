@@ -24,7 +24,60 @@ function v56Tempers(id) {
   return [0, 3, 5].map((step, i) => V56_PAIRS[(h + step) % 8][(h >> (i + 3)) & 1]);
 }
 
+// v58 的旧物一一对应出身线。升级只换记录，不重领钱物、旧识或出身经验。
+const V58_ORIGINS = {
+  sickle: 'uncle-field',
+  spatula: 'inn-cook',
+  giftbox: 'old-friends',
+  towel: 'former-server',
+  basket: 'mountain-forager',
+  float: 'flood-boat',
+  bell: 'tired-peddler',
+  abacus: 'former-broker',
+  poems: 'resting-scholar',
+  grinder: 'retired-herbal',
+};
+const V58_FAMILY = {
+  toil: 'diligent',
+  poor: 'stingy',
+  kind: 'honest',
+  burned: 'paranoid',
+  fiery: 'hasty',
+  enough: 'content',
+  proud: 'ambitious',
+  boat: 'calm',
+};
+const V58_ORIGIN_KEYS = ['reason', 'keepsake', 'family', 'own', 'friend'];
+
 export const RECENT = {
+  58(state) {
+    const w = state.world;
+    w.meta.version = 59;
+    for (const g of Object.values(w.growth)) {
+      const o = g.origin;
+      if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
+      if (
+        Object.keys(o).length !== V58_ORIGIN_KEYS.length ||
+        !V58_ORIGIN_KEYS.every(k => Object.hasOwn(o, k))
+      )
+        continue;
+      g.origin = V58_ORIGIN_KEYS.every(k => o[k] === null)
+        ? { origin: null, family: null, own: null }
+        : {
+            origin:
+              typeof o.keepsake === 'string' && Object.hasOwn(V58_ORIGINS, o.keepsake)
+                ? V58_ORIGINS[o.keepsake]
+                : null,
+            family:
+              typeof o.family === 'string' && Object.hasOwn(V58_FAMILY, o.family)
+                ? V58_FAMILY[o.family]
+                : null,
+            own: o.own,
+            legacy: { reason: o.reason, friend: o.friend },
+          };
+    }
+    return state;
+  },
   57(state) {
     const { world } = state;
     world.meta.version = 58;

@@ -3,8 +3,8 @@ import { selectSeed, noSeed, seedLabel, seedNotes } from '../../src/shell/seeds.
 import { captionDuration, plotWords } from '../../src/shell/words.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rollSheet, cycleSheet, locked, FIRST_SHEET } from '../../src/shell/settle.js';
-import { FAMILY } from '../../src/content/settle.js';
+import { startSheet, cycleSheet, pickTemper, locked, FIRST_SHEET } from '../../src/shell/settle.js';
+import { ORIGINS } from '../../src/content/settle.js';
 import { TEMPERS } from '../../src/content/traits.js';
 import { createGame } from '../../src/port/game.js';
 import { createIntents } from '../../src/shell/intents.js';
@@ -347,25 +347,30 @@ test('摇杆手感：死区里不动；一推就走、推到六成是全速；�
   assert.ok(stickState(far.origin, { x: far.origin.x - 30, y: 100 }).move.x < 0);
 });
 
-test('落脚单：换一户抽出来的都填得进去，换性子跳过和家里同一对的，旧交情跟着缘由锁死', () => {
-  let seed = 7;
-  const rand = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32) % 1;
-  for (let i = 0; i < 200; i++) {
-    const g = createGame({ seed: i, debug: true });
-    const sheet = rollSheet(rand);
-    assert.equal(g.dispatch('origin.settle', sheet).ok, true, JSON.stringify(sheet));
+test('落脚单：来历首尾相接，每页家传三种都能选，自己的性子不能和家里同一对', () => {
+  assert.ok(createGame().dispatch('origin.settle', FIRST_SHEET).ok);
+  const first = startSheet();
+  let s = first;
+  for (const [id, page] of Object.entries(ORIGINS)) {
+    assert.equal(s.origin, id);
+    assert.equal(cycleSheet(cycleSheet(s, 1), -1).origin, id);
+    for (const { temper } of page.families) {
+      const chosen = pickTemper(s, 'family', temper);
+      assert.equal(chosen.family, temper);
+      assert.notEqual(TEMPERS[chosen.own].pair, TEMPERS[temper].pair);
+      for (const [own, info] of Object.entries(TEMPERS)) {
+        const blocked = info.pair === TEMPERS[temper].pair;
+        assert.equal(locked(chosen, own), blocked);
+        const next = pickTemper(chosen, 'own', own);
+        if (blocked) assert.deepEqual(next, chosen);
+        else assert.equal(next.own, own);
+      }
+      const g = createGame({ seed: 3, debug: true });
+      assert.ok(g.dispatch('origin.settle', chosen).ok, JSON.stringify(chosen));
+    }
+    s = cycleSheet(s, 1);
   }
-  const pair = id => TEMPERS[id].pair;
-  let s = { ...FIRST_SHEET };
-  for (let i = 0; i < 40; i++) {
-    s = cycleSheet(s, i % 2 ? 'own' : 'family', i % 3 ? 1 : -1);
-    assert.notEqual(pair(s.own), pair(FAMILY[s.family].temper));
-  }
-  assert.ok(locked(FIRST_SHEET, 'friend'));
-  assert.deepEqual(cycleSheet(FIRST_SHEET, 'friend', 1), FIRST_SHEET);
-  const keeper = cycleSheet({ ...FIRST_SHEET, reason: 'town' }, 'reason', 1);
-  assert.equal(keeper.reason, 'rest');
-  assert.equal(keeper.friend, 'yun');
+  assert.equal(s.origin, first.origin);
 });
 
 test('面前地块一句话，成熟、停长和水分先于虫草', () => {

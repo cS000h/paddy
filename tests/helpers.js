@@ -33,19 +33,12 @@ export function must(game, type, input = {}) {
   return out.facts.map(f => f.type);
 }
 
-/**
- * 填落脚单。没给的几项用一户「看守老院」的人家：旧镰（农桑庄户）、家里老辈行船（沉稳）、自己热络、
- * 跟桂嫂有旧。缘由换成别的时，旧交情跟着缘由走（没锁死的给桂嫂）。
- */
+/** 测试默认接下舅舅的地：农桑庄户，沉稳、热络，旧识是石伯。 */
 export function settle(game, sheet = {}) {
-  const reason = sheet.reason ?? 'keeper';
-  const friend = { oldfriend: 'shi', rest: 'yun' }[reason] ?? 'gui';
   return must(game, 'origin.settle', {
-    reason,
-    keepsake: 'sickle',
-    family: 'boat',
+    origin: 'uncle-field',
+    family: 'calm',
     own: 'gregarious',
-    friend,
     ...sheet,
   });
 }

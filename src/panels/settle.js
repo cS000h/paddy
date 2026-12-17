@@ -1,67 +1,107 @@
-// 开局的落脚单：一页五行，每行左右换；「换一户」整张重抽。每样都写明有什么用，落脚以后在册子里也查得到。
-import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../content/settle.js';
-import { TEMPERS, LINES_OF_ORIGIN } from '../content/traits.js';
+// 落脚单：翻来历整页，挑家传和自己的性子。天生那一格暂不揭晓。
+import { ORIGINS, KEEPSAKES } from '../content/settle.js';
+import { TEMPERS, PAIRS, LINES_OF_ORIGIN } from '../content/traits.js';
 import { PEOPLE } from '../content/people.js';
-import { locked } from '../shell/settle.js';
-import { temperNotes, lineNotes } from './traits-text.js';
-import { uiIconImg } from './icons.js';
-import { button, actions, close, title, para, esc } from './html.js';
+import { ITEMS } from '../content/items.js';
+import { ORIGIN_IDS, locked } from '../shell/settle.js';
+import { originKeepsakeArt } from '../art/index.js';
+import { temperNotes } from './traits-text.js';
+import { uiIconImg, standingUrl, toUrl } from './icons.js';
+import { button, close, esc } from './html.js';
 
-// 手机横屏矮，一行只留两行小字：头一句是说明，其余的作用并成一行
-const small = ([first, ...rest]) =>
-  `<small>${esc(first)}</small><small class="settle-use">${esc(rest.filter(Boolean).join('；'))}</small>`;
+const pictures = new Map();
+function keepsake(id) {
+  if (!pictures.has(id)) pictures.set(id, toUrl(originKeepsakeArt(id)));
+  return `<div class="settle-picture">
+    <img class="pixel" src="${pictures.get(id)}" alt="${esc(KEEPSAKES[id].name)}">
+  </div>`;
+}
 
-function row(sheet, key, label, icon, head, notes) {
-  const fixed = locked(sheet, key);
-  const arrow = (dir, mark, name) =>
-    button('originCycle', mark, {
-      data: { key, dir },
-      disabled: fixed,
-      title: name,
-      cls: 'settle-arrow',
+function friend({ who, how }) {
+  const { look, name } = PEOPLE[who];
+  return `<span class="settle-friend">
+    <img class="pixel" src="${standingUrl(look)}" width="16" height="32" alt="">
+    <span>${esc(name)}</span>${esc(how)}</span>`;
+}
+
+function belongings(o) {
+  const items = Object.entries(o.items).map(([id, n]) => ITEMS[id].name + ' ×' + n);
+  return [KEEPSAKES[o.keepsake].name, '铜钱 ' + o.coins, ...items]
+    .map(text => `<span>${esc(text)}</span>`)
+    .join('');
+}
+
+function originPage(id) {
+  const o = ORIGINS[id];
+  const arrow = (dir, mark, title) =>
+    button('originCycle', mark, { data: { dir }, title, cls: 'settle-arrow' });
+  const dots = ORIGIN_IDS.map(key => (id === key ? '<i class="here"></i>' : '<i></i>')).join('');
+  return `<section>
+    <div class="settle-heading">来历
+      <span>${ORIGIN_IDS.indexOf(id) + 1} / ${ORIGIN_IDS.length}</span>
+    </div>
+    <div class="settle-page">
+      ${arrow(-1, '‹', '上一页来历')}
+      ${keepsake(o.keepsake)}
+      <div>
+        <strong>${esc(o.name)}</strong>
+        <p>${esc(o.story)}</p>
+        <dl>
+          <dt>出身</dt><dd>${esc(LINES_OF_ORIGIN[o.lineOfOrigin].name)}<em>一级</em></dd>
+          <dt>认得</dt><dd>${o.ties.map(friend).join('')}</dd>
+          <dt>带着</dt><dd>${belongings(o)}</dd>
+        </dl>
+      </div>
+      ${arrow(1, '›', '下一页来历')}
+    </div>
+    <div class="settle-dots" aria-hidden="true">${dots}</div>
+  </section>`;
+}
+
+function temperament(s) {
+  const effect = id => {
+    const [disposition, , perk] = temperNotes(id);
+    return esc(perk || disposition);
+  };
+  const card = (id, story = '') => {
+    const key = story ? 'family' : 'own';
+    const icon = uiIconImg('temper_' + id, story ? 32 : 24);
+    const name = esc(TEMPERS[id].name);
+    return button('originTemper', name, {
+      data: { key, id },
+      chosen: s[key] === id,
+      disabled: key === 'own' && locked(s, id),
+      html: story
+        ? `${icon}<b>${name}</b><small>${esc(story)}</small><span>${effect(id)}</span>`
+        : icon + name,
     });
-  return `<li class="settle-row">${arrow(-1, '‹', '换上一个')}<span class="what">
-    <b><em class="settle-label">${esc(label)}</em>${icon}${esc(head)}</b>${small(notes)}</span>${arrow(1, '›', '换下一个')}</li>`;
+  };
+  const family = ORIGINS[s.origin].families.map(f => card(f.temper, f.story));
+  // 同一列的上下两个是相反的性子。文字顺序也按列，键盘能在一对之间移动。
+  const own = Object.values(PAIRS).flatMap(pair => pair.map(id => card(id)));
+  return `<section>
+    <div class="settle-heading">性子</div>
+    家里带来的　挑一个
+    <div class="settle-family">${family.join('')}</div>
+    你自己的　挑一个（和家里那个同一对的不能选）
+    <div class="settle-own">${own.join('')}</div>
+    <b>${esc(TEMPERS[s.own].name)}</b>　${effect(s.own)}
+  </section>`;
 }
 
 export function settleView(m) {
-  const s = m.sheet;
-  const reason = REASONS[s.reason],
-    keep = KEEPSAKES[s.keepsake],
-    line = LINES_OF_ORIGIN[keep.line],
-    fam = FAMILY[s.family],
-    home = TEMPERS[fam.temper],
-    tie = OLD_TIES[s.friend];
-  const temperIcon = id => uiIconImg('temper_' + id, 24);
-  const rows = [
-    row(s, 'reason', '为什么落脚', '', reason.name, [reason.text, '带来：' + reason.gives]),
-    row(s, 'keepsake', '随身旧物', '', `${keep.name} · 出身「${line.name}」`, [
-      keep.text,
-      ...lineNotes(keep.line),
-    ]),
-    row(s, 'family', '随家里来', temperIcon(fam.temper), `${home.name}　${fam.from}`, [
-      fam.text,
-      ...temperNotes(fam.temper),
-    ]),
-    row(s, 'friend', '旧交情', '', PEOPLE[s.friend].name, [
-      tie.note,
-      locked(s, 'friend') ? '这一户定下的　好感 +12' : '好感 +12',
-    ]),
-  ];
-  return `<div class="settle-body">${title('落脚单', '看一眼就进院子')}
-    <ul class="items settle">${rows.join('')}</ul>
-    ${para('另外两个性情还空着，头半个月做的事慢慢攒出来，攒够了村里人会说，你认下才算。落脚以后，这些在册子的「性情」页都查得到。', 'aside')}
-    </div><footer class="settle-footer">
-    ${actions(
-      button('originRoll', '换一户'),
-      m.harvestOnly
-        ? m.returnSpring
-          ? button('openSpring', '切回普通档')
-          : close('回去', false)
-        : button('originSettle', '就这样落脚', { main: true }),
-    )}
-    <div class="settle-harvest">
-      ${button('originHarvest', '直接从秋社那天开始')}
-      <small>跳过春夏 · 约 15 分钟体验</small>
-    </div></footer>`;
+  const leave = m.returnSpring ? button('openSpring', '切回普通档') : close('回去', false);
+  return `<div class="settle-body">
+    <h2>落脚单<small>立春　稻乡</small></h2>
+    ${originPage(m.sheet.origin)}
+    ${temperament(m.sheet)}
+    <section>
+      <div class="settle-heading">天生</div>
+      <div class="settle-unknown">还不知道　在稻乡过上一阵，自己会慢慢发现</div>
+    </section>
+  </div>
+  <footer class="settle-footer">
+    ${button('originHarvest', '改从秋社开始')}
+    ${m.harvestOnly ? leave : button('originSettle', '就这样落脚', { main: true })}
+  </footer>`;
 }

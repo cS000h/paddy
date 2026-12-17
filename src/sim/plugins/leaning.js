@@ -1,4 +1,4 @@
-// 做事攒性情（执行方案 M10）：落脚单只定随家里来的那一个性情，另外两个从头半个月真做的事里长出来。
+// 做事攒性情（执行方案 M10）：落脚单先定来历和两个性子，余下的从头半个月真做的事里长出来。
 // 数和话在 content/leaning.js（G-27）。
 //   每天过完，主角这一天做的事贴过的做法标签（心烦那边记在 w.vexes 里）一样最多算 perTag 分：
 //   顺着哪个性情给哪个加，违着的减；局面里选了一样直接加 pick 分（服务 leaning.add）。
@@ -12,7 +12,7 @@
 import { refuse } from '../../kernel/dispatch.js';
 import { is } from '../../kernel/schema.js';
 import { TEMPERS } from '../../content/traits.js';
-import { FAMILY } from '../../content/settle.js';
+import { FAMILY, ORIGIN_LINES, oldFamilyId } from '../../content/settle.js';
 import { LEAN, LEANING, FAMILY_CLASH } from '../../content/leaning.js';
 import { SOCIAL_TAGS } from '../../content/stress.js';
 
@@ -56,10 +56,7 @@ export const leaning = {
 
     const hero = w => people.who(w);
     /** 随家里来的那个性情（落脚单还没填就是 null）。 */
-    const familyOf = w => {
-      const f = w.growth?.[hero(w)]?.origin?.family;
-      return f ? FAMILY[f].temper : null;
-    };
+    const familyOf = w => w.growth?.[hero(w)]?.origin?.family ?? null;
     const held = w => persona.get(w, hero(w))?.tempers || [];
     const active = w => !w.leaning.settled && !!familyOf(w);
 
@@ -227,10 +224,12 @@ export const leaning = {
       if (d.who !== hero(w) || d.delta <= 0 || !d.tag || !fam || !held(w).includes(fam)) return;
       if (!TEMPERS[fam].dislikes.includes(d.tag) || w.leaning.pulled === w.clock.day) return;
       w.leaning.pulled = w.clock.day;
-      const f = w.growth[hero(w)].origin.family;
+      const record = w.growth[hero(w)].origin;
       const line = FAMILY_CLASH[fam]
         ? rotate(FAMILY_CLASH[fam].pull, w.clock.day)
-        : FAMILY[f].against;
+        : record.legacy
+          ? FAMILY[oldFamilyId(fam)].against
+          : ORIGIN_LINES.uneasy;
       emit('leaning.pulled', { who: hero(w), line });
     });
 

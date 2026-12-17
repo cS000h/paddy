@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createGame } from '../../src/port/game.js';
 import { SAVE_FORMAT, MIN_SAVE_VERSION, OldSaveError } from '../../src/port/save.js';
+import { originTies } from '../../src/content/settle.js';
 import { SAVE_TEXT } from '../../src/content/save.js';
 import { SAVE_VERSION } from '../../src/sim/index.js';
 import { newGame, must, growOne, carried, FIELD, MIRROR } from '../helpers.js';
@@ -69,6 +70,59 @@ test('最低支持版本起每版都有样本，样本都能升到当前版本�
     assert.equal(g.save().version, SAVE_VERSION);
     must(g, 'sleep');
     assert.ok(g.ask('clock').day >= 2);
+  }
+});
+
+test('v58 按旧物对上来历，不换旧友，不重发盘缠；五项皆空和未落脚仍能区分', () => {
+  const fixture = JSON.parse(readFileSync(path.join(fixtures, 'save-v58.json'), 'utf8'));
+  const before = structuredClone(fixture);
+  const g = createGame({ saved: fixture, debug: true });
+  const actual = g.ask('growth').origin;
+  assert.deepEqual(actual, {
+    origin: 'mountain-forager',
+    family: 'honest',
+    own: 'gregarious',
+    legacy: { reason: 'keeper', friend: 'gui' },
+  });
+  assert.deepEqual(
+    originTies(actual).map(t => t.who),
+    ['gui'],
+  );
+  const w = g.save().state.world;
+  for (const key of ['households', 'packs', 'persona', 'opinion', 'ledger'])
+    assert.deepEqual(w[key], before.state.world[key], key);
+  assert.deepEqual(fixture, before, '迁移不动传进来的旧档');
+  const load = record => {
+    const old = structuredClone(fixture);
+    old.state.world.growth.hero.origin = record;
+    return createGame({ saved: old, debug: true }).ask('growth').origin;
+  };
+  const prior = fixture.state.world.growth.hero.origin;
+  for (const key of Object.keys(prior))
+    assert.throws(() => load({ ...prior, [key]: [prior[key]] }), key);
+  assert.equal(load(null), null);
+  assert.deepEqual(load({ reason: null, keepsake: null, family: null, own: null, friend: null }), {
+    origin: null,
+    family: null,
+    own: null,
+  });
+  const mapping = {
+    sickle: 'uncle-field',
+    spatula: 'inn-cook',
+    giftbox: 'old-friends',
+    towel: 'former-server',
+    basket: 'mountain-forager',
+    float: 'flood-boat',
+    bell: 'tired-peddler',
+    abacus: 'former-broker',
+    poems: 'resting-scholar',
+    grinder: 'retired-herbal',
+  };
+  for (const [keepsake, origin] of Object.entries(mapping)) {
+    const migrated = load({ ...fixture.state.world.growth.hero.origin, keepsake, own: null });
+    assert.equal(migrated.origin, origin);
+    assert.equal(migrated.own, null);
+    assert.equal(migrated.legacy.friend, 'gui');
   }
 });
 
