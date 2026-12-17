@@ -457,3 +457,29 @@ test('村民自行了结的事实含局面、做的人、选项、缘由和话',
   assert.ok(why.length && why.every(k => typeof k === 'string'));
   assert.ok(typeof line === 'string' && line.length > 0);
 });
+
+test('盼头查询保持原有字段并附带种类与轮次；起念事实 hope.started 带缘由', () => {
+  const g = newGame(7);
+  settle(g);
+  const started = [];
+  g.on('hope.started', f => started.push(f.data));
+  for (let d = 1; d <= 55; d++) must(g, 'sleep');
+  const rows = g.ask('hopes');
+  assert.equal(rows.length, 6);
+  for (const row of rows) {
+    for (const k of ['who', 'name', 'want', 'state', 'stage', 'after', 'kind', 'round'])
+      assert.ok(k in row, `hopes 缺少 ${k}`);
+  }
+  const r2 = started.find(x => x.round >= 2);
+  assert.ok(r2);
+  assert.deepEqual(Object.keys(r2).sort(), [
+    'brief',
+    'kind',
+    'line',
+    'round',
+    'want',
+    'who',
+    'why',
+  ]);
+  assert.ok(Array.isArray(r2.why));
+});

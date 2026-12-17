@@ -39,6 +39,8 @@ const feastOk = x => {
   if (x.act === 'feastLeft') return is.obj(x.feast) && is.str(x.feast.dish, 40);
   return x.feast === undefined;
 };
+const briefOk = x =>
+  x.act === 'hopeDone' || x.act === 'hopeFailed' ? is.str(x.brief, 30) : x.brief === undefined;
 const itemOk = (w, x) =>
   is.obj(x) &&
   is.int(x.id, 1) &&
@@ -47,6 +49,7 @@ const itemOk = (w, x) =>
   (x.to === null || (subject(w, x.to) && x.to !== x.who)) &&
   kept(x.act) &&
   feastOk(x) &&
+  briefOk(x) &&
   Object.hasOwn(MAPS, x.map) &&
   (x.place === null || Object.hasOwn(PLACE_WORDS, x.place)) &&
   (x.coping === null || Object.hasOwn(COPING, x.coping)) &&
@@ -67,7 +70,8 @@ export function witnessLine(w, /** @type {any} */ x) {
     .replace('{place}', place)
     .replace('{coping}', () => (x.coping ? COPE_WORDS[x.coping] : ''))
     .replace('{dish}', () => x.feast?.dish ?? '')
-    .replace('{favorite}', () => (x.feast?.favorite ? nameOf(x.feast.favorite) : ''));
+    .replace('{favorite}', () => (x.feast?.favorite ? nameOf(x.feast.favorite) : ''))
+    .replace('{brief}', () => x.brief ?? '');
 }
 
 export const witness = {
@@ -112,6 +116,7 @@ export const witness = {
         seenBy = null,
         day = w.clock.day,
         feast = undefined,
+        brief = undefined,
       },
     ) {
       const def = ACTS[act];
@@ -132,6 +137,7 @@ export const witness = {
         knows,
         until: day + def.fade,
         ...(feast ? { feast } : {}),
+        ...(brief ? { brief } : {}),
       };
       // 搭把手只由受助者亲口传给聊上天的人，旁观者和普通闲话都不代传。
       if (act === 'chat' && ON_MAP.includes(who) && ON_MAP.includes(to)) {

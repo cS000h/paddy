@@ -96,6 +96,8 @@ export const NARRATE_LINES = Object.freeze({
   cope: '{a}自有解闷的法子',
   sneak: '{a}顺手拿了东西',
   welsh: '{a}还没还钱',
+  hopeDone: '{a}的心愿成了',
+  hopeFailed: '{a}的心愿没成',
 });
 
 // 每列只递减细节；尝过与夸过分开，菜名放不下就整项省去。

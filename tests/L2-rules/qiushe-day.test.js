@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createGame } from '../../src/port/game.js';
+import { SAVE_VERSION } from '../../src/sim/index.js';
 import { createHarvestSave } from '../../src/port/harvest-start.js';
 import { BANQUET_COMMON } from '../../src/content/banquet.js';
 import { MAPS, spot } from '../../src/content/maps/index.js';
@@ -109,7 +110,7 @@ test('秋社清早各忙活计，午前错峰来，入座后分批回营生地',
       assert.equal(villager(g, id).doing, QIUSHE_DOING[id].after);
     }
     for (const id of BANQUET_COMMON.qiushe.cooks) assert.equal(villager(g, id).map, 'tea');
-    assert.equal(g.save().version, 57);
+    assert.equal(g.save().version, SAVE_VERSION);
   }
 });
 
