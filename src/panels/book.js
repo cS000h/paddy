@@ -18,8 +18,8 @@ const perkLine = p =>
   `<small class="${p.on ? 'active-perk' : ''}">${p.on ? '✓' : '○'} ${p.level}级：${esc(p.text)}</small>`;
 
 const skillRow = s => {
-  const xp = `经验 ${s.xp}${s.next === null ? ' · 已达行家' : ' / ' + s.next}`;
-  const head = `<b>${esc(s.name)} · ${esc(s.title)}</b><small>${xp}</small>`;
+  const xp = `经验 ${s.xp}${s.next === null ? ' <span class="book-note">已达行家</span>' : ' / ' + s.next}`;
+  const head = `<b>${esc(s.name)} <span class="book-seal">${esc(s.title)}</span></b><small class="book-xp">${xp}</small>`;
   return `<li><span class="what">${head}${s.perks.map(perkLine).join('')}</span></li>`;
 };
 
@@ -80,7 +80,7 @@ function modifiers(m, game) {
         <p>吃顿拿手热饭，或在村里办好小事、结交过客后，留下的余味和名声都会记在这里。</p>
       </div>`;
 
-  return `<details class="folio-mods" ${m.mod ? 'open' : ''}><summary>身边风物 · ${list.length}</summary><div class="mod-split"><div class="mod-tiles">${tiles}</div>${detail}</div></details>`;
+  return `<details class="folio-mods" ${m.mod ? 'open' : ''}><summary>身边风物 <small>${list.length} 样</small></summary><div class="mod-split"><div class="mod-tiles">${tiles}</div>${detail}</div></details>`;
 }
 
 const TABS = [
