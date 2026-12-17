@@ -1,9 +1,9 @@
 // 局面池（执行方案 M11）：写局面，不写剧本。池子和话在 content/scenes.js（G-27、G-28、G-29）。
 //   今天有哪几件（清早排上）：头三天找上门的事按日子来，多找三文钱是头三天头一回在杂货铺买东西时碰上；
 //     天时年景不平常的那一季，第三天来那一件；大日子上从聚来的人里找性情对得上的两位；
-//     村民的盼头攒到一半（hope.stage 第二段），那一件挂几天
+//     手写盼头攒到一半挂几天；名声与节令在揭晓前三天备办，当天另挂一件
 //   演 a 的那位这几段站到那儿（接 'resident.positions'），说上话先说那一句（'talk.news'），
-//     接话里多几个选项（'resident.options'）→ 命令 scene.choose {id, pick, at} → scene.chosen {id, pick, ok, line, notes}
+//     接话里多几个选项 → scene.choose {id, pick, at} → scene.chosen；按种类开的盼头另带 a 区分人。
 //     选了：用东西、花钱、出力气，好感、心情、见闻、盼头当场兑现；给那一样性情攒几分（leaning.add），贴做法标签
 //   第二天那位见面先提一句（'talk.news'）
 //   碰上那一下（大日子上那几件除外，聚起来就看得见）→ scene.opened {id, line}
@@ -28,18 +28,38 @@ import {
 } from '../../content/scenes.js';
 import { witnessLine } from './witness.js';
 import { settleScenes } from '../scene-alone.js';
+import { HOPE_SCENES } from '../../content/hope-scenes.js';
+import {
+  hopeSceneDef,
+  hopeSceneStage,
+  readyHopeScenes,
+  revealSpot,
+  sceneHope,
+} from '../hope-scenes.js';
 
 const IDS = Object.keys(SCENES);
 const rotate = (list, n) => list[Math.abs(n) % list.length];
+const isHopeScene = id => Object.hasOwn(HOPE_SCENES, id);
+function stage(w, e) {
+  if (!isHopeScene(e.id)) return SCENES[e.id];
+  const h = sceneHope(w, e);
+  return h ? hopeSceneStage(e, h) : null;
+}
+function definition(w, e) {
+  if (!isHopeScene(e.id)) return SCENES[e.id];
+  const h = sceneHope(w, e);
+  return h ? hopeSceneDef(e, h) : null;
+}
 const liveOk = e =>
   is.obj(e) &&
   IDS.includes(e.id) &&
   ON_MAP.includes(e.a) &&
-  (e.b === null || ON_MAP.includes(e.b)) &&
+  (e.b === null || (!isHopeScene(e.id) && ON_MAP.includes(e.b))) &&
   is.int(e.day, 1) &&
   is.int(e.until, 1);
 const doneOk = x =>
-  is.obj(x) && Object.entries(x).every(([k, d]) => IDS.includes(k) && is.int(d, 1));
+  is.obj(x) &&
+  Object.entries(x).every(([k, d]) => IDS.includes(k) && !isHopeScene(k) && is.int(d, 1));
 
 export const scenes = {
   id: 'sim.scenes',
@@ -80,7 +100,7 @@ export const scenes = {
           x.live.every(liveOk) &&
           doneOk(x.done) &&
           is.arr(x.echo, 12) &&
-          x.echo.every(liveOk)) ||
+          x.echo.every(e => liveOk(e) && !isHopeScene(e.id))) ||
         'scenes',
     });
 
@@ -105,8 +125,15 @@ export const scenes = {
       const def = SCENES[id];
       const a = cast(w, def.a, null, salt);
       const b = cast(w, def.b, a, salt + 1);
-      if (!a || (def.b && !b) || w.scenes.live.some(e => e.id === id)) return null;
-      const e = { id, a, b, day: w.clock.day, until };
+      if (!a || (def.b && !b)) return null;
+      return openEntry(w, { id, a, b, day: w.clock.day, until }, emit);
+    }
+
+    function openEntry(w, e, emit) {
+      const { id, a } = e;
+      if (w.scenes.live.some(x => x.id === id && (!isHopeScene(id) || x.a === a))) return null;
+      const def = definition(w, e);
+      if (!def) return null;
       w.scenes.live.push(e);
       // 碰上那一下：有旁白冒旁白，没有就说一声谁在哪儿等着（头回见面那一句会盖过他开口那句）
       const first = def.story
@@ -136,7 +163,7 @@ export const scenes = {
           witness.record(w, result.witness);
           emit('scene.settled', result.fact);
         }
-        S.live = S.live.filter(x => x.until >= day);
+        S.live = S.live.filter(x => x.until >= day && (!isHopeScene(x.id) || sceneHope(w, x)));
         const door = DOOR_DAYS[day];
         if (door && !S.done[door]) open(w, door, day, emit);
         const year = YEARS[almanac.year(w)].scene;
@@ -148,6 +175,7 @@ export const scenes = {
             .sort((a, b) => a.r - b.r);
           pool.some(({ id }, i) => open(w, id, day, null, i * 2));
         }
+        for (const entry of readyHopeScenes(w)) openEntry(w, entry, emit);
       },
       { priority: 80 },
     );
@@ -184,8 +212,8 @@ export const scenes = {
     const slotNow = w => residents.slotOf(w.clock.minute);
     /** 这一件此刻有没有人在那儿演：写了地方的看时辰；大日子看节令聚人的时辰。 */
     function onStage(w, e) {
-      const def = SCENES[e.id];
-      if (e.until < w.clock.day || e.day > w.clock.day) return false;
+      const def = stage(w, e);
+      if (!def || e.until < w.clock.day || e.day > w.clock.day) return false;
       if (def.feast) {
         const f = FEASTS[def.feast];
         return almanac.feast(w)?.id === def.feast && f.slots.includes(slotNow(w));
@@ -198,8 +226,16 @@ export const scenes = {
       (r, { w, slot }) => {
         if (slot === null || !w.scenes) return;
         for (const e of w.scenes.live) {
-          const def = SCENES[e.id];
-          if (!def.place || !def.slots.includes(slot) || e.until < w.clock.day) continue;
+          const def = stage(w, e);
+          if (!def?.place || !def.slots.includes(slot) || e.until < w.clock.day) continue;
+          if (isHopeScene(e.id)) {
+            const spot = e.day === w.clock.day && revealSpot(r, e.a, def.place);
+            if (!spot) continue;
+            r.value[e.a] = def.place;
+            r.spots[e.a] = spot;
+            r.doing[e.a] = def.doing;
+            continue;
+          }
           if (r.waiting === e.a || !r.value[e.a]) continue;
           r.value[e.a] = def.place;
           if (def.spot) r.spots[e.a] = def.spot;
@@ -217,7 +253,7 @@ export const scenes = {
       (r, { w, to }) => {
         const e = w.scenes && liveFor(w, to)[0];
         if (e) {
-          const def = SCENES[e.id];
+          const def = definition(w, e);
           const say = def.say ? rotate(def.say, w.clock.day) : null;
           const pre = def.bsay ? `（${name(e.b)}：${def.bsay}）` : '';
           if (say) r.value = fill(pre + say, e);
@@ -257,7 +293,7 @@ export const scenes = {
       const rows = [];
       const p = residents.positions(w).find(x => x.id === to);
       for (const e of liveFor(w, to)) {
-        const def = SCENES[e.id];
+        const def = definition(w, e);
         if (def.place && p?.place !== def.place) continue;
         rows.push(
           ...def.opts.map(o => ({
@@ -266,7 +302,7 @@ export const scenes = {
             label: o.label,
             reason: why(w, o, at),
             command: 'scene.choose',
-            input: { id: e.id, pick: o.key },
+            input: { id: e.id, pick: o.key, ...(isHopeScene(e.id) ? { a: e.a } : {}) },
             result: 'scene.chosen',
           })),
         );
@@ -283,9 +319,9 @@ export const scenes = {
     commands.register('scene.choose', ({ draft, input, fact }) => {
       const w = draft.world,
         S = w.scenes;
-      const e = S.live.find(x => x.id === input.id);
+      const e = S.live.find(x => x.id === input.id && (!isHopeScene(x.id) || x.a === input.a));
       if (!e || !onStage(w, e)) refuse('这件事已经过去了');
-      const def = SCENES[e.id];
+      const def = definition(w, e);
       const opt = def.opts.find(o => o.key === input.pick);
       if (!opt) refuse('没有这个选项');
       if (def.place) {
@@ -324,14 +360,15 @@ export const scenes = {
         const x = witness.tell(w, e.a, hero);
         if (x) notes.push('听来一件事：' + witnessLine(w, x) + '。');
       }
-      if (out.hope && (def.kind !== 'hope' || w.hopes[e.a]?.kind === 'custom'))
+      if (out.hope && (def.kind !== 'hope' || def.hopeKind || w.hopes[e.a]?.kind === 'custom'))
         hopes.push(w, e.a, out.hope);
       if (out.temper) leaning.add(w, out.temper, LEAN.pick);
       if (out.tags?.length) stress.apply(w, hero, out.tags, fact);
       if (def.feast) almanac.join(w);
       if (out.story) notes.unshift(fill(out.story, e));
       S.live = S.live.filter(x => x !== e);
-      if (def.kind === 'door' || def.kind === 'hope') S.done[e.id] = w.clock.day;
+      if (def.kind === 'door' || (def.kind === 'hope' && !isHopeScene(e.id)))
+        S.done[e.id] = w.clock.day;
       S.echo = S.echo.filter(x => x.day >= w.clock.day - 1);
       if (def.echo) S.echo.push({ ...e, day: w.clock.day });
       const line = out.reply ? `${name(e.a)}：${fill(out.reply, e)}` : '';
@@ -345,7 +382,7 @@ export const scenes = {
         a: e.a,
         b: e.b,
         name: name(e.a),
-        place: SCENES[e.id].place || FEASTS[SCENES[e.id].feast]?.place || null,
+        place: stage(w, e)?.place || FEASTS[SCENES[e.id].feast]?.place || null,
         now: onStage(w, e),
       })),
     );
