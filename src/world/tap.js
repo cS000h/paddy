@@ -47,6 +47,15 @@ export function tapAt(scene, wx, wy) {
   const water = !actor && !thing && !lotus && sceneWaterSource(scene, tile.x, tile.y);
   const decor = lotus || (!actor && !thing && !farm && !water && decorAt(scene, tile.x, tile.y));
 
+  // 只认自己的身形。脚下是田也能点自己，头部盖住邻格时让给那里的互动。
+  const { player } = scene;
+  const onSelf = Math.abs(wx - player.px) < 7 && wy >= player.py - 26 && wy <= player.py;
+  const underfoot = tile.x === from.x && tile.y === from.y;
+  if (onSelf && !actor && !thing && !decor && !water && (underfoot || !farm)) {
+    player.stop();
+    return scene.deps.intents.emit('book');
+  }
+
   const ignore = person || visitor || owner?.walker || null;
   const walk = (x, y) =>
     feastWalkable(scene, x, y) &&

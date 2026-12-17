@@ -30,6 +30,7 @@ import { SKILLS, LEVELS, TRAITS } from '../../src/content/growth.js';
 import { REASONS, KEEPSAKES, FAMILY, OLD_TIES } from '../../src/content/settle.js';
 import {
   ATTRS,
+  ATTR_USES,
   MAIN_ATTRS,
   TAGS,
   AI_KEYS,
@@ -355,6 +356,8 @@ test('过客站位和小事的默认地点能站人、能走到跟前，不和�
 test('特质表：八对性情各两个、方向相反，加减只落在六项上；出身线、根骨、毛病和旧特质的换法都指得上', () => {
   const attrsOk = a =>
     Object.entries(a || {}).every(([k, n]) => Object.hasOwn(ATTRS, k) && Number.isInteger(n) && n);
+  assert.deepEqual(Object.keys(ATTR_USES).sort(), Object.keys(ATTRS).sort());
+  for (const use of Object.values(ATTR_USES)) assert.match(use, /。.+。$/);
   assert.deepEqual(MAIN_ATTRS.length, 5);
   assert.ok(MAIN_ATTRS.every(k => Object.hasOwn(ATTRS, k)) && !MAIN_ATTRS.includes('tige'));
   assert.equal(Object.keys(PAIRS).length, 8);

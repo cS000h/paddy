@@ -1,6 +1,8 @@
+import { SKILLS } from '../content/growth.js';
 import { PEOPLE } from '../content/people.js';
-import { OLD_TRAITS } from '../content/traits.js';
+import { ATTR_USES, OLD_TRAITS, LINE_UP_AT, LINES_OF_ORIGIN } from '../content/traits.js';
 import { tierWord } from '../content/talk.js';
+import { lineNotes, temperNotes } from './traits-text.js';
 import { esc } from './html.js';
 import { standingUrl, uiIconImg } from './icons.js';
 
@@ -10,7 +12,24 @@ const portrait = look => `<img class="pixel folio-person" src="${standingUrl(loo
 const stamp = label => `<strong class="folio-stamp">${label}</strong>`;
 const part = p => esc(p.label) + ' ' + signed(p.delta);
 
-function attributes(profile, selected) {
+// 只把自己的来源写进页面，旁人的档案连隐藏的来源节点也不留。
+function sources(detail) {
+  const order = ['base', 'line', 'temper', 'earned'];
+  const rank = p => {
+    const i = order.indexOf(p.id.split('.')[0]);
+    return i < 0 ? order.length : i;
+  };
+  const tags = [...detail.parts]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(p => {
+      const base = p.id === 'base';
+      const tone = base ? '' : p.delta > 0 ? 'gain' : 'loss';
+      return `<span class="book-tag">${esc(p.label)} <b class="${tone}">${base ? p.delta : signed(p.delta)}</b></span>`;
+    });
+  return `<div class="folio-sources"><small>从哪儿来</small>${tags.join('')}</div>`;
+}
+
+function attributes(profile, selected, self) {
   const detail = profile.attrs.find(a => a.id === selected);
   const rows = profile.attrs
     .map(
@@ -20,13 +39,23 @@ function attributes(profile, selected) {
       <i><em style="width:${Math.min(100, Math.max(0, a.value * 5))}%"></em></i></button>`,
     )
     .join('');
+  const six = `<div class="folio-six">${rows}</div>
+  <small class="folio-hint">遇事要过一关时，这项比要求每高一点，把握多一成二。</small>`;
+  if (!detail) return six;
   return (
-    rows +
-    (detail
-      ? `<div class="folio-detail"><b>${esc(detail.name)}明细</b><div>
-    ${detail.parts.map(p => (p.id === 'base' ? esc(p.label) + ' ' + p.delta : part(p))).join('　')}　= ${detail.value}</div></div>`
-      : '')
+    six +
+    `<div class="folio-detail" aria-label="${esc(detail.name)}明细">
+    ${self ? sources(detail) : ''}
+    <div><small>有什么用</small>${esc(ATTR_USES[detail.id])}</div>
+    </div>`
   );
+}
+
+function experience(game) {
+  const earned = game.ask('growth').traits.filter(t => t.owned && !Object.hasOwn(OLD_TRAITS, t.id));
+  const list = earned.map(t => `<div><b>${esc(t.name)}</b>　${esc(t.effect)}</div>`).join('');
+  return `<div class="origin-rows"><small>历练</small><div>${list || '还没攒下'}</div></div>
+    <div class="folio-future origin-rows"><small>天生</small><span>还不知道</span><small>手艺</small><span>还没学</span></div>`;
 }
 
 function stressBlock({ value, level, snap }) {
@@ -44,8 +73,8 @@ function stressBlock({ value, level, snap }) {
         )
         .join('')}</div>`
     : '';
-  return `<div class="folio-stress">${uiIconImg('stress_' + bowl, 28)}
-    <span>心烦 <b>${value}</b> / 100 ${stamp}</span>
+  return `<div class="folio-stress"><small>心烦</small>${uiIconImg('stress_' + bowl, 28)}
+    <span><b>${value}</b> / 100 ${stamp}</span>
     <div class="stress-levels">${labels}</div>
     <div class="stress-track"><i style="width:${value}%"></i></div></div>${choices}`;
 }
@@ -60,6 +89,35 @@ function rosterOf(game) {
     ['来过的熟客', away],
   ];
 }
+export function originBlock(profile, self = true, full = false) {
+  const { line, attrs } = profile;
+  if (!line) return '<small>出身未记</small>';
+  const level = ['一级', '二级', '三级', '四级'][line.lv - 1];
+  const heading = `<small class="origin-label">出身</small>
+    <div class="origin-name">${esc(line.name)} <span class="book-seal">${level}</span></div>
+    <small>眼下还是个${esc(line.title)}</small>`;
+  if (!self) return heading;
+  const gains = attrs.flatMap(a =>
+    a.parts
+      .filter(p => p.id === 'line.' + line.id && p.delta)
+      .map(
+        p =>
+          `<span>${esc(a.name)} <strong class="${p.delta > 0 ? 'gain' : 'loss'}">${signed(p.delta)}</strong></span>`,
+      ),
+  );
+  const skill = SKILLS[LINES_OF_ORIGIN[line.id].skill];
+  const up =
+    skill && line.lv <= LINE_UP_AT.length
+      ? `${skill.name}练到 ${LINE_UP_AT.join('、')} 级时，各升一级`
+      : '';
+  const [note, , , ...perks] = lineNotes(line.id, line.lv);
+  const notes = full ? [note, ...perks] : perks;
+  return `${heading}<div class="origin-rows">
+    ${gains.length ? '<small>现有</small><div>' + gains.join('　') + '</div>' : ''}
+    ${up ? '<small>升级</small><div>' + esc(up) + '</div>' : ''}
+    </div>${notes.map(n => `<small>${esc(n)}</small>`).join('')}`;
+}
+
 export function personaBody(m, game, mods) {
   const groups = rosterOf(game);
   const bonds = groups.flatMap(([, people]) => people);
@@ -69,23 +127,18 @@ export function personaBody(m, game, mods) {
   const options = [{ id: '', name: '你' }, ...bonds]
     .map(b => `<button data-do="bookWho" data-who="${esc(b.id)}">${esc(b.name)}</button>`)
     .join('');
-  const traits = profile.tempers.map(
-    t =>
-      `<div>${uiIconImg('temper_' + t.id, 32)}<b>${esc(t.name)}</b><small>${esc(t.desc)}</small></div>`,
-  );
+  const traits = profile.tempers.map(t => {
+    const effect = other ? t.desc : temperNotes(t.id).filter(Boolean).at(-1);
+    return `<div>${uiIconImg('temper_' + t.id, 28)}<div><b>${esc(t.name)}</b>${esc(effect)}</div></div>`;
+  });
   for (let i = 0; i < (other ? profile.unseen : 3 - profile.tempers.length); i++)
     traits.push(
       `<div><i class="folio-blank"></i><small>${other ? '还看不出' : '还没定下'}</small></div>`,
     );
-  const line = profile.line;
   // 戴着的称号（G-31 大成给的）只写在自己这页
   const title = other ? null : game.ask('achievement.board').worn?.title;
   const worn = title ? `<small class="folio-title">「${esc(title)}」</small>` : '';
-  const level = line ? ['一级', '二级', '三级', '四级'][line.lv - 1] : '';
-  const earned = other
-    ? ''
-    : '　历练 ' +
-      names(game.ask('growth').traits.filter(t => t.owned && !Object.hasOwn(OLD_TRAITS, t.id)));
+  const background = other ? `<small>根骨天资 ${names(profile.innate)}</small>` : experience(game);
   const lean = other ? null : game.ask('leaning');
   const offer = lean?.offer;
   const leaning = offer
@@ -95,13 +148,16 @@ export function personaBody(m, game, mods) {
     : lean && !lean.settled && lean.top.length
       ? `<small>这几天显出来的：${lean.top.map(t => esc(t.name)).join('、')}（还有 ${lean.daysLeft} 天落定）</small>`
       : '';
-  return `<div class="folio"><section><header>${stamp('人物')}<details class="folio-picker"><summary>看谁 · ${esc(person.name)}</summary>
+  return `<div class="folio folio-profile"><section><header>${stamp('人物')}<details class="folio-picker"><summary><small>看谁</small> <b>${esc(person.name)}</b></summary>
     <div>${options}</div></details></header>
-    <div class="folio-identity">${portrait(person.look)}<div><h2>${esc(person.name)}${worn}</h2>
-    ${line ? esc(line.name) + '<br>' + level + ' · ' + esc(line.title) : '出身未记'}</div></div>
-    <div class="folio-traits">${traits.join('')}</div><small>根骨天资 ${names(profile.innate)}　毛病 ${names(profile.coping)}${earned}</small>${leaning}
+    <div class="folio-identity">${portrait(person.look)}<div><h2>${esc(person.name)}${worn}</h2></div></div>
+    <div class="folio-traits"><small class="origin-label">性情</small>${traits.join('')}</div>
+    <div class="folio-origin">${originBlock(profile, !other)}</div>
+    ${leaning}${background}
+    <div class="origin-rows"><small>毛病</small><span>${names(profile.coping)}</span></div>
     ${profile.stress === null ? '' : stressBlock(game.ask('stress'))}</section>
-    <section><header>${stamp('六项')}<small>二十为满</small></header>${attributes(profile, m.attr)}${mods}</section></div>`;
+    <section><header>${stamp('六项')}</header>
+    ${attributes(profile, m.attr, !other)}${mods}</section></div>`;
 }
 
 export function ledgerBody(m, game) {
@@ -133,7 +189,10 @@ export function ledgerBody(m, game) {
   ];
   const lines = reasons
     .slice(0, 3)
-    .map(p => part(p) + ' · ' + (p.left == null ? '一直记着' : '余 ' + p.left + ' 天'));
+    .map(
+      p =>
+        part(p) + ' <small>' + (p.left == null ? '一直记着' : '余 ' + p.left + ' 天') + '</small>',
+    );
   if (reasons.length > 3) lines.push('还有 ' + (reasons.length - 3) + ' 条');
   const roster = groups
     .map(
@@ -143,7 +202,7 @@ export function ledgerBody(m, game) {
           .map(b => {
             const detail = b.title || (b.known ? tierWord(b.known) : '还没说过话');
             return `<button data-do="ledgerWho" data-who="${esc(b.id)}" aria-pressed="${b === person}">
-      ${esc(b.name)}<small>${esc(detail)}${b.visits ? ' · 来过 ' + b.visits + ' 回' : ''}</small></button>`;
+      ${esc(b.name)}${b.visits ? ' <small>来过 ' + b.visits + ' 回</small>' : ''} <small>${esc(detail)}</small></button>`;
           })
           .join('') || '<small>暂无</small>'),
     )

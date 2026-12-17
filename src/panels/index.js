@@ -299,6 +299,7 @@ export function createPanels({
     dismiss: () => shell.set({ modal: null }),
     close: () => shell.set({ modal: null }),
     feastSkip: () => shell.get().feastStage && skipFeast(),
+    book: () => intents.emit('book'),
     feastCancel: () => intents.emit('cancel'),
     feastConfirm: () => intents.emit('act'),
     next: openNext,
