@@ -9,6 +9,13 @@ import { MAPS, walkable } from '../src/content/maps/index.js';
 /** 新开一局，写入检查总是开着。 */
 export const newGame = (seed = 1) => createGame({ seed, debug: true });
 
+// 保留原测试的种子、家当和性情，只给已经学会的下竿资格。
+export function angler(seed = 1) {
+  const saved = structuredClone(newGame(seed).save());
+  saved.state.world.growth.hero.crafts = ['fishing'];
+  return createGame({ saved, debug: true });
+}
+
 /** 院里添好了旧档开局就有的几样（木墩、长凳、腌菜坛、晾晒架），像安顿了一阵的院子。新档院里是空的。 */
 export function furnished(game, more = []) {
   const save = structuredClone(game.save());

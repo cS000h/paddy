@@ -37,6 +37,8 @@ export const STREAM = Object.freeze({
   sceneAlone: 14,
   /** hopes.js：选下一桩盼头种类、参数与冷却天数的起伏。 */
   hopePick: 15,
+  /** 徒手捞鱼按天和分钟取一次，不挪动下竿的随机序列。 */
+  scoop: 16,
 });
 
 /** 村里掷一次：一个 0 到 1 的数，只看开局种子、stream 和 ns 这几个整数，不动存档里的随机数。 */

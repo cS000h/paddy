@@ -24,6 +24,7 @@
  * reply 对方回的话，story 旁白；check 看哪一项 {attr, near 差一点, ok 成了, bad 没成}（ok、bad 里能再写上面这些）。
  * 话里的 {a}、{b} 换成演的人的名字；有 hopeKind 的模板从当事人的盼头填字。
  */
+import { LESSON } from './fishing-lesson.js';
 import { HOPE_SCENES } from './hope-scenes.js';
 
 // prettier-ignore
@@ -373,6 +374,13 @@ export const SCENES = Object.freeze({
     ],
   },
   ...HOPE_SCENES,
+  // 旧局面的顺序参与乡邻抽签，只在末尾追加。
+  'door.fishing': {
+    kind:'door',a:'zhou',place:'yard',spot:'gate.0',slots:[0,1],playerOnly:true,
+    doing:'拎着钓竿站在你院门口',say:[LESSON.invite],
+    opts:[{key:'learn',label:LESSON.accept,reply:LESSON.yard},
+      {key:'later',label:LESSON.decline,reply:LESSON.later}],
+  },
 });
 
 /** 局面里的选项：在找人页上归在哪一组。 */

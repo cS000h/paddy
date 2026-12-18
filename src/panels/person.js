@@ -1,3 +1,4 @@
+import { CRAFTS } from '../content/origins.js';
 import { SKILLS } from '../content/growth.js';
 import { PEOPLE } from '../content/people.js';
 import { ORIGINS, REASONS, originTies } from '../content/settle.js';
@@ -53,10 +54,17 @@ function attributes(profile, selected, self) {
 }
 
 function experience(game) {
-  const earned = game.ask('growth').traits.filter(t => t.owned && !Object.hasOwn(OLD_TRAITS, t.id));
+  const { crafts, traits } = game.ask('growth');
+  const known = crafts.map(id => CRAFTS[id].name);
+  const hint = crafts.includes('fishing')
+    ? ''
+    : `<small class="folio-hint">钓鱼　还不会 · ${esc(CRAFTS.fishing.hint)}</small>`;
+  const earned = traits.filter(t => t.owned && !Object.hasOwn(OLD_TRAITS, t.id));
   const list = earned.map(t => `<div><b>${esc(t.name)}</b>　${esc(t.effect)}</div>`).join('');
   return `<div class="origin-rows"><small>历练</small><div>${list || '还没攒下'}</div></div>
-    <div class="folio-future origin-rows"><small>天生</small><span>还不知道</span><small>手艺</small><span>还没学</span></div>`;
+    <div class="folio-future origin-rows">
+    <small>天生</small><span>还不知道</span>
+    <small>手艺</small><div><div class="folio-known">${esc(known.join('、'))}</div>${hint}</div></div>`;
 }
 
 function pastOf(game) {

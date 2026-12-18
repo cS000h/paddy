@@ -1,3 +1,4 @@
+import { angler } from '../helpers.js';
 // L2-24 集日收尾、小院翻修、满院飘香：比鱼时爱凑热闹的乡邻围到渡口，比完第二天钓客上门；
 // 院里六处能修，修好了按天气、时辰招人进院；做出拿手又用了极品料，门口聚上几位，怎么分各有后果，
 // 第二天尝到的人还碗。一律通过端口发命令、问查询；要搭的场面从存档里摆好再读进来。
@@ -52,7 +53,7 @@ test('数据对得上：九处的材料、进院的人、回礼都指得上', ()
 });
 
 test('比鱼时爱凑热闹的乡邻围到渡口，比完都算在场；收了场各回各处', () => {
-  const g = staged(sleepTo(newGame(1), 5), w => {
+  const g = staged(sleepTo(angler(1), 5), w => {
     Object.assign(w.people.hero, { map: 'river', ...RIVER, dir: 'left' });
     w.households.home.coins = 50;
     w.weather.now = 'cloudy';

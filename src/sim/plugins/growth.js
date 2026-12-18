@@ -1,6 +1,7 @@
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
-import { SKILLS, TRAITS, LEVELS, LEVEL_NAMES, XP } from '../../content/growth.js';
+import { CRAFTS } from '../../content/origins.js';
+import { FISH_LEVELS, SKILLS, TRAITS, LEVELS, LEVEL_NAMES, XP } from '../../content/growth.js';
 import { ACTIONS } from '../../content/actions.js';
 import { ORIGINS, REASONS, OLD_TIES, oldFamilyId } from '../../content/settle.js';
 import { CALENDAR } from '../../content/calendar.js';
@@ -67,6 +68,7 @@ export const growth = {
           Object.keys(w.packs).map(id => [
             id,
             {
+              crafts: [],
               xp: Object.fromEntries(Object.keys(SKILLS).map(k => [k, 0])),
               traits: [],
               counters: { wetOut: 0, cold: 0, hot: 0, dawn: 0, meals: 0 },
@@ -79,7 +81,11 @@ export const growth = {
         (is.keyedBy(all, Object.keys(w.packs)) &&
           Object.values(all).every(
             g =>
-              is.obj(g.xp) &&
+              is.arr(g.crafts, Object.keys(CRAFTS).length) &&
+              new Set(g.crafts).size === g.crafts.length &&
+              g.crafts.every(k => known(CRAFTS, k)) &&
+              is.keyedBy(g.xp, Object.keys(SKILLS)) &&
+              (g.crafts.includes('fishing') || (g.xp.fishing === 0 && g.today?.fishing === 0)) &&
               Object.keys(SKILLS).every(k => is.int(g.xp[k])) &&
               is.arr(g.traits, 12) &&
               new Set(g.traits).size === g.traits.length &&
@@ -88,12 +94,20 @@ export const growth = {
               ['wetOut', 'cold', 'hot', 'dawn', 'meals'].every(k => is.int(g.counters[k])) &&
               is.keyedBy(g.today, Object.keys(SKILLS)) &&
               Object.values(g.today).every(n => is.int(n)) &&
-              (g.origin === null || originOk(g.origin)),
+              (g.origin === null ||
+                (originOk(g.origin) &&
+                  (!g.origin.origin ||
+                    ORIGINS[g.origin.origin].craft.every(k => g.crafts.includes(k))))),
           )) ||
         'growth',
     });
     const mine = (w, id = people.who(w)) => w.growth[id];
-    const lv = (w, k, id = people.who(w)) => level(mine(w, id)?.xp[k] || 0);
+    const lv = (w, k, id = people.who(w)) =>
+      k === 'fishing'
+        ? mine(w, id)?.crafts.includes(k)
+          ? FISH_LEVELS.filter(n => mine(w, id).xp[k] >= n).length
+          : 0
+        : level(mine(w, id)?.xp[k] || 0);
     // 开局两选的六个旧特质搬进了人物档案（换成性情或出身线），问它们就去问档案；做出来的六个还记在这里。
     const has = (w, t, id = people.who(w)) =>
       Object.hasOwn(OLD_TRAITS, t)
@@ -102,12 +116,15 @@ export const growth = {
     const gain = (w, id, emit, skill, n, source) => {
       const g = mine(w, id);
       if (!g) return;
-      const r = compute.run('xp.gain', { w, who: id, skill, source }, { value: n, parts: [] });
+      const exact = source === 'scoop' || skill === 'fishing';
+      const r = exact
+        ? { value: n, parts: [] }
+        : compute.run('xp.gain', { w, who: id, skill, source }, { value: n, parts: [] });
       if (r.parts.some(p => p.id === 'buff.alert')) body.useBuff(w, id, 'alert');
       const before = lv(w, skill, id);
       // 一天里头几回照给，往后打折：猛刷一整天和天天干一点，长进差不多
       const raw = Math.max(0, r.value) * (XP.rate[skill] || 1),
-        got = credit(g.today[skill], raw);
+        got = exact ? raw : credit(g.today[skill], raw);
       g.today[skill] += raw;
       g.xp[skill] += got;
       const after = lv(w, skill, id);
@@ -144,6 +161,7 @@ export const growth = {
       if (!r.families.some(f => f.temper === family)) refuse('这不是这一户家里带来的性子');
       if (!differs(family, own)) refuse('家里带来的性子和自己的性子，不能从同一对里选');
       g.origin = { origin, family, own };
+      g.crafts = [...new Set([...g.crafts, ...r.craft])];
       persona.settle(w, id, [family, own], r.lineOfOrigin, g.xp);
       const delta = r.coins - store.coins(w);
       if (delta > 0) store.earn(w, delta, '落脚时带来的');
@@ -202,13 +220,27 @@ export const growth = {
       },
       { priority: 60 },
     );
+    reactions.on('fish.scooped', (s, e, emit) => {
+      if (e.data.item) gain(s.world, e.data.who, emit, 'forage', 1, 'scoop');
+    });
+    reactions.on(
+      'fish.learned',
+      (s, e) => {
+        const g = mine(s.world, e.data.who);
+        if (!g.crafts.includes('fishing')) g.crafts.push('fishing');
+      },
+      { priority: 10 },
+    );
     // 钓鱼按钓上来的给经验，甩竿不给：不然站在河边一直甩就能刷满
     reactions.on(
       'fish.caught',
       (s, e, emit) => {
         const d = e.data;
-        if (mine(s.world, d.who))
-          gain(s.world, d.who, emit, 'forage', XP.fish[d.thing ? 'thing' : d.grade] ?? 2, 'fish');
+        const g = mine(s.world, d.who);
+        // 旧档可能留着尚未收的竿。真正钓上鱼才补认这门手艺。
+        if (!d.thing && !g.crafts.includes('fishing')) g.crafts.push('fishing');
+        if (g.crafts.includes('fishing'))
+          gain(s.world, d.who, emit, 'fishing', XP.fish[d.thing ? 'thing' : d.grade] ?? 2, 'fish');
       },
       { priority: 60 },
     );
@@ -288,19 +320,22 @@ export const growth = {
       const g = mine(w);
       return {
         origin: g.origin,
-        skills: Object.entries(SKILLS).map(([k, d]) => ({
-          id: k,
-          name: d.name,
-          level: lv(w, k),
-          title: LEVEL_NAMES[lv(w, k)],
-          xp: g.xp[k],
-          next: LEVELS[lv(w, k) + 1] ?? null,
-          perks: Object.entries(d.perks).map(([n, text]) => ({
-            level: +n,
-            text,
-            on: lv(w, k) >= +n,
+        crafts: [...g.crafts],
+        skills: Object.entries(SKILLS)
+          .filter(([k]) => k !== 'fishing' || g.crafts.includes(k))
+          .map(([k, d]) => ({
+            id: k,
+            name: d.name,
+            level: lv(w, k),
+            title: LEVEL_NAMES[lv(w, k)],
+            xp: g.xp[k],
+            next: (k === 'fishing' ? FISH_LEVELS[lv(w, k)] : LEVELS[lv(w, k) + 1]) ?? null,
+            perks: Object.entries(d.perks).map(([n, text]) => ({
+              level: +n,
+              text,
+              on: lv(w, k) >= +n,
+            })),
           })),
-        })),
         traits: Object.entries(TRAITS).map(([id, d]) => ({ id, ...d, owned: has(w, id) })),
       };
     });

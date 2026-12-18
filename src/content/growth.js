@@ -18,7 +18,18 @@ export const XP = Object.freeze({
   cook: Object.freeze({ base: 2, great: 2, good: 1, first: 2, shred: 1 }),
 });
 export const LEVEL_NAMES = ['生疏', '入门', '熟手', '在行', '老练', '行家'];
+export const FISH_LEVELS = [0, 10, 30, 60];
 export const SKILLS = {
+  fishing: {
+    name: '钓鱼',
+    grow: '水边坐得久了，渐渐看懂了漂相',
+    perks: {
+      1: '看漂晃动、下沉',
+      2: '分清试口和咬钩',
+      3: '认得黑漂、拖漂和送漂',
+      4: '能在渡口深水下竿',
+    },
+  },
   farm: {
     grow: '地种得多了，手上有了分寸',
     name: '农事',
@@ -46,7 +57,7 @@ export const SKILLS = {
   },
   craft: {
     grow: '篾条在手里越来越听话',
-    name: '手艺',
+    name: '编织',
     perks: { 2: '编东西少耗1体力', 3: '竹篮卖价多2个钱' },
   },
 };

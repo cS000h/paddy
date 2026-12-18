@@ -42,7 +42,7 @@ const rotated = () => window.__dao.platform.viewport.size().rotated;
 
 async function withSavedGame(browser, port) {
   const game = newGame(1);
-  settle(game);
+  settle(game, { origin: 'flood-boat' });
   const page = await browser.newPage(portrait);
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));

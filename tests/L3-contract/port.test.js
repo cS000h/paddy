@@ -41,6 +41,8 @@ const COMMANDS = [
   'feast.put',
   'feast.sit',
   'fish.cast',
+  'fish.lesson',
+  'fish.scoop',
   'fish.hook',
   'fish.land',
   'fish.quit',
