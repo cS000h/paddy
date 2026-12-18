@@ -18,8 +18,10 @@ const perkLine = p =>
   `<small class="${p.on ? 'active-perk' : ''}">${p.on ? '✓' : '○'} ${p.level}级：${esc(p.text)}</small>`;
 
 const skillRow = s => {
-  const xp = `经验 ${s.xp}${s.next === null ? ' <span class="book-note">已达行家</span>' : ' / ' + s.next}`;
-  const head = `<b>${esc(s.name)} <span class="book-seal">${esc(s.title)}</span></b><small class="book-xp">${xp}</small>`;
+  const top = s.id === 'fishing' ? '已满级' : '已达行家';
+  const xp = `经验 ${s.xp}${s.next === null ? ` <span class="book-note">${top}</span>` : ' / ' + s.next}`;
+  const rank = s.id === 'fishing' ? s.level + ' 级 · ' + s.title : s.title;
+  const head = `<b>${esc(s.name)} <span class="book-seal">${esc(rank)}</span></b><small class="book-xp">${xp}</small>`;
   return `<li><span class="what">${head}${s.perks.map(perkLine).join('')}</span></li>`;
 };
 

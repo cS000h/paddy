@@ -1,3 +1,4 @@
+import { SCOOP } from '../content/fishing-lesson.js';
 import { BODY, ENERGY_LINES } from '../content/body.js';
 import { fieldAction } from './field-action.js';
 import { PEOPLE } from '../content/people.js';
@@ -214,6 +215,10 @@ export function hintFor(scene, t) {
   }
   if (t.kind === 'thing') {
     const { act, station, label } = t.thing;
+    if (station === 'fish') {
+      const f = game.ask('fishing', scene.at());
+      if (f.scoop) return { text: f.reason || SCOOP.hint, verb: SCOOP.label, ok: !f.reason };
+    }
     const verb = STATION_STAMP[station] || STAMP[act] || '看看';
     return {
       text: label || ACT_HINT[act],
@@ -257,8 +262,15 @@ export function touchThing(scene, thing) {
     return;
   }
   // 钓点：开钓鱼的小窗（挑饵、下竿、看漂、遛鱼，见 panels/fishing.js）
-  if (thing.station === 'fish')
+  if (thing.station === 'fish') {
+    const f = scene.deps.game.ask('fishing', scene.at());
+    if (f.scoop) {
+      const out = scene.send('fish.scoop', thing);
+      if (out.ok) shell.toast(out.facts.find(e => e.type === 'fish.scooped').data.line);
+      return;
+    }
     return shell.set({ modal: { kind: 'fishing', phase: 'ready', x: thing.x, y: thing.y } });
+  }
   if (['outing', 'housework'].includes(thing.act)) {
     // 这儿只有一件活可做（采野菜、采菌子、腌菜……）：不必问，走过去就动手
     const { game } = scene.deps;

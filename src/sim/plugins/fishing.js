@@ -12,6 +12,9 @@
 //   fish.quit {at}        → fish.missed（看漂时）| fish.lost（遛鱼时）
 // 查询 fishing(at) 给画面看钓点、饵、这一竿怎么动；fish.fight(log, t) 是遛到第 t 毫秒的样子。
 // 遛鱼的结算和画面用的是同一个 simulate，画面上看到的就是结果。
+// fish.scoop 徒手捞，fish.lesson 在渡口请教或推迟。教学和院门接话共用 fishing-lesson.js。
+import { firstCast, official, teach } from '../fishing-lesson.js';
+import { LESSON as L, SCOOP } from '../../content/fishing-lesson.js';
 import { is } from '../../kernel/schema.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { ITEMS } from '../../content/items.js';
@@ -55,6 +58,7 @@ export const fishing = {
     'pack',
     'weather',
     'quality',
+    'growth',
     'residents',
   ],
   writes: ['fishing'],
@@ -66,13 +70,27 @@ export const fishing = {
     schema.slice('fishing', {
       initial: (env, w) =>
         Object.fromEntries(
-          Object.keys(w.packs).map(id => [id, { bout: null, records: {}, spots: {} }]),
+          Object.keys(w.packs).map(id => [
+            id,
+            { lesson: null, later: 0, bout: null, records: {}, spots: {} },
+          ]),
         ),
       validate: (all, w) =>
-        (is.keyedBy(all, Object.keys(w.packs)) && Object.values(all).every(personOk)) || 'fishing',
+        (is.keyedBy(all, Object.keys(w.packs)) &&
+          Object.entries(all).every(
+            ([id, p]) =>
+              personOk(p) &&
+              (!p.lesson ||
+                (id === people.who(w) &&
+                  !w.growth[id].crafts.includes('fishing') &&
+                  p.lesson === spotHere(w) &&
+                  p.later <= w.clock.day)),
+          )) ||
+        'fishing',
     });
 
     const mine = w => w.fishing[people.who(w)];
+    const school = teach(ctx, mine, spotHere);
     const now = w => w.clock.day * 1440 + w.clock.minute;
     const dusk = w => w.clock.minute < CALENDAR.morningEnd || w.clock.minute >= FISHING.duskFrom;
 
@@ -113,6 +131,12 @@ export const fishing = {
       if (w.fishing[id].bout) return '浮漂还在水里';
       if (weather.has(w, 'storm')) return '打雷了，别在水边待着';
       if (w.clock.minute >= CALENDAR.dark) return '天黑了，明天再来钓';
+      if (mine(w).lesson) {
+        if (spotHere(w, at) !== mine(w).lesson || bait) return L.find;
+        return null;
+      }
+      if (!school.level(w)) return L.find;
+      if (people.me(w).map === 'river' && school.level(w) < 4 && !official(w)) return L.deep;
       if (people.me(w).energy < people.quote(w, 'fish').value) return '太累了，先歇歇';
       // 鱼都进鱼篓：身上已经有鱼就放得下，否则要空出一格
       if (!pack.fits(w, id, 'fish.crucian') && !people.atHome(w, id, at))
@@ -139,6 +163,7 @@ export const fishing = {
             compute.run('fish.window', { w, who: id, fish }, { value: ms, parts: [] }).value,
           ),
       };
+      if (mine(w).lesson) return firstCast(spot, w.clock.day, tools.windowOf);
       const skip = Object.keys(FOUND_OWNERS).filter(item => pack.reach(w, id, item) > 0);
       const rate = biteRate(w, id, spot, bait);
       return makeBout(tools, spot, nowOf(w), { bait, rate, skip, day: w.clock.day });
@@ -184,9 +209,9 @@ export const fishing = {
       if (reason) refuse(reason);
       const spot = spotHere(w);
       if (bait) pack.use(w, id, bait, 1, '挂上钩');
-      people.spend(w, draft, 'fish', fact);
+      if (!mine(w).lesson) people.spend(w, draft, 'fish', fact);
       w.fishing[id].bout = boutFor(w, id, spot, bait);
-      fact('fish.cast', { who: id, spot, bait });
+      fact('fish.cast', { who: id, spot, bait, lesson: !!mine(w).lesson });
     });
 
     commands.register('fish.hook', ({ draft, input, fact }) => {
@@ -194,6 +219,7 @@ export const fishing = {
       people.place(w, input.at);
       const id = people.who(w);
       const b = w.fishing[id].bout;
+      if (mine(w).lesson && spotHere(w) !== mine(w).lesson) refuse(L.find);
       if (!b || b.phase !== 'float') refuse('浮漂不在水里');
       if (!is.int(input.t, -1, 600000)) refuse('没看清浮漂');
       clock.elapse(w, b.bait ? FISHING.minutes - 2 : FISHING.minutes, fact);
@@ -205,6 +231,7 @@ export const fishing = {
         return;
       }
       w.fishing[id].bout = null;
+      if (mine(w).lesson) return school.finish(w, fact, true);
       if (bite && t >= 0 && t < bite.at)
         return void fact('fish.spooked', { who: id, line: FISH_LINES.spooked });
       // 提晚了：鱼跑了，钩子偶尔倒挂上来一团水草、一块石头（行囊放得下、或者人在院里才拿）
@@ -222,11 +249,16 @@ export const fishing = {
       people.place(w, input.at);
       const id = people.who(w);
       const b = w.fishing[id].bout;
+      if (mine(w).lesson && spotHere(w) !== mine(w).lesson) refuse(L.find);
       if (!b || b.phase !== 'fight') refuse('鱼还没上钩');
       if (!wellLog(input.log)) refuse('没看清钓线');
       const r = simulate(b, input.log, FIGHT.max);
       w.fishing[id].bout = null;
       clock.elapse(w, FISHING.fightMinutes + 2 * b.runs.length, fact);
+      if (mine(w).lesson) {
+        school.finish(w, fact, r.done !== 'landed');
+        if (r.done !== 'landed') return;
+      }
       if (r.done !== 'landed') {
         fact('fish.lost', { who: id, why: r.done, line: FISH_LINES[r.done] });
         return;
@@ -316,6 +348,7 @@ export const fishing = {
       const b = w.fishing[id].bout;
       if (!b) refuse('浮漂不在水里');
       w.fishing[id].bout = null;
+      if (mine(w).lesson) return void fact('fish.retry', { who: id, line: L.retry });
       if (b.phase === 'fight') fact('fish.lost', { who: id, why: 'slack', line: FISH_LINES.slack });
       else fact('fish.missed', { who: id, line: FISH_LINES.quit });
     });
@@ -327,6 +360,7 @@ export const fishing = {
         for (const p of Object.values(s.world.fishing)) {
           p.bout = null;
           p.spots = {};
+          p.lesson = null;
         }
       },
       { priority: 20 },
@@ -347,7 +381,19 @@ export const fishing = {
     // 在渡口问老周鱼口
     registerResidentOptions(ctx, 'zhou', ({ ask, person }) =>
       person.place === 'river'
-        ? [{ key: 'fishing.mood', label: '今天鱼口怎么样？', line: ask('fish.mood', 'river') }]
+        ? [
+            ...(ask('fishing').canLearn
+              ? ['learn', 'later'].map(pick => ({
+                  key: 'lesson.' + pick,
+                  label: pick === 'learn' ? L.accept : L.decline,
+                  group: L.group,
+                  command: 'fish.lesson',
+                  input: { pick },
+                  result: pick === 'learn' ? 'fish.guided' : 'fish.deferred',
+                }))
+              : []),
+            { key: 'fishing.mood', label: '今天鱼口怎么样？', line: ask('fish.mood', 'river') },
+          ]
         : [],
     );
 
@@ -362,20 +408,31 @@ export const fishing = {
       const p = w.fishing[id];
       const spot = spotHere(w, at);
       const b = p.bout;
-      const worms = pack.reach(w, id, 'worm', at);
+      const level = school.level(w);
+      const scoop = !level && !p.lesson && !b;
+      const worms = level ? pack.reach(w, id, 'worm', at) : 0;
       return {
         spot: spot ? { id: spot, name: FISH_SPOTS[spot].name, ...moodOf(w, id, spot) } : null,
-        reason: whyCast(w, id, at, null),
-        cost: people.quote(w, 'fish'),
+        level,
+        lesson: p.lesson,
+        canLearn: school.available(w) && school.safe(w),
+        scoop,
+        reason: scoop ? school.whyScoop(w, at) : whyCast(w, id, at, null),
+        cost: level ? people.quote(w, 'fish') : { value: scoop ? SCOOP.energy : 0, parts: [] },
         bait: worms ? [{ item: 'worm', name: ITEMS.worm.name, n: worms }] : [],
         bout: !b
           ? null
           : b.phase === 'float'
             ? {
+                spot: b.spot,
                 phase: 'float',
                 float: { events: b.float.events.map(e => ({ ...e })), end: b.float.end },
               }
-            : { phase: 'fight', fight: { size: sizeOf(b.len) } },
+            : {
+                spot: b.spot,
+                phase: 'fight',
+                fight: { size: sizeOf(b.len), leap: !!FISH[b.fish]?.leap },
+              },
         records: Object.fromEntries(
           Object.entries(p.records).map(([k, r]) => [
             k,
@@ -393,7 +450,13 @@ export const fishing = {
 
     ctx.provide(
       'fishing',
-      Object.freeze({ simulate, lenText, mood: (w, spot) => moodOf(w, people.who(w), spot).mood }),
+      Object.freeze({
+        guide: school.guide,
+        visit: school.visit,
+        simulate,
+        lenText,
+        mood: (w, spot) => moodOf(w, people.who(w), spot).mood,
+      }),
     );
   },
 };

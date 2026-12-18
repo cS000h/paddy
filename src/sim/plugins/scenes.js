@@ -82,6 +82,7 @@ export const scenes = {
     'leaning',
     'almanac',
     'hopes',
+    'fishing',
   ],
   writes: ['scenes'],
   install(ctx) {
@@ -176,6 +177,9 @@ export const scenes = {
           pool.some(({ id }, i) => open(w, id, day, null, i * 2));
         }
         for (const entry of readyHopeScenes(w)) openEntry(w, entry, emit);
+        // 已经上过门就不再排，错过只能到渡口找他。
+        if (ctx.services.fishing.visit(w) && open(w, 'door.fishing', day, emit))
+          S.done['door.fishing'] = day;
       },
       { priority: 80 },
     );
@@ -329,6 +333,7 @@ export const scenes = {
         if (!p?.visible || p.place !== def.place || p.map !== people.me(w).map)
           refuse(`${name(e.a)}不在跟前`);
       }
+      if (e.id === 'door.fishing') ctx.services.fishing.guide(w, input.at, opt.key, fact, 'yard');
       const reason = why(w, opt, input.at);
       if (reason) refuse(reason);
       const hero = me(w);

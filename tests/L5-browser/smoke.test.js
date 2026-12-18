@@ -384,6 +384,24 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
     // M3：走到竹林、工作台和钓点，在两种设备上操作。
     for (const session of [desk, wide]) {
       const p = session.page;
+      // 保持舅舅家开局与原有盘缠，先从渡口跟老周学会；接话和教学按钮另有 L5-28。
+      for (const to of ['river', 'yard']) {
+        assert.ok(await p.evaluate(to => window.__dao.game.dispatch('travel.to', { to }).ok, to));
+        await until(p, `window.__dao.world.scene()?.map.id === '${to}'`);
+        if (to === 'river') {
+          assert.ok(
+            await p.evaluate(() => {
+              const { game } = window.__dao;
+              const z = game.ask('residents').find(r => r.id === 'zhou');
+              return (
+                game.dispatch('fish.lesson', { pick: 'learn', at: { x: z.x - 1, y: z.y } }).ok &&
+                game.dispatch('fish.cast').ok &&
+                game.dispatch('fish.hook', { t: -1 }).ok
+              );
+            }),
+          );
+        }
+      }
       // 竹林在溪径上：从院子东北角的路口过去
       await tap(p, 19, 4);
       await until(p, () => window.__dao.world.scene().map.id === 'creek', 4000);
@@ -468,7 +486,10 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       const source = await detail.locator('.folio-sources').textContent();
       for (const part of parts) assert.ok(source.includes(part.label), part.label);
       if (session === desk) await shot(p, 'a03a-person-desktop.png');
-      assert.match(await p.locator('.folio-future').textContent(), /天生.*还不知道.*手艺.*还没学/s);
+      assert.match(
+        await p.locator('.folio-future').textContent(),
+        /天生.*还不知道.*手艺.*看天.*钓鱼/s,
+      );
       const stress = p.locator('.folio-stress');
       assert.ok(await stress.isVisible());
       for (const label of ['平', '烦', '快憋不住'])

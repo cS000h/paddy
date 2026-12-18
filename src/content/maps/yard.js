@@ -179,6 +179,7 @@ export const yard = Object.freeze({
     'shi.field': [23, 22, 'right'],
     'shi.paddy': [PADDY.strips[0].left - 1, PADDY.north + 1, 'right'],
     // 院门外围着的人（满院飘香、彩头台围观），让开院门正中那两格
+    'zhou.lesson': [37, 19, 'right'],
     'gate.0': [7, 15, 'up'],
     'gate.1': [10, 15, 'up'],
     'gate.2': [12, 15, 'up'],

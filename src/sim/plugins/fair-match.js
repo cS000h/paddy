@@ -8,6 +8,8 @@
 //   match.after   {at, choice}  → match.after    {who, choice, line}   输了以后：再约、请喝茶、走人
 // 比的三竿不算进惊窝（计算管道 'fish.scare'）。比完记一笔回响：第二天村民见面先提一句（'talk.news'），
 // 茶摊传开一句（'tea.gossip'）。赢了得「渡口头竿」，识破得「亮眼识鱼」，赢够三回得「水湾压场」。
+import { LESSON } from '../../content/fishing-lesson.js';
+import { official } from '../fishing-lesson.js';
 import { refuse } from '../../kernel/dispatch.js';
 import { isFairDay } from '../../content/calendar.js';
 import { FISH } from '../../content/fishing.js';
@@ -37,6 +39,7 @@ export const fairMatch = {
     'modifiers',
     'residents',
     'persona',
+    'growth',
   ],
   writes: ['match'],
   install(ctx) {
@@ -175,7 +178,8 @@ export const fairMatch = {
     };
     reactions.on('fish.cast', (s, e) => {
       const t = matching(s.world, e.data.who);
-      if (t && e.data.spot === MATCH.spot.map) t.pending = true;
+      if (t && official(s.world) && !e.data.lesson && e.data.spot === MATCH.spot.map)
+        t.pending = true;
     });
     for (const type of ['fish.caught', 'fish.missed', 'fish.lost', 'fish.spooked'])
       reactions.on(type, (s, e, emit) => {
@@ -221,6 +225,7 @@ export const fairMatch = {
       if (t.phase !== 'open') refuse('今天已经比过了');
       if (w.clock.minute >= MATCH.until) refuse('过了申时，钓客要收竿了');
       const who = people.who(w);
+      if (!ctx.services.growth.level(w, 'fishing')) refuse(LESSON.find);
       const stake = input.stake === true ? MATCH.stake : 0;
       if (stake) store.pay(w, stake, `押给${HOSTS[t.host].name}`);
       t.stake = stake;
@@ -330,7 +335,12 @@ export const fairMatch = {
     queries.define('match.options', w => {
       const t = present(w);
       const coins = queries.run('home', w).coins;
-      return t ? optionsOf(t, coins, () => inspectOdds(w, people.who(w))) : [];
+      if (!t) return [];
+      const rows = optionsOf(t, coins, () => inspectOdds(w, people.who(w)));
+      if (ctx.services.growth.level(w, 'fishing')) return rows;
+      return rows.map(row =>
+        'command' in row && row.command === 'match.join' ? { ...row, reason: LESSON.find } : row,
+      );
     });
   },
 };

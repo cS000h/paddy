@@ -15,7 +15,7 @@ import {
 import { ITEMS } from '../../src/content/items.js';
 import { fishTable, thingTable, makeBout } from '../../src/sim/fishing-bout.js';
 import { gradeOf } from '../../src/sim/fishing-fight.js';
-import { newGame, furnished, must, carried, fishOnce } from '../helpers.js';
+import { angler, furnished, must, carried, fishOnce } from '../helpers.js';
 import { HOME, FISH_SPOT, FIELD, WORKBENCH } from '../helpers.js';
 
 const NOON = { season: 0, dusk: false, weather: 'sunny', wet: false };
@@ -35,7 +35,7 @@ const boutOf = (fish, spot = 'river') =>
 
 /** 改一份存档再开局。 */
 function edited(change, seed = 1) {
-  const save = JSON.parse(JSON.stringify(furnished(newGame(seed)).save()));
+  const save = JSON.parse(JSON.stringify(furnished(angler(seed)).save()));
   change(save.state.world);
   return createGame({ saved: save, debug: true });
 }
@@ -93,7 +93,7 @@ test('各种鱼按大小有叫法；钓上来那句照叫法说', () => {
     assert.ok(FISH_NAMES[id].huge, id);
   }
   assert.equal(FISH_NAMES.crucian.names[FISH_GRADES.indexOf(gradeOf('crucian', 9))], '老草板');
-  const g = newGame(3);
+  const g = angler(3);
   let seen = 0;
   for (let i = 0; i < 40 && seen < 6; i++) {
     if (g.ask('hero').energy < 10) must(g, 'sleep');
@@ -136,7 +136,7 @@ test('咬钩时偶尔拉上来的不是鱼（一成上下）：不量长短、�
   // 真钓一回：多下几竿，碰上一回不是鱼的
   let got = null;
   for (let seed = 1; seed <= 30 && !got; seed++) {
-    const g = newGame(seed);
+    const g = angler(seed);
     for (let i = 0; i < 25 && !got; i++) {
       if (g.ask('hero').energy < 10) must(g, 'sleep');
       const c = fishOnce(g).facts.find(f => f.type === 'fish.caught')?.data;
@@ -157,7 +157,7 @@ test('咬钩时偶尔拉上来的不是鱼（一成上下）：不量长短、�
 test('提竿晚了，鱼跑了，钩子偶尔倒挂上水草、石头', () => {
   let junk = null;
   for (let seed = 1; seed <= 20 && !junk; seed++) {
-    const g = newGame(seed);
+    const g = angler(seed);
     for (let i = 0; i < 20 && !junk; i++) {
       if (g.ask('hero').energy < 10) must(g, 'sleep');
       must(g, 'fish.cast', { at: FISH_SPOT, bait: null });

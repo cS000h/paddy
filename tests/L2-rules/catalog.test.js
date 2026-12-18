@@ -1,3 +1,4 @@
+import { angler } from '../helpers.js';
 // L2-17 图鉴（G-10）：四页、每样一句话和线索；钓上来、挂上来、翻到、收菜都记一笔，鱼记最长和见过哪几档；
 // 收集的成就照图鉴数；存取不丢。规则一律通过端口问和做。
 import { test } from 'node:test';
@@ -53,7 +54,7 @@ test('收菜记进菜园：几回、头一回哪天；极品记成见过极品',
 });
 
 test('钓鱼：鱼谱记条数、最长、见过的档；挂上来的东西进河里；初识水色、满载而归照数', () => {
-  const g = newGame(8);
+  const g = angler(8);
   const kinds = new Set();
   let fish = 0;
   let things = 0;
