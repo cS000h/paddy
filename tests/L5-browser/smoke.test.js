@@ -488,7 +488,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
       if (session === desk) await shot(p, 'a03a-person-desktop.png');
       assert.match(
         await p.locator('.folio-future').textContent(),
-        /天生.*还不知道.*手艺.*看天.*钓鱼/s,
+        /天生.*还不知道.*手艺.*看云识雨.*钓鱼/s,
       );
       const stress = p.locator('.folio-stress');
       assert.ok(await stress.isVisible());

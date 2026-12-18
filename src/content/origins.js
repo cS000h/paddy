@@ -9,9 +9,9 @@ export const CRAFTS = Object.freeze({
   pickling: { name: '腌菜', teacher: 'gui', place: 'tea', hint: '桂嫂会，常在茶摊' },
   readMood: { name: '看人脸色', teacher: 'gui', place: 'tea', hint: '桂嫂会，常在茶摊' },
   woodcutting: { name: '砍柴伐木', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
-  foraging: { name: '采集', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
+  foraging: { name: '认山货', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
   repairs: { name: '修补', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
-  weather: { name: '看天', teacher: 'shi', place: 'field', hint: '石伯会，常在田里' },
+  weather: { name: '看云识雨', teacher: 'shi', place: 'field', hint: '石伯会，常在田里' },
   haggle: { name: '议价', teacher: 'qiao', place: 'market', hint: '小乔会，常在集市' },
   appraisal: { name: '鉴货', teacher: 'qiao', place: 'market', hint: '小乔会，常在集市' },
 });

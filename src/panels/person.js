@@ -56,13 +56,15 @@ function attributes(profile, selected, self) {
 function experience(game) {
   const { crafts, traits } = game.ask('growth');
   const known = crafts.map(id => CRAFTS[id].name);
-  const hint = crafts.includes('fishing') ? '' : `<div>钓鱼（${esc(CRAFTS.fishing.hint)}）</div>`;
+  const hint = crafts.includes('fishing')
+    ? ''
+    : `<small class="folio-hint">钓鱼　还不会 · ${esc(CRAFTS.fishing.hint)}</small>`;
   const earned = traits.filter(t => t.owned && !Object.hasOwn(OLD_TRAITS, t.id));
   const list = earned.map(t => `<div><b>${esc(t.name)}</b>　${esc(t.effect)}</div>`).join('');
   return `<div class="origin-rows"><small>历练</small><div>${list || '还没攒下'}</div></div>
     <div class="folio-future origin-rows">
     <small>天生</small><span>还不知道</span>
-    <small>手艺</small><div>${esc(known.join('、'))}${hint}</div></div>`;
+    <small>手艺</small><div><div class="folio-known">${esc(known.join('、'))}</div>${hint}</div></div>`;
 }
 
 function pastOf(game) {

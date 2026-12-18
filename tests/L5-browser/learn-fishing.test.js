@@ -58,8 +58,12 @@ test('从院门和秋社直达入口找老周，桌面和横屏触控都在真�
           await until(page, () => window.__dao.world.scene()?.map.id === 'river');
         } else {
           await click('.date .seal');
-          assert.match(await page.locator('.folio-future').textContent(), /看天.*老周会，常在渡口/);
           const crafts = page.locator('.folio-future');
+          assert.equal(await crafts.locator('.folio-known').textContent(), '看云识雨');
+          assert.equal(
+            await crafts.locator('.folio-hint').textContent(),
+            '钓鱼　还不会 · 老周会，常在渡口',
+          );
           await crafts.evaluate(el => el.scrollIntoView({ block: 'center' }));
           assert.ok(await crafts.evaluate(el => el.scrollWidth <= el.clientWidth));
           await page.waitForTimeout(400);
@@ -105,6 +109,11 @@ test('从院门和秋社直达入口找老周，桌面和横屏触控都在真�
         assert.equal(await page.evaluate(() => window.__dao.game.ask('fishing').level), 1);
         if (river) assert.ok(await page.locator('[data-do="fishCast"]').isDisabled());
         await click('[data-do="close"]');
+        if (!river) {
+          await click('.date .seal');
+          assert.equal(await page.locator('.folio-known').textContent(), '看云识雨、钓鱼');
+          assert.equal(await page.locator('.folio-future .folio-hint').count(), 0);
+        }
         assert.deepEqual(errors, []);
       } catch (e) {
         await shot(page, '272-error.png');
