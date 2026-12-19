@@ -24,7 +24,7 @@ import { GREET, GREET_AT } from '../../src/content/greet.js';
 function staged(g, change) {
   const save = structuredClone(g.save());
   change(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 const GUI_BENCH = Object.freeze({ x: 29, y: 13, dir: 'up' });
 const DRYING = near('yard', 'drying');

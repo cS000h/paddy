@@ -11,7 +11,7 @@ function reload(g, setup = () => {}) {
   const saved = structuredClone(g.save());
   assert.equal(saved.version, SAVE_VERSION);
   setup(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 function morning(seed = 4) {
   const g = newGame(seed);

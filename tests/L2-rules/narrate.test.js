@@ -59,7 +59,7 @@ test('过客的规则来历和模型来历都不进说书或村民接话素材',
   const snapshot = plain.save();
   const slot = snapshot.state.world.visitors.slots.find(s => s.day === 38);
   assert.ok(slot);
-  const ai = createGame({ saved: snapshot, debug: true });
+  const ai = createGame({ saved: snapshot, debug: process.env.DAO_STRICT === '1' });
   const proposed = '我借了一程山风。';
   must(ai, 'visitor.describe', { slot: slot.id, about: proposed });
   const excerpts = g => {
@@ -172,7 +172,7 @@ test('v55 存档升级时村志留空，下一次过夜接着记录', () => {
   const saved = JSON.parse(
     readFileSync(new URL('../fixtures/save-v55.json', import.meta.url), 'utf8'),
   );
-  const game = createGame({ saved, debug: true });
+  const game = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.equal(game.save().version, SAVE_VERSION);
   assert.deepEqual(game.ask('narrate.book'), []);
   must(game, 'sleep');
@@ -275,7 +275,7 @@ test('普通日子的灶香回响盖过说书句时不挂说书标记', () => {
     back: [],
     rumor: 'good',
   };
-  const tea = listen(createGame({ saved, debug: true }));
+  const tea = listen(createGame({ saved, debug: process.env.DAO_STRICT === '1' }));
   assert.ok(tea.line.includes(AROMA_RUMOR.good));
   assert.equal(Object.hasOwn(tea, 'voice'), false);
   assert.ok(!tea.line.includes(headline.fallback));

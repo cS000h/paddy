@@ -45,7 +45,7 @@ function sample({ scene = true, due = true } = {}) {
       },
     ],
   };
-  g = createGame({ saved, debug: true });
+  g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const at = where(g, 'zhou');
   must(g, 'talk', { to: 'zhou', at });
   return { g, at, tradeItem };
@@ -98,7 +98,7 @@ test('渡口三个选法整组置顶；买卖、还债及溢出约茶保留原�
   const clickable = rows.filter(row => commands.includes(row.command) || row === debt);
   for (const row of [...clickable, ...trade]) {
     assert.ok(row.input, row.key);
-    const copy = createGame({ saved: before, debug: true });
+    const copy = createGame({ saved: before, debug: process.env.DAO_STRICT === '1' });
     assert.ok(must(copy, row.command, { ...row.input, at }).includes(row.result), row.key);
   }
 });

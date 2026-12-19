@@ -9,7 +9,7 @@ import { TABLE_LINES, WARE_SHOP, SCRAPS } from '../../src/content/table.js';
 const tweak = (game, change) => {
   const saved = JSON.parse(JSON.stringify(game.save()));
   change(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 };
 
 /** 一直睡到货郎摊摆出来，站到摊前；返回 {g, at}。 */

@@ -14,7 +14,7 @@ function withPrizes(pack = {}, found = {}) {
   const save = structuredClone(newGame().save());
   Object.assign(save.state.world.packs.hero.items, pack);
   Object.assign(save.state.world.quality.hero.found, found);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 
 test('十四样彩头各出在一样收成里，按「一年碰得上几回」分档；不当季的不出', () => {

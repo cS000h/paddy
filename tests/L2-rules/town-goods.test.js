@@ -10,7 +10,7 @@ import { RECIPES } from '../../src/content/recipes.js';
 function tweak(g, fn) {
   const saved = JSON.parse(JSON.stringify(g.save()));
   fn(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 function toAman(g) {
   const p = g.ask('residents').find(v => v.id === 'aman');

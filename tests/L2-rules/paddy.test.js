@@ -18,7 +18,7 @@ const field = x => ({ x, y: 19, at: { x, y: 18, dir: 'down' } });
 const bucket = { x: 24, y: 13 };
 const mortar = { x: 22, y: 14 };
 const save = g => structuredClone(g.save());
-const resume = saved => createGame({ saved, debug: true });
+const resume = saved => createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 const counts = (g, item) => carried(g, item) + carried(g, item + '.fine');
 
 test('石伯的水田：全年阶段、节气窗口与秋社前的黄熟', () => {

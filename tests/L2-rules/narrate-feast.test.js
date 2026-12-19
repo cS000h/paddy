@@ -78,7 +78,7 @@ test('手工指定在场过客，迎客在前、过客两句在闲聊之前；�
   assert.ok(visitor);
   save.state.world.clock.minute = 480;
   save.state.world.passers.today = [visitor];
-  const g = createGame({ saved: save, debug: true });
+  const g = createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
   const rows = feastRows(g);
   verify(g, rows, ['greet', 'passer', 'banter']);
   assert.equal(rows.filter(row => row.genre === 'banter').length, 22);

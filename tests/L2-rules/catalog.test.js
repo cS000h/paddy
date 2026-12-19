@@ -48,7 +48,10 @@ test('收菜记进菜园：几回、头一回哪天；极品记成见过极品',
   assert.equal(e.day, g.ask('clock').day);
   assert.match(e.date, /第 \d+ 日/);
   assert.equal(pageOf(g, 'garden').found, 1);
-  const back = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const back = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   assert.deepEqual(back.ask('catalog'), g.ask('catalog'));
 });
 

@@ -35,7 +35,7 @@ function at(edit, { map = 'cottage' } = {}) {
   if (map !== 'yard') must(g0, 'travel.to', { to: map });
   const saved = JSON.parse(JSON.stringify(g0.save()));
   edit(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 const owns = (w, coat) => w.wardrobe.owned.home.coat.push(coat);
 const wear = (w, coat, hair = 'plain') => {

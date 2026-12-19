@@ -17,7 +17,7 @@ const yardNotes = g =>
 const editSave = (g, mutate) => {
   const saved = structuredClone(g.save());
   mutate(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 };
 
 test('清早便条：下雨免浇、不下雨报该浇、积水未开沟提醒开沟、换季停长报何时再长，全零不提', () => {
@@ -161,7 +161,7 @@ test('手记目标：施肥与开沟做成后勾选，被拒时不勾选；旧�
     .filter(f => /^save-v\d+\.json$/.test(f))
     .sort((a, b) => Number(b.match(/\d+/)[0]) - Number(a.match(/\d+/)[0]))[0];
   const saved = JSON.parse(readFileSync(path.join(fixturesDir, latest), 'utf8'));
-  const old = createGame({ saved, debug: true });
+  const old = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.equal(hasDone(old, 'manure'), false);
   assert.equal(hasDone(old, 'drain'), false);
 });

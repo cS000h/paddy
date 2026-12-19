@@ -17,6 +17,7 @@
     "test:all": "node tools/test.mjs",
     "test:browser": "node tools/test.mjs --level L5",
     "test:list": "node tools/test.mjs --list",
+    "bench": "node tools/bench.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",

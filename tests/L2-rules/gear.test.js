@@ -22,7 +22,7 @@ function room(edit, map = 'cottage') {
   w.clock.minute = 9 * 60;
   w.weather.now = w.weather.today = 'cloudy';
   edit(w);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 const rainy =
   (kind = 'drizzle') =>

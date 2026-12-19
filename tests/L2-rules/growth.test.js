@@ -155,7 +155,10 @@ test('成就按事实计数，只落印一次；存取后进度和特质不丢',
   g.dispatch('farm.till', FIELD);
   must(g, 'farm.till', { x: 7, y: 19, at: { x: 7, y: 18 } });
   assert.equal(seen.filter(id => id === 'soil1').length, 1);
-  const back = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const back = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   assert.deepEqual(back.ask('growth'), g.ask('growth'));
   assert.deepEqual(back.ask('achievements'), g.ask('achievements'));
 });

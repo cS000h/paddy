@@ -30,7 +30,7 @@ const fresh = (seed = 1) => {
 const staged = (g, change) => {
   const save = structuredClone(g.save());
   change(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 };
 const sleepTo = (g, day) => {
   while (g.ask('clock').day < day) must(g, 'sleep');

@@ -1253,6 +1253,33 @@ export function createChaos(
     return PLANS.find(([w]) => (roll -= w) < 0)[1]();
   }
 
+  function checkInvariants() {
+    const check = (what, value) => {
+      if (!Number.isFinite(value) || value < 0)
+        errors.push({
+          type: 'invariant',
+          command: `step ${steps}`,
+          message: `${what} 异常：${value}`,
+          stack: '',
+        });
+    };
+    const home = game.ask('home');
+    check('铜钱', home.coins);
+    check('体力', hero().energy);
+    for (const x of game.ask('pack').items) check(`背包(${x.id})`, x.n);
+    for (const x of home.items) check(`家当(${x.id})`, x.n);
+    const shops = [
+      'market',
+      'tea',
+      ...game
+        .ask('stalls')
+        .filter(Boolean)
+        .map(id => 'stall.' + id),
+    ];
+    for (const shop of shops)
+      for (const w of game.ask('market', shop).wares) check(`集市(${shop}:${w.item})`, w.price);
+  }
+
   return {
     game,
     tally,
@@ -1260,7 +1287,10 @@ export function createChaos(
     log,
     step,
     run(n) {
-      for (let i = 0; i < n; i++) step();
+      for (let i = 0; i < n; i++) {
+        step();
+        if (steps % 100 === 0) checkInvariants();
+      }
       return this;
     },
     stats: () => ({ hostileErrors, unchangedOnRefusal }),

@@ -9,7 +9,7 @@ import { ITEMS } from '../../src/content/items.js';
 function tweak(g, fn) {
   const saved = JSON.parse(JSON.stringify(g.save()));
   fn(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 /** 走到阿满跟前，返回站的格子。 */
 function toAman(g) {

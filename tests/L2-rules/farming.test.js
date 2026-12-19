@@ -95,7 +95,7 @@ for (const seedItem of ['seed.qingcai', 'seedCuke']) {
       const saved = structuredClone(g.save());
       const w = saved.state.world;
       w.packs[w.player.controls].items.seedCuke = 1;
-      g = createGame({ saved, debug: true });
+      g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     }
     must(g, 'farm.till', FIELD);
     must(g, 'farm.sow', { ...FIELD, seed: seedItem });
@@ -132,7 +132,7 @@ test('开过沟的菜地连下两场大雨仍然生长，两天都不用浇', ()
     // 用待下大雨的存档布置场景，土壤仍由真实过夜命令推进。
     const saved = structuredClone(g.save());
     saved.state.world.weather.tomorrow = 'rain';
-    g = createGame({ saved, debug: true });
+    g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     must(g, 'sleep');
     assert.equal(g.ask('weather').code, 'rain');
     const plot = g.ask('farm.detail', FIELD.x, FIELD.y);
@@ -329,7 +329,7 @@ test('铲掉长过的菜可回放，成熟后只能收', () => {
   must(g, 'sleep');
   const saved = g.save();
   const recover = () =>
-    createGame({ saved, debug: true })
+    createGame({ saved, debug: process.env.DAO_STRICT === '1' })
       .dispatch('farm.care', { ...FIELD, kind: 'uproot' })
       .facts.find(f => f.type === 'plot.cared').data;
   assert.deepEqual(recover(), recover());

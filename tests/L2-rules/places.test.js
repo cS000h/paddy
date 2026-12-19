@@ -14,6 +14,7 @@ import {
   HOME,
   near,
 } from '../helpers.js';
+import { ITEMS } from '../../src/content/items.js';
 import { STALLS, STALL_TAKES } from '../../src/content/stalls.js';
 function travel(g, to) {
   const map = MAPS[g.ask('hero').map],
@@ -40,7 +41,10 @@ test('檐下做饭，进屋收纳睡觉；存档留在屋里，出门饭菜不�
     /檐下灶台/,
   );
   must(g, 'sleep');
-  const loaded = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const loaded = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   assert.equal(loaded.ask('hero').map, 'cottage');
   assert.equal(loaded.ask('kitchen').dishes.length, 1);
   travel(loaded, 'yard');
@@ -86,7 +90,10 @@ test('柜台当面买卖、钱货一起结算，库存不能靠重进或读档�
   assert.equal(g.ask('home').coins, money - rice.price + 3);
   assert.equal(g.ask('market').wares.find(i => i.item === 'rice').left, rice.left - 1);
   must(g, 'market.visit', { shop, at });
-  const loaded = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const loaded = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   assert.deepEqual(loaded.ask('market'), g.ask('market'));
   // 杂货铺只卖放得住的；鲜货在路南的摊子上，平常只摆中间那个，卖鲜货的摊子傍晚降一文
   assert.ok(!g.ask('market').wares.some(i => ['tofu', 'pork'].includes(i.item)));
@@ -139,7 +146,7 @@ test('铺子钱匣见底就收不动', () => {
   const saved = JSON.parse(JSON.stringify(newGame().save()));
   saved.state.world.purses.houses.shop.coins = 5;
   saved.state.world.households.home.items['fish.carp'] = 2;
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   must(g, 'pack.put', { item: 'fish.carp', n: 2, at: HOME });
   travel(g, 'market');
   const at = { x: 14, y: 11 };
@@ -189,7 +196,10 @@ test('照着全村地图走过去：沿路一段段走，每段花十分钟；�
   }
   assert.ok(roads().length >= 7);
   // 存档读回来还在渡口，接着走回小院
-  const back = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const back = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   must(back, 'travel.to', { to: 'yard' });
   assert.equal(back.ask('hero').map, 'yard');
 });
@@ -243,4 +253,51 @@ test('云姑出摊那天白天站在自己摊子旁边，不在后山；收摊�
   assert.deepEqual([at.x, at.y], [[6, 12, 18][spot], 18]);
   wait(g, 1080 - g.ask('clock').minute);
   assert.notEqual(yun().map, 'market', '傍晚收了摊就走');
+});
+
+test('集市价钱：同一样菜雨天比晴天贵，摊子卖铺子不卖的货按卖价两倍要价', () => {
+  const openVeg = (seed, weather) => {
+    const saved = JSON.parse(JSON.stringify(newGame(seed).save()));
+    saved.state.world.weather.now = saved.state.world.weather.today = weather;
+    const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
+    travel(g, 'market');
+    must(g, 'market.visit', { shop: 'stall.veg', at: { x: 14, y: 17 } });
+    return g.ask('market', 'stall.veg').wares;
+  };
+  let pair = null;
+  for (let seed = 1; seed <= 20 && !pair; seed++) {
+    const sunny = openVeg(seed, 'sunny');
+    const rainy = openVeg(seed, 'rain');
+    for (const s of sunny) {
+      if (!ITEMS[s.item]?.tags?.includes('green')) continue;
+      const r = rainy.find(w => w.item === s.item);
+      if (r) {
+        pair = { s, r };
+        break;
+      }
+    }
+  }
+  assert.ok(pair, '晴雨两局的菜苗摊上都有同一样青菜');
+  assert.ok(pair.r.price > pair.s.price, '同一样菜下雨天应该比晴天贵');
+  assert.ok(
+    pair.r.why.some(([reason, delta]) => reason === '下雨不好收' && delta > 0),
+    '雨天涨价应记明下雨不好收',
+  );
+
+  const fair = newGame();
+  for (let n = 1; n < 5; n++) must(fair, 'sleep');
+  const spot = fair.ask('stalls').indexOf('fish');
+  assert.ok(spot >= 0, '集日鱼摊一定出摊');
+  travel(fair, 'market');
+  must(fair, 'market.visit', { shop: 'stall.fish', at: { x: [8, 14, 20][spot], y: 17 } });
+  const wares = fair.ask('market', 'stall.fish').wares.filter(w => !ITEMS[w.item].buy);
+  assert.ok(wares.length > 0, '鱼摊上应有铺子不卖的货');
+  for (const w of wares) {
+    const delta = w.why.reduce((sum, [, d]) => sum + d, 0);
+    assert.equal(
+      w.price,
+      Math.max(1, ITEMS[w.item].sell * 2 + delta),
+      `${w.item} 应按卖价两倍加减价由定价`,
+    );
+  }
 });

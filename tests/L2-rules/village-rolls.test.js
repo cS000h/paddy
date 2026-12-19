@@ -29,7 +29,7 @@ function load(saved, seed, tomorrow = saved.state.world.weather.tomorrow) {
   const copy = structuredClone(saved);
   copy.state.world.weather.tomorrow = tomorrow;
   copy.state.world.meta.seed = seed;
-  return createGame({ saved: copy, debug: true });
+  return createGame({ saved: copy, debug: process.env.DAO_STRICT === '1' });
 }
 
 /** 村里的事在事实里的前缀：家底、借还、做事（接济、顺手拿也在里头）、天时、盼头、心烦、局面。 */

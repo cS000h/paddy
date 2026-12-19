@@ -32,3 +32,20 @@ jobs:
         run: npm run format:check
       - name: 类型
         run: npm run typecheck
+      - name: 没定义的名字
+        run: npm run check:names
+
+  strict:
+    name: 写入检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 规则测试（开写入检查）
+        env:
+          DAO_STRICT: '1'
+        run: npm test

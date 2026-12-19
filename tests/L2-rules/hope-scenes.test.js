@@ -8,7 +8,7 @@ const D = 38;
 function edit(g, fn) {
   const save = structuredClone(g.save());
   fn(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 
 function sample(seed, kind = 'fame', n = 50, playerN = 0, day = D - 4) {

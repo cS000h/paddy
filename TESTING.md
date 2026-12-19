@@ -5,16 +5,17 @@
 
 ## 怎么跑
 
-| 命令                              | 跑什么                                            |
-| --------------------------------- | ------------------------------------------------- |
-| `npm test`                        | 只跑 `fast`，每次改动后都跑                       |
-| `npm run test:pr`                 | 跑 `fast` 和 `medium`，含回放指纹检查，提 PR 前跑 |
-| `npm run test:all`                | 表里的全部测试，含格式、类型和浏览器              |
-| `npm run test:browser`            | 只跑 L5（需要本机装有 Chrome）                    |
-| `node tools/test.mjs --level L2`  | 只跑某一层，多层用逗号隔开                        |
-| `node tools/test.mjs --scope sim` | 只跑某个范围                                      |
-| `node tools/test.mjs --tag save`  | 只跑带某个标签的                                  |
-| `npm run test:list`               | 列出清单，不执行                                  |
+| 命令                              | 跑什么                                                   |
+| --------------------------------- | -------------------------------------------------------- |
+| `npm test`                        | 只跑 `fast`，每次改动后都跑                              |
+| `npm run test:pr`                 | 跑 `fast` 和 `medium`，含回放指纹检查，提 PR 前跑        |
+| `npm run test:all`                | 表里的全部测试，含格式、类型和浏览器                     |
+| `npm run test:browser`            | 只跑 L5（需要本机装有 Chrome）                           |
+| `node tools/test.mjs --level L2`  | 只跑某一层，多层用逗号隔开                               |
+| `node tools/test.mjs --scope sim` | 只跑某个范围                                             |
+| `node tools/test.mjs --tag save`  | 只跑带某个标签的                                         |
+| `npm run test:list`               | 列出清单，不执行                                         |
+| `DAO_STRICT=1 npm test`           | 规则测试全部开着写入检查跑（慢一倍，改插件写的数据时跑） |
 
 ## 层级
 
@@ -150,7 +151,7 @@
 | L2-59 | L2   | sim     | fast rules           | `tests/L2-rules/hope-scenes.test.js`        | 盼头备办、揭晓当天吆喝、收工成败、同场不同人、玩家封顶和旧档。                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | L3-01 | L3   | port    | fast contract        | `tests/L3-contract/port.test.js`            | 端口对外的命令、查询、结果形状、通知次数；外壳改不了规则里的数据；听众出错互不连累，不干净的输入挡在门口；秋社席前菜单只读；村民自行了结事实的字段；visitor.describe 命令与过客的性情、来历及 AI 标记；规则位置 visitors.positions；落脚记录与旧识名单。                                                                                                                                                                                                                                     |
 | L3-02 | L3   | port    | fast contract save   | `tests/L3-contract/save.test.js`            | 存档往返不走样；坏存档与低于第 53 版的旧存档被拒绝且世界不变；第 53 版起样本都能升级；v58 按旧物认来历，保留原交情和家当；第 53 版升级后日期、家当和乡邻熟悉度不被重开；衣镜只换得上衣箱里有的、读档后保留                                                                                                                                                                                                                                                                                   |
-| L3-03 | L3   | port    | fast contract save   | `tests/L3-contract/damage.test.js`          | 随机弄坏一处的存档：要么说清楚读不了，要么读进来照常能问能玩；每人、每户、每张地图各一份的数据少了一份就读不进；日常动作计数挡住坏键与离村过客                                                                                                                                                                                                                                                                                                                                               |
+| L3-03 | L3   | port    | medium contract save | `tests/L3-contract/damage.test.js`          | 随机弄坏一处的存档：要么说清楚读不了，要么读进来照常能问能玩；每人、每户、每张地图各一份的数据少了一份就读不进；日常动作计数挡住坏键与离村过客                                                                                                                                                                                                                                                                                                                                               |
 | L4-01 | L4   | sim     | medium replay golden | `tests/L4-replay/replay.test.js`            | 随机乱玩不会坏；同一种子结果逐字节相同；固定种子的最终世界指纹不变（基线）；经秋社挑菜与让菜后跨日可复现，单独锁定次日清早指纹                                                                                                                                                                                                                                                                                                                                                               |
 | L4-02 | L4   | sim     | medium replay        | `tests/L4-replay/chaos.test.js`             | 在七张地图间乱玩全部命令：程序不出错、查询答得上、随时睡得下；存了读回来接着玩和一直玩逐字节相同；乱填的输入挡在门口                                                                                                                                                                                                                                                                                                                                                                         |
 | L4-03 | L4   | sim     | slow replay          | `tests/L4-replay/long.test.js`              | 长局玩过一年多：不出错、不卡住、存档不走样也不无限长大，每条命令都做成过；开着写入检查玩到中期；过客来去 200 天，旧好感、日常计数和知情记录回收                                                                                                                                                                                                                                                                                                                                              |

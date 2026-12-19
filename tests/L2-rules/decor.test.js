@@ -10,7 +10,7 @@ import { DECOR_OBJECT_OF } from '../../src/art/furniture.js';
 function inCottage(coins = 500) {
   const saved = JSON.parse(JSON.stringify(newGame().save()));
   saved.state.world.households.home.coins = coins;
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   must(g, 'travel.to', { to: 'cottage' });
   return { g, at: { x: 10, y: 5, dir: 'up' } };
 }
@@ -74,7 +74,7 @@ test('床铺合不合时令：夏天睡凉席醒来心情好两分、睡厚棉�
     if (style) {
       saved.state.world.decor = { owned: [`bed.${style}`], on: { bed: style } };
     }
-    const g = createGame({ saved, debug: true });
+    const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     must(g, 'sleep');
     return g.ask('body').mood;
   };
