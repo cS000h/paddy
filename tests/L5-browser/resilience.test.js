@@ -139,7 +139,10 @@ test('画面出错不定住、一直出错会提醒、听众出错照样存档�
     await two.waitForFunction(() => window.__dao?.world.scene()?.player);
     await two.evaluate(() => window.__dao.game.dispatch('clock.advance', { minutes: 30 }));
     await wait(700);
-    await one.waitForFunction(() => window.__dao.shell.get().modal?.kind === 'elsewhere');
+    // 旧页在后台时，Chrome 会暂停 requestAnimationFrame；这里用定时轮询等弹窗。
+    await one.waitForFunction(() => window.__dao.shell.get().modal?.kind === 'elsewhere', null, {
+      polling: 100,
+    });
     const theirs = await savedRevision(one);
     await one.evaluate(() => window.__dao.game.dispatch('clock.advance', { minutes: 10 }));
     await wait(700);
