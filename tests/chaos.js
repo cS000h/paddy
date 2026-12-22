@@ -197,6 +197,7 @@ export function createChaos(
 
   // 钓鱼：下竿（有时挂饵），提竿的时刻有准有不准，遛鱼乱按一气；也会半路收竿、走开不管
   function fishing(at) {
+    if (game.ask('fishing', at).scoop) return send('fish.scoop', { at });
     const bait = chance(0.3) ? 'worm' : null;
     const cast = send('fish.cast', { at, bait });
     if (!cast.ok && !chance(0.3)) return;
@@ -1170,6 +1171,26 @@ export function createChaos(
     ) {
       const rice = helpWithRice();
       if (rice) return rice;
+    }
+    // 先在院里试捞，再去找老周；教学竿也会按时提竿或由他示范。
+    if (!keepLegacyOrder && clock.minute < 720) {
+      const f = game.ask('fishing');
+      if (f.lesson) {
+        const at = here();
+        if (!f.bout) return send('fish.cast', { at });
+        if (f.bout.phase === 'fight') return send('fish.land', { at, log: [[0, 1]] });
+        return send('fish.hook', { at, t: f.bout.float.events.find(e => e.kind === 'bite').at });
+      }
+      if (f.canLearn && clock.day < 9) {
+        if (lacks('fish.scoop') && hero().map === 'yard') {
+          const spot = layout('yard').things.find(t => t.station === 'fish');
+          if (spot) return send('fish.scoop', { at: standBy(spot) });
+        }
+        const z = folkAt('zhou');
+        if (z?.place === 'river') return meet(z, 'fish.lesson', { pick: 'learn' });
+        if (z?.place === 'yard' && game.ask('scenes').some(e => e.id === 'door.fishing' && e.now))
+          return meet(z, 'scene.choose', { id: 'door.fishing', pick: 'learn' });
+      }
     }
     if (game.ask('visits').active?.due && chance(0.5)) return date();
     // 比到一半的那一局多半接着比完（钓客申时就走，拖久了就作罢）

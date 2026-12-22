@@ -5,7 +5,7 @@ import { createGame } from '../../src/port/game.js';
 import { kindOf } from '../../src/content/items.js';
 import { lenText } from '../../src/sim/fishing-fight.js';
 import { FISH, FISH_THINGS } from '../../src/content/fishing.js';
-import { newGame, must, refused, fishOnce, FISH_SPOT, HOME } from '../helpers.js';
+import { angler, must, refused, fishOnce, FISH_SPOT, HOME } from '../helpers.js';
 
 const at = FISH_SPOT;
 const fact = (out, type) => out.facts.find(f => f.type === type);
@@ -28,7 +28,7 @@ function hookOne(g) {
 }
 
 test('下竿：不限竿数，一竿 2 体力；这一竿怎么动存在档里，读档再提竿结果一模一样', () => {
-  const g = newGame(3);
+  const g = angler(3);
   assert.equal(g.ask('action.cost', 'fish').value, 2);
   const energy = g.ask('hero').energy;
   must(g, 'fish.cast', { at });
@@ -54,7 +54,7 @@ test('下竿：不限竿数，一竿 2 体力；这一竿怎么动存在档里�
 });
 
 test('看漂：小啄时提竿鱼吓跑，提晚了饵没了，沉下去那一下提竿就钩上', () => {
-  const g = newGame(4);
+  const g = angler(4);
   let bite = castWithBite(g);
   assert.ok(must(g, 'fish.hook', { at, t: Math.max(0, bite.at - 1) }).includes('fish.spooked'));
   assert.equal(g.ask('fishing', at).bout, null);
@@ -69,7 +69,7 @@ test('看漂：小啄时提竿鱼吓跑，提晚了饵没了，沉下去那一�
 });
 
 test('遛鱼：一直松着两秒鱼脱钩；鱼冲的时候还按着线会断；冲就松、不冲就按拉得上来', () => {
-  const g = newGame(6);
+  const g = angler(6);
   hookOne(g);
   const slack = g.ask('fish.fight', [], 30000);
   assert.deepEqual([slack.done, slack.t], ['slack', 2000]);
@@ -99,7 +99,7 @@ test('遛鱼：一直松着两秒鱼脱钩；鱼冲的时候还按着线会断�
 });
 
 test('钓上来：鱼进行囊，事实里有名字和长短；头一回说来历，比以前都长才冒新纪录', () => {
-  const g = newGame(8);
+  const g = angler(8);
   const best = {};
   let caught = 0;
   for (let i = 0; i < 40 && caught < 8; i++) {
@@ -140,7 +140,7 @@ test('长短的说法：七寸、一尺、一尺二、两尺五', () => {
 });
 
 test('钓点会惊：同一处接连钓上三条就惊了，第二天缓过来；问老周也是这么说', () => {
-  const g = newGame(9);
+  const g = angler(9);
   assert.notEqual(g.ask('fishing', at).spot.mood, 'spooked');
   for (let i = 0; i < 30 && g.ask('fishing', at).spot.mood !== 'spooked'; i++) {
     if (g.ask('hero').energy < 10) break;
@@ -156,13 +156,13 @@ test('钓点会惊：同一处接连钓上三条就惊了，第二天缓过来�
 });
 
 test('蚯蚓：挂饵要身上有，挂上就用掉；锄地有时翻出来，同一局同一格结果一样', () => {
-  const g0 = newGame(1);
+  const g0 = angler(1);
   assert.equal(refused(g0, 'fish.cast', { at, bait: 'worm' }), '身上没有蚯蚓');
   assert.equal(refused(g0, 'fish.cast', { at, bait: 'rice' }), '没有这种饵');
   const field = { x: 6, y: 19, at: { x: 6, y: 18, dir: 'down' } };
   let g = null;
   for (let seed = 1; seed < 80 && !g; seed++) {
-    const t = newGame(seed);
+    const t = angler(seed);
     if (must(t, 'farm.till', field).includes('worm.found')) g = t;
   }
   assert.ok(g, '八十局里总有一局头一锄就翻出蚯蚓');
@@ -172,13 +172,13 @@ test('蚯蚓：挂饵要身上有，挂上就用掉；锄地有时翻出来，�
 });
 
 test('下锅、送人：各种鱼都算「鱼」，菜名照旧', () => {
-  const g = newGame(2);
+  const g = angler(2);
   for (const id of ['fish.crucian', 'fish.mandarin', 'fish.carp.fine'])
     assert.equal(g.ask('cook.preview', { items: [id], method: 'stew' }).base, '鱼汤');
 });
 
 test('鱼篓：钓上来的各种鱼合起来只占行囊一格', () => {
-  const g = newGame(8);
+  const g = angler(8);
   const before = g.ask('pack').used;
   const kinds = new Set();
   for (let i = 0; i < 40 && kinds.size < 2; i++) {

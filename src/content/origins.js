@@ -1,20 +1,23 @@
 // 落脚来历定出身、旧识、旧物和随身钱物；文字是独立的定稿。
-// coins 是落脚后的铜钱数，items 在原有家当上添。craft 和 followUp 留给后续，不接规则。
+// coins 是落脚后的铜钱数，items 在原有家当上添。followUp 留给后续，不接规则。
 import { ORIGIN_STORIES } from './origin-stories.js';
 
-export const ORIGIN_CRAFTS = Object.freeze({
-  pickling: '腌菜',
-  weather: '看天',
-  fishing: '钓鱼',
-  herbs: '认药',
-  haggle: '议价',
-  appraisal: '鉴货',
-  readMood: '看人脸色',
-  woodcutting: '砍柴伐木',
-  foraging: '采集',
-  singing: '会唱几段',
-  repairs: '修补',
+export const CRAFTS = Object.freeze({
+  fishing: { name: '钓鱼', teacher: 'zhou', place: 'river', hint: '老周会，常在渡口' },
+  herbs: { name: '认药', teacher: 'yun', place: 'hill', hint: '云姑会，常在山上' },
+  singing: { name: '会唱几段', teacher: 'yun', place: 'hill', hint: '云姑会，常在山上' },
+  pickling: { name: '腌菜', teacher: 'gui', place: 'tea', hint: '桂嫂会，常在茶摊' },
+  readMood: { name: '看人脸色', teacher: 'gui', place: 'tea', hint: '桂嫂会，常在茶摊' },
+  woodcutting: { name: '砍柴伐木', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
+  foraging: { name: '认山货', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
+  repairs: { name: '修补', teacher: 'aman', place: 'field', hint: '阿满会，常在田里' },
+  weather: { name: '看云识雨', teacher: 'shi', place: 'field', hint: '石伯会，常在田里' },
+  haggle: { name: '议价', teacher: 'qiao', place: 'market', hint: '小乔会，常在集市' },
+  appraisal: { name: '鉴货', teacher: 'qiao', place: 'market', hint: '小乔会，常在集市' },
 });
+export const ORIGIN_CRAFTS = Object.freeze(
+  Object.fromEntries(Object.entries(CRAFTS).map(([id, c]) => [id, c.name])),
+);
 
 const entries = {
   'inn-cook': {

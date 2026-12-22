@@ -18,6 +18,8 @@ function fairGame(day = 5, edit = w => w, seed = 1) {
   const save = JSON.parse(JSON.stringify(g.save()));
   const w = save.state.world;
   Object.assign(w.people.hero, { map: 'river', ...AT, dir: 'left' });
+  w.growth.hero.crafts = ['fishing'];
+  w.growth.hero.xp.fishing = 60;
   w.households.home.coins = 50;
   w.weather.now = 'cloudy';
   edit(w);

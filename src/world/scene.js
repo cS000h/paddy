@@ -135,6 +135,7 @@ export class VillageScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.cleanups.forEach(off => off()));
     this.refreshPlots();
     this.relook();
+    this.learningFishing = !!game.ask('fishing').lesson;
     this.retime(true);
     this.extras.sync();
   }
@@ -208,6 +209,11 @@ export class VillageScene extends Phaser.Scene {
       this.player.step(move.x, move.y, dt, (x, y) => this.blocked(x, y));
       leaveByRoad(this, move);
     } else if (!this.player.follow(dt)) this.player.animate(false);
+    if (this.learningFishing && !this.deps.game.ask('fishing', this.at()).spot) {
+      this.learningFishing = false;
+      this.deps.game.dispatch('person.place', this.at());
+      this.retime(false);
+    }
     this.updateHint();
     repeatField(this);
   }
@@ -392,8 +398,14 @@ export class VillageScene extends Phaser.Scene {
         )
           this.deps.shell.toast(RAIN_STARTED);
       } else if (f.type === 'time.passed') this.retime(false);
+      else if (f.type === 'fish.guided') {
+        placePlayer(this, 'right');
+        this.learningFishing = true;
+        this.retime(true);
+      } else if (f.type === 'fish.learned') this.learningFishing = false;
       else if (f.type === 'origin.greeted') placePlayer(this, 'up');
       else if (f.type === 'day.started') {
+        this.learningFishing = false;
         placePlayer(this, 'down');
         this.relook();
         this.retime(true);

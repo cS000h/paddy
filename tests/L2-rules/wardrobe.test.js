@@ -1,3 +1,4 @@
+import { angler } from '../helpers.js';
 // 衣装和发式（sim/plugins/wardrobe.js）：开局只有几样，衣镜只换得上有的；
 // 别的去集上布摊买（平日常备、换季添新、赶集才有城里成衣），或者到野外做活时碰上。
 import { test } from 'node:test';
@@ -58,7 +59,7 @@ test('集上布摊：平日常备和当季的，赶集才有城里成衣；当�
 });
 
 test('野外做活时碰上：钓鱼碰上一件旧蓑衣，那段话写在事实里，只碰上一回，读档后还在', () => {
-  const g = newGame(5);
+  const g = angler(5);
   const spot = { x: 37, y: 20 };
   let found = null;
   let after = 0;

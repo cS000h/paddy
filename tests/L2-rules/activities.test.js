@@ -1,3 +1,4 @@
+import { angler } from '../helpers.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -112,7 +113,7 @@ test('腌菜确实扣三份菜和一份盐，雨后菌子可采', () => {
 });
 
 test('做完的事带着给玩家看的那段话：找到什么、劈柴、歇脚、钓没钓到、出锅', () => {
-  const g = furnished(newGame());
+  const g = furnished(angler());
   // 发一条必须成功的命令，拿它某一种事实里的那段话。
   const said = (type, input, ...facts) => {
     const out = g.dispatch(type, input);

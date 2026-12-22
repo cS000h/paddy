@@ -1,3 +1,4 @@
+import { angler } from '../helpers.js';
 // L2-19 翻找、钓鱼碰上的小事：翻找只在有动静的地方、照图和季节时段碰上，一天最多一件；
 // 失物捡了一辈子只一回，还给失主有那句话和回礼；昧下的只叫当时在场看见的人记着；
 // 帮人一把多一份交情；蚂蚁搬家看出了明天的天。钓完一竿偶尔碰上一件，对得上钓点；
@@ -178,7 +179,7 @@ test('钓鱼的九件都登记了：钓点、身边风物、要用的东西都�
 test('钓完一竿偶尔碰上一件，对得上钓点；一天最多一件', () => {
   let hits = 0;
   for (let seed = 1; seed <= 30; seed++) {
-    const g = newGame(seed);
+    const g = angler(seed);
     let met = 0;
     for (let k = 0; k < 6 && g.ask('hero').energy > 10; k++) {
       if (g.ask('fishing', { x: 37, y: 20, dir: 'down' }).reason) break;

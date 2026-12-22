@@ -3,6 +3,7 @@
 // 拉上来鱼出水，再弹一张鱼的大图（按大小的叫法、几寸、头一回、新纪录、极品、大家伙，身边村民的那句话）。
 // 矮屏上水面在左、字和按钮在右，小窗只占下半截，上面还看得见人在钓（照 Gemini G-09 的设计图说明）。
 // 规则怎么判都在 sim/plugins/fishing.js，这里只画和收手上的按下、松开。
+import { LESSON as L } from '../content/fishing-lesson.js';
 import { fishingFrame } from '../art/fishing-water.js';
 import { ITEMS, plainOf } from '../content/items.js';
 import { costText } from '../shell/words.js';
@@ -69,17 +70,36 @@ export function fishingView(m, game, here) {
   const spot = data.spot;
   const sub = spot ? `${spot.name} · ${spot.moodWord}` : '';
   const bait = data.bait[0];
+  if (data.bout && m.phase === 'ready')
+    return `${title('钓鱼', sub)}${para(L.resume, 'aside')}
+      ${actions(
+        button('fishQuit', '收竿'),
+        button('fishCast', L.keep, {
+          main: true,
+          disabled: data.bout.spot !== spot?.id,
+        }),
+      )}`;
+  if (data.lesson && m.phase === 'ready')
+    return `${title(L.accept, spot?.name || '')}
+    <div class="fish-play">${water(false)}<div>${para((m.line || L.retry) + ' ' + L.tip, 'aside')}
+    ${actions(close(L.rest, false), button('fishCast', L.try, { main: true }))}</div></div>`;
   if (m.phase === 'float')
     return `${title('看漂', sub)}
       <div class="fish-play">${water(false)}<div>
-        ${para('轻轻点几下别急；整个沉下去、被拖着走、或者往上一顶，就提竿。点水面也能提。', 'aside')}
+        ${para(data.lesson ? L.tip : data.level >= 3 ? L.third : data.level === 2 ? L.second : L.simple, 'aside')}
+        <small data-drift style="display:block;min-height:1.4em"></small>
         ${actions(button('fishQuit', '收竿'), button('fishHook', '提竿', { main: true }))}</div></div>`;
   if (m.phase === 'fight')
     return `${title('遛鱼', '按住收线；鱼一冲（水花大、线发红）就松手')}
       <div class="fish-play">${water(true)}<div>${fightBars}
         ${actions(button('fishQuit', '收竿'), '<button class="main fish-hold" data-fish-hold>收线（按住）</button>')}</div></div>`;
   // 结果页：水面和说的话并排（矮屏上竖着放不下），顺带碰上的事（捡到件衣裳）也写在这儿，不另冒字
-  const aside = m.aside ? para(m.aside, 'fish-aside') : '';
+  if (m.phase === 'learned')
+    return `${title(L.title, sub)}${para(m.line, 'aside')}${data.reason ? para(data.reason, 'aside') : ''}${actions(close('收竿', false), again(data, m.bait))}`;
+  const aside = [m.aside, data.reason]
+    .filter(Boolean)
+    .map(line => para(line, 'fish-aside'))
+    .join('');
   if (m.phase === 'caught') {
     const c = m.catch;
     return `${title('钓上来了', sub)}
@@ -181,6 +201,19 @@ export function animateFishing(root, shell, actions, platform) {
     const t = now - (m.started ?? now);
     if (m.phase === 'float') {
       const s = floatState(m.events, t);
+      if (m.level < 3 && ['drag', 'lift'].includes(s.action)) s.action = 'bite';
+      const cue = root.querySelector('[data-drift]');
+      const word =
+        m.level < 2 || !s.edge
+          ? ''
+          : s.action === 'nod'
+            ? L.nod
+            : m.level === 2
+              ? L.bite
+              : s.action === 'bite'
+                ? L.sink
+                : L[s.action];
+      if (cue && cue.textContent !== word) cue.textContent = word;
       if (s.edge && s.edge !== heard) {
         heard = s.edge;
         fishingCue(platform, s.action === 'nod' ? 'nod' : 'bite');

@@ -26,6 +26,13 @@ export function encounterActions({ game, shell, run, here, world, voice, report 
         return edit(m, { line: row.line, field: row.plot || false, group: '', pending: null });
       const out = run(row.command, { ...row.input, at });
       if (!out.ok) return edit(m, { line: out.reason, pending: null, group: '' });
+      const guide = out.facts.find(f => f.type === 'fish.guided')?.data;
+      if (guide && game.ask('fishing', here()).spot) {
+        shell.set({
+          modal: { kind: 'fishing', phase: 'ready', x: guide.x, y: guide.y, line: guide.line },
+        });
+        return;
+      }
       const result = out.facts.find(f => f.type === row.result)?.data;
       const line = result?.line || row.line;
       // 「聊近况」一天只能成功一次，打招呼已经结算过的好感不影响附句。

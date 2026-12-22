@@ -146,6 +146,14 @@ const boutOk = b =>
 
 export const personOk = p =>
   is.obj(p) &&
+  (p.lesson === null || ['yard', 'river'].includes(p.lesson)) &&
+  is.int(p.later, 0) &&
+  (!p.lesson ||
+    !p.bout ||
+    (p.bout.spot === p.lesson &&
+      p.bout.fish === 'bleak' &&
+      p.bout.len === FISH.bleak.len[0] &&
+      !p.bout.bait)) &&
   boutOk(p.bout) &&
   is.obj(p.records) &&
   Object.entries(p.records).every(

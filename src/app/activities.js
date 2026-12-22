@@ -19,7 +19,11 @@ export function activityActions({ game, shell, run, here, world }) {
     world.stopPerforming();
     // 小窗是被关掉的（点了外面、按了取消）：浮漂还在水里就收竿
     setTimeout(() => {
-      if (game.ask('fishing', here()).bout) run('fish.quit', { at: here() });
+      if (game.ask('fishing', here()).bout) {
+        const out = run('fish.quit', { at: here() });
+        const retry = out.facts?.find(f => f.type === 'fish.retry');
+        if (retry) shell.toast(retry.data.line);
+      }
     });
   });
 
@@ -30,17 +34,22 @@ export function activityActions({ game, shell, run, here, world }) {
     const m = modal();
     if (!out.ok) return void shell.set({ modal: null });
     const caught = out.facts.find(f => f.type === 'fish.caught')?.data;
+    const learned = out.facts.find(f => f.type === 'fish.learned')?.data;
     const lost = out.facts.find(f => f.type === 'fish.lost')?.data;
     const other = out.facts.find(f => f.type.startsWith('fish.') && f.data.line)?.data.line;
     // 顺带的事：捡到衣装、集日比鱼记下这一竿
     const aside =
       out.facts
-        .filter(f => f.type === 'wardrobe.got' || f.type === 'match.cast')
+        .filter(
+          f => f.type === 'fish.learned' || f.type === 'wardrobe.got' || f.type === 'match.cast',
+        )
         .map(f => f.data.line)
         .join('') || null;
     world.perform(caught ? 'reel' : 'miss', { target: fishingAt, water: true });
     if (m?.kind !== 'fishing') return void (aside && shell.toast(aside));
     const next = { ...m, started: performance.now(), events: null, aside };
+    if (learned?.assisted)
+      return void shell.set({ modal: { ...next, phase: 'learned', line: learned.line } });
     if (caught) return void shell.set({ modal: { ...next, phase: 'caught', catch: caught } });
     shell.set({
       modal: { ...next, phase: lost ? 'lost' : 'missed', why: lost?.why || null, line: other },
@@ -101,12 +110,20 @@ export function activityActions({ game, shell, run, here, world }) {
     },
     fishCast({ bait }) {
       const m = modal();
-      const out = run('fish.cast', { at: here(), bait: bait || null });
-      if (!out.ok) return;
+      // 读档时若已经下了竿，继续原来的漂或遛鱼，不重抽、不再扣体力或占比赛名额。
+      const pending = game.ask('fishing', here()).bout;
+      if (!pending && !run('fish.cast', { at: here(), bait: bait || null }).ok) return;
       fishingAt = spotOf(m) || fishingAt;
       world.perform('cast', { target: fishingAt, water: true });
-      const { bout, spot } = game.ask('fishing', here());
+      const { bout, spot, level } = game.ask('fishing', here());
       waiting = true;
+      if (bout.phase === 'fight') {
+        presses = [];
+        shell.set({
+          modal: { ...m, phase: 'fight', spot: spot.id, ...bout.fight, started: performance.now() },
+        });
+        return;
+      }
       shell.set({
         modal: {
           ...m,
@@ -114,6 +131,7 @@ export function activityActions({ game, shell, run, here, world }) {
           spot: spot?.id || 'yard',
           bait: bait || null,
           started: performance.now(),
+          level,
           events: bout.float.events,
           catch: null,
           line: null,
@@ -148,7 +166,9 @@ export function activityActions({ game, shell, run, here, world }) {
       waiting = false;
       clearTimeout(timer);
       if (game.ask('fishing', here()).bout) run('fish.quit', { at: here() });
-      shell.set({ modal: null });
+      if (game.ask('fishing', here()).lesson)
+        shell.set({ modal: { ...modal(), phase: 'ready', line: null } });
+      else shell.set({ modal: null });
       world.perform('miss', { target: fishingAt, water: true });
     },
   };
