@@ -46,6 +46,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: 规则测试（开写入检查）
-        env:
-          DAO_STRICT: '1'
-        run: npm test
+        run: npm run test:strict

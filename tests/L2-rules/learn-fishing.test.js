@@ -22,7 +22,7 @@ const river = { x: 17, y: 18 },
 function stage(g, edit) {
   const saved = structuredClone(g.save());
   edit(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 function day(g, n) {
   while (g.ask('clock').day < n) must(g, 'sleep');
@@ -87,7 +87,7 @@ test('三处徒手捞，耗时体力固定，独立抽签，只收普通鱼虾�
     for (let i = 0; i < 16; i++) {
       const before = g.save().state.world,
         xp = skill(g, 'forage').xp;
-      const copy = createGame({ saved: g.save(), debug: true });
+      const copy = createGame({ saved: g.save(), debug: process.env.DAO_STRICT === '1' });
       const out = g.dispatch('fish.scoop', { at });
       assert.deepEqual(out, copy.dispatch('fish.scoop', { at }));
       assert.ok(out.ok, out.reason);

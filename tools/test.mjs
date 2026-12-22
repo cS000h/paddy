@@ -3,6 +3,7 @@
 //   node tools/test.mjs --tag fast      只跑带 fast 标签的
 //   node tools/test.mjs --level L2,L3   只跑某几层
 //   node tools/test.mjs --scope sim     只跑某个范围
+//   node tools/test.mjs --strict        给测试子进程开启写入检查
 //   node tools/test.mjs --list          只列出会跑哪些
 // 不在表里的测试文件不会被执行，而 L0 的登记检查会因此报错——所以加测试必须先登记。
 import { readFileSync, existsSync } from 'node:fs';
@@ -78,6 +79,7 @@ function main(argv) {
     if (!files.length) continue;
     const run = spawnSync(process.execPath, ['--test', ...more, ...files], {
       cwd: root,
+      env: argv.includes('--strict') ? { ...process.env, DAO_STRICT: '1' } : process.env,
       stdio: 'inherit',
     });
     status ||= run.status ?? 1;

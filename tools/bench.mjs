@@ -3,7 +3,7 @@
 //   node tools/bench.mjs                       跑全部，打印记分卡
 //   node tools/bench.mjs --json 出.json        另存一份（拿 main 跑一份当底）
 //   node tools/bench.mjs --against 底.json     和底逐项比，标出变了的和出界的
-//   node tools/bench.mjs --only hope,text      只跑某几组（组名见 GROUPS）
+//   node tools/bench.mjs --only hope,active      只跑某几组（组名见 GROUPS）
 //   node tools/bench.mjs --quick               种子减半，自己改着看用
 // 种子、天数写死在这里：同一份代码跑两遍，数一样；改了跑法要在 PR 里说。
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -162,7 +162,8 @@ function main(argv) {
   }
   const rows = Object.entries(out.values).map(([id, v]) => {
     const [name, , [lo, hi]] = METRICS[id];
-    const band = lo === null && hi === null ? '' : `${lo ?? ''}–${hi ?? ''}`;
+    const band =
+      lo === null ? (hi === null ? '只报数' : '≤' + hi) : hi === null ? '≥' + lo : lo + '–' + hi;
     const was = base?.values?.[id];
     const delta = was === undefined ? '' : round(v - was, 2);
     return `| ${id} | ${name} | ${v} | ${band} | ${flag(id, v)} | ${was ?? ''} | ${delta === 0 ? '' : delta} |`;

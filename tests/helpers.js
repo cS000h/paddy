@@ -6,9 +6,7 @@ import { LEVELS } from '../src/content/growth.js';
 import { SOIL } from '../src/content/items.js';
 import { MAPS, walkable } from '../src/content/maps/index.js';
 
-/** 新开一局，写入检查总是开着。 */
-// 写入检查（debug）让一局慢上十倍。平常的规则测试不开：哪个插件写了没登记的数据，由开着检查的
-// L4 乱玩（chaos，PR 检查里跑）和长局抓。要逐条开着跑：DAO_STRICT=1 npm test。
+// 新开局和读档重建共用开关，避免严格模式在换局后失效。
 const STRICT = process.env.DAO_STRICT === '1';
 export const newGame = (seed = 1) => createGame({ seed, debug: STRICT });
 
@@ -16,7 +14,7 @@ export const newGame = (seed = 1) => createGame({ seed, debug: STRICT });
 export function angler(seed = 1) {
   const saved = structuredClone(newGame(seed).save());
   saved.state.world.growth.hero.crafts = ['fishing'];
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: STRICT });
 }
 
 /** 院里添好了旧档开局就有的几样（木墩、长凳、腌菜坛、晾晒架），像安顿了一阵的院子。新档院里是空的。 */
@@ -25,7 +23,7 @@ export function furnished(game, more = []) {
   const w = save.state.world;
   for (const id of ['workbench', 'bench', 'pickle', 'drying', ...more])
     w.yardFix.fixed[id] = w.clock.day;
-  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
+  return createGame({ saved: save, debug: STRICT });
 }
 
 /** 站在菜地左上角那一格的正上方，面朝下。菜地是 x 6–17、y 19–25。 */
@@ -197,7 +195,7 @@ export function nearLevel(game, skill, level, off = -1) {
   const saved = JSON.parse(JSON.stringify(game.save()));
   const hero = saved.state.world.player?.controls ?? 'hero';
   saved.state.world.growth[hero].xp[skill] = LEVELS[level] + off;
-  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
+  return createGame({ saved, debug: STRICT });
 }
 
 /** 存档里往家里添些东西，读回来一局新的（测吃喝时不必先种、先买）。只经过存档。 */
@@ -205,7 +203,7 @@ export function stocked(game, items) {
   const saved = JSON.parse(JSON.stringify(game.save()));
   const home = saved.state.world.households.home.items;
   for (const [k, n] of Object.entries(items)) home[k] = (home[k] || 0) + n;
-  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
+  return createGame({ saved, debug: STRICT });
 }
 
 /** 去溪边竹林砍一回竹子再回院里（院外北林的竹林挪走以后，竹篾得上溪边拿）。 */
@@ -246,5 +244,5 @@ export function wares(game, more) {
   const saved = JSON.parse(JSON.stringify(game.save()));
   const own = saved.state.world.wares.home.own;
   for (const [k, n] of Object.entries(more)) own[k] += n;
-  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
+  return createGame({ saved, debug: STRICT });
 }

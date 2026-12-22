@@ -6,7 +6,7 @@ import { newGame, must, refused, fishOnce } from '../helpers.js';
 
 const old = () =>
   JSON.parse(readFileSync(new URL('../fixtures/save-v59.json', import.meta.url), 'utf8'));
-const load = saved => createGame({ saved, debug: true });
+const load = saved => createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 const skill = g => g.ask('growth').skills.find(s => s.id === 'fishing');
 test('v59 只折算真鱼纪录，非鱼、图鉴、买来和收到的鱼不算，原采集与家当不变', () => {
   for (const [records, xp] of [

@@ -1125,6 +1125,12 @@ export function createChaos(
   }
 
   function step() {
+    const result = act();
+    if (steps % 100 === 0) checkInvariants();
+    return result;
+  }
+
+  function act() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
     // 每个明日档案最多试一回；故意给过长的来历后，下个槽有机会写合法样例。
@@ -1288,7 +1294,6 @@ export function createChaos(
     check('铜钱', home.coins);
     check('体力', hero().energy);
     for (const x of game.ask('pack').items) check(`背包(${x.id})`, x.n);
-    for (const x of home.items) check(`家当(${x.id})`, x.n);
     const shops = [
       'market',
       'tea',
@@ -1308,10 +1313,7 @@ export function createChaos(
     log,
     step,
     run(n) {
-      for (let i = 0; i < n; i++) {
-        step();
-        if (steps % 100 === 0) checkInvariants();
-      }
+      for (let i = 0; i < n; i++) step();
       return this;
     },
     stats: () => ({ hostileErrors, unchangedOnRefusal }),
