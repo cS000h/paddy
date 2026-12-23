@@ -4,8 +4,8 @@
 //   node tools/bench.mjs --json 出.json        另存一份（拿 main 跑一份当底）
 //   node tools/bench.mjs --against 底.json     和底逐项比，标出变了的和出界的
 //   node tools/bench.mjs --only hope,active      只跑某几组（组名见 GROUPS）
-//   node tools/bench.mjs --quick               种子减半，自己改着看用
-// 种子、天数写死在这里：同一份代码跑两遍，数一样；改了跑法要在 PR 里说。
+//   node tools/bench.mjs --quick               盼头组跑 10 个种子，玩家组跑 2 个种子
+// 固定种子和操作步数方便复测，耗时会随机器和负载波动。改了跑法要在 PR 里说。
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { measureHopes } from './village-sim.mjs';
@@ -13,7 +13,7 @@ import { createChaos } from '../tests/chaos.js';
 import { SCENES } from '../src/content/scenes.js';
 import { HOPE_KINDS } from '../src/content/hopes-kinds.js';
 
-/** 每组用的种子和天数。改这里等于换了尺子，底要重存。 */
+/** 盼头组按天数跑，玩家组按步数跑。改动这些参数后要重存基准。 */
 const RUN = {
   hope: { seeds: 20, days: 90 },
   active: { seeds: [3, 7, 11, 19, 23], steps: 3000 },
@@ -128,15 +128,25 @@ export const METRICS = {
   'hope.lowKind': ['盼头：成功率最低那一种 %（结束不足 5 桩的不算）', 'hope', [35, null], 'higher'],
   'hope.highKind': ['盼头：成功率最高那一种 %', 'hope', [null, 70], 'lower'],
   'hope.active90': ['盼头：第 90 天进行中的桩数', 'hope', [2, 4], 'band'],
-  'hope.rareKinds': ['盼头：几乎起不来的种类数（20 局起不满 5 桩）', 'hope', [null, 0], 'lower'],
+  'hope.rareKinds': [
+    '盼头：几乎起不来的种类数（起念数低于局数的四分之一）',
+    'hope',
+    [null, 0],
+    'lower',
+  ],
   'hope.perHead': ['盼头：90 天里每人起几桩', 'hope', [1.5, null], 'higher'],
   'text.repeat7': ['文字：7 天内又见到同一句的比例 %（参考）', 'active', [null, 25], 'lower'],
   'text.distinctPer30': ['文字：每 30 天见到的不同句子（参考）', 'active', [150, null], 'higher'],
   'text.topShare': ['文字：最常见那一句占的比例 %', 'active', [null, 3], 'lower'],
   'text.perDay': ['文字：每天冒出来的句子', 'active', [null, null], 'band'],
-  'scene.coverage': ['局面：乱玩两个月碰上过的局面占池子 %', 'active', [30, null], 'higher'],
-  'perf.msPerDay': ['性能：模拟一天的毫秒数（乱玩、关写入检查）', 'active', [null, 150], 'lower'],
-  'perf.saveKB': ['性能：两个月后存档 KB', 'active', [null, 120], 'lower'],
+  'scene.coverage': ['局面：乱玩约两个月碰上过的局面占池子 %', 'active', [30, null], 'higher'],
+  'perf.msPerDay': [
+    '性能：模拟一天的毫秒数（乱玩、关写入检查）（参考）',
+    'active',
+    [null, 150],
+    'lower',
+  ],
+  'perf.saveKB': ['性能：约两个月后存档估算值 KB', 'active', [null, 120], 'lower'],
   'robust.errors': ['稳健：乱玩时程序出错次数', 'active', [null, 0], 'lower'],
 };
 
