@@ -1125,6 +1125,12 @@ export function createChaos(
   }
 
   function step() {
+    const result = act();
+    if (steps % 100 === 0) checkInvariants();
+    return result;
+  }
+
+  function act() {
     if (steps++ === 0 && chance(0.8)) return origin();
     const clock = game.ask('clock');
     // 每个明日档案最多试一回；故意给过长的来历后，下个槽有机会写合法样例。
@@ -1272,6 +1278,32 @@ export function createChaos(
     if (chance(0.002)) return origin(); // 选过以后再选，应该被拒绝
     let roll = r() * total;
     return PLANS.find(([w]) => (roll -= w) < 0)[1]();
+  }
+
+  function checkInvariants() {
+    const check = (what, value) => {
+      if (!Number.isFinite(value) || value < 0)
+        errors.push({
+          type: 'invariant',
+          command: `step ${steps}`,
+          message: `${what} 异常：${value}`,
+          stack: '',
+        });
+    };
+    const home = game.ask('home');
+    check('铜钱', home.coins);
+    check('体力', hero().energy);
+    for (const x of game.ask('pack').items) check(`背包(${x.id})`, x.n);
+    const shops = [
+      'market',
+      'tea',
+      ...game
+        .ask('stalls')
+        .filter(Boolean)
+        .map(id => 'stall.' + id),
+    ];
+    for (const shop of shops)
+      for (const w of game.ask('market', shop).wares) check(`集市(${shop}:${w.item})`, w.price);
   }
 
   return {

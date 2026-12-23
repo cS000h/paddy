@@ -38,12 +38,13 @@ test('秋社开局，只能给未做过事的新局用一次；其他情况拒�
 });
 
 test('秋社清早不是静态快照：同一落脚单和种子可复现，十个种子都黄熟、家当齐，午后六户在茶摊', () => {
-  const start = seed => createHarvestSave({ seed, sheet: FIRST_SHEET, debug: true });
+  const start = seed =>
+    createHarvestSave({ seed, sheet: FIRST_SHEET, debug: process.env.DAO_STRICT === '1' });
   assert.deepEqual(start(42), start(42));
   assert.notDeepEqual(start(42), start(43));
   for (let seed = 1; seed <= 10; seed++) {
     const saved = start(seed);
-    const g = createGame({ saved, debug: true });
+    const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     assert.equal(saved.version, SAVE_VERSION);
     assert.deepEqual(g.save(), saved);
     const { season, dayOfSeason, minute } = g.ask('clock');
@@ -74,6 +75,9 @@ test('秋社清早不是静态快照：同一落脚单和种子可复现，十�
 
 test('秋社直达规则链：割两垄、掼稻舂米、下灶、端菜赴宴、睡到次日读便条', async () => {
   await harvestRoute(
-    createGame({ saved: createHarvestSave({ seed: 42, sheet: FIRST_SHEET }), debug: true }),
+    createGame({
+      saved: createHarvestSave({ seed: 42, sheet: FIRST_SHEET }),
+      debug: process.env.DAO_STRICT === '1',
+    }),
   );
 });

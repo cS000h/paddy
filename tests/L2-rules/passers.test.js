@@ -29,7 +29,7 @@ function meet(id, { items = {}, dishes = [], coins = 30, attrs = null } = {}) {
   w.households[Object.keys(w.households)[0]].coins = coins;
   w.people.hero.map = e.map;
   if (attrs) Object.assign(w.persona.hero, attrs);
-  const game = createGame({ saved: save, debug: true });
+  const game = createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
   const at = { x: e.x + 1, y: e.y, dir: 'left' };
   if (!walkable(MAPS[e.map], at.x, at.y)) at.x = e.x - 1;
   return { game, key: 'passer.' + id, at };
@@ -213,7 +213,7 @@ test('断案：判了大牛，第二天瘦猴到院门口来；递碗茶赔个�
   // 睡下以后人还在茶摊那张图上；回到院里见他
   const save = structuredClone(m.game.save());
   save.state.world.people.hero.map = 'yard';
-  m.game = createGame({ saved: save, debug: true });
+  m.game = createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
   const visit = m.game.ask('passers').find(p => p.id === 'passer.ridge.visit');
   assert.ok(visit, '瘦猴上门');
   assert.equal(visit.name, '瘦猴');

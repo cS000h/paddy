@@ -8,7 +8,11 @@ import { TABLE_LINES } from '../../src/content/table.js';
 
 const at = STOVE;
 const pot = { items: ['rice', 'pork', 'egg'], method: 'fry' };
-const reload = g => createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+const reload = g =>
+  createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
 
 /** 做一锅拨四份的炒菜，碗架上浅盘够四只。 */
 function fourPlates() {
@@ -68,7 +72,7 @@ test('连锅只占一个手位、不占碗；桌上照份数占位；碗盘不�
     const saved = JSON.parse(JSON.stringify(g.save()));
     saved.state.world.wares.home.dirty.plate = 3;
     saved.state.world.tables.home = [];
-    return createGame({ saved, debug: true });
+    return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   })();
   travel(short, 'cottage');
   assert.equal(refused(short, 'dish.set', { at: TABLE }), TABLE_LINES.potFull, '脏盘占着三个桌位');
@@ -83,7 +87,7 @@ test('连锅只占一个手位、不占碗；桌上照份数占位；碗盘不�
   const tight = (() => {
     const saved = JSON.parse(JSON.stringify(g.save()));
     saved.state.world.wares.home.own.plate = 3;
-    return createGame({ saved, debug: true });
+    return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   })();
   const hunger = tight.ask('body').hunger;
   assert.equal(refused(tight, 'table.eat', { at: TABLE }), TABLE_LINES.potWare.plate);
@@ -103,7 +107,7 @@ test('端着的锅总能放回灶台：灶台挤满了也放得回，放回去�
     pot: undefined,
     whole: undefined,
   })).map(({ whole, pot, ...d }) => d);
-  const full = createGame({ saved, debug: true });
+  const full = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const id = full.ask('table').hands[0].id;
   must(full, 'dish.store', { id, at });
   assert.equal(full.ask('table').hands.length, 0);

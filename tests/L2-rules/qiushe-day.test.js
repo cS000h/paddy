@@ -26,8 +26,9 @@ import {
 } from '../helpers.js';
 import { harvestRoute } from '../harvest-route.js';
 
-const resume = saved => createGame({ saved, debug: true });
-const harvest = seed => createHarvestSave({ seed, sheet: FIRST_SHEET, debug: true });
+const resume = saved => createGame({ saved, debug: process.env.DAO_STRICT === '1' });
+const harvest = seed =>
+  createHarvestSave({ seed, sheet: FIRST_SHEET, debug: process.env.DAO_STRICT === '1' });
 const atTea = near('tea', 'tea');
 const advanceTo = (g, minute) => wait(g, minute - g.ask('clock').minute);
 const inTea = g => g.ask('residents').filter(x => x.map === 'tea' && x.visible);

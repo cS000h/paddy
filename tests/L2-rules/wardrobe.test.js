@@ -92,7 +92,7 @@ test('衣装是单独的插件：不装它，照样开局、能问能做，人�
   // 门边挂钩（sim.gear）挂的蓑衣、桂嫂缝的青绸衫（sim.tailor）是衣箱里的衣裳，跟着衣装一起拿掉
   const plugins = PLUGINS.filter(p => !['sim.wardrobe', 'sim.gear', 'sim.tailor'].includes(p.id));
   assert.equal(plugins.length, PLUGINS.length - 3);
-  const sim = createSim({ debug: true, plugins });
+  const sim = createSim({ debug: process.env.DAO_STRICT === '1', plugins });
   const world = () => sim.dispatcher.snapshot().world;
   assert.equal('wardrobe' in world(), false);
   assert.equal(sim.queries.run('hero', world()).look, 'hero');

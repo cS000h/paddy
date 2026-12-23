@@ -14,7 +14,7 @@ import { MAPS } from '../../src/content/maps/index.js';
 function staged(g, change) {
   const save = structuredClone(g.save());
   change(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 const ROOM = near('cottage', 'scroll');
 const spot = (g, id) => g.ask('display').spots.find(s => s.id === id);

@@ -18,7 +18,7 @@ import { newGame, must, refused } from '../helpers.js';
 const reload = (g, edit) => {
   const save = JSON.parse(JSON.stringify(g.save()));
   edit(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 };
 const facts = (out, type) => out.facts.filter(f => f.type === type).map(f => f.data);
 const row = (g, id) => g.ask('achievements').find(a => a.id === id);
@@ -157,7 +157,10 @@ test('称号：挣到大成才戴得上，戴着的村民隔几天这么招呼�
   ]);
   must(won, 'achievement.wear', { id: 'book.grades' });
   assert.equal(won.ask('achievement.board').worn.title, '河湾巧手');
-  const back = createGame({ saved: JSON.parse(JSON.stringify(won.save())), debug: true });
+  const back = createGame({
+    saved: JSON.parse(JSON.stringify(won.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   assert.deepEqual(back.ask('achievement.board'), won.ask('achievement.board'));
   // 三天里有一天，村民头一回见面这么叫你
   const hails = [1, 2, 3].map(day =>

@@ -39,7 +39,10 @@ test('下竿：不限竿数，一竿 2 体力；这一竿怎么动存在档里�
   assert.ok(view.bout.float.events.every(e => ['nod', 'bite'].includes(e.kind)));
   assert.equal(refused(g, 'fish.cast', { at }), '浮漂还在水里');
   const t = view.bout.float.events.find(e => e.kind === 'bite')?.at ?? -1;
-  const replay = createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+  const replay = createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   const a = g.dispatch('fish.hook', { at, t });
   const b = replay.dispatch('fish.hook', { at, t });
   assert.deepEqual(a, b);

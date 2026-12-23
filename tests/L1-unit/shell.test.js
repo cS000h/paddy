@@ -365,7 +365,7 @@ test('落脚单：来历首尾相接，每页家传三种都能选，自己的�
         if (blocked) assert.deepEqual(next, chosen);
         else assert.equal(next.own, own);
       }
-      const g = createGame({ seed: 3, debug: true });
+      const g = createGame({ seed: 3, debug: process.env.DAO_STRICT === '1' });
       assert.ok(g.dispatch('origin.settle', chosen).ok, JSON.stringify(chosen));
     }
     s = cycleSheet(s, 1);

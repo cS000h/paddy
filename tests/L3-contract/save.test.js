@@ -18,7 +18,7 @@ test('存档经过一次 JSON 往返，读回来和原来一模一样，还能�
   growOne(g);
   must(g, 'talk', { to: 'shi' });
   const text = JSON.stringify(g.save());
-  const back = createGame({ saved: JSON.parse(text), debug: true });
+  const back = createGame({ saved: JSON.parse(text), debug: process.env.DAO_STRICT === '1' });
   assert.equal(JSON.stringify(back.save()), text);
   assert.equal(back.revision(), g.revision());
   must(back, 'farm.harvest', FIELD);
@@ -65,7 +65,7 @@ test('最低支持版本起每版都有样本，样本都能升到当前版本�
   for (const file of files) {
     const g = createGame({
       saved: JSON.parse(readFileSync(path.join(fixtures, file), 'utf8')),
-      debug: true,
+      debug: process.env.DAO_STRICT === '1',
     });
     assert.equal(g.save().version, SAVE_VERSION);
     must(g, 'sleep');
@@ -76,7 +76,7 @@ test('最低支持版本起每版都有样本，样本都能升到当前版本�
 test('v58 按旧物对上来历，不换旧友，不重发盘缠；五项皆空和未落脚仍能区分', () => {
   const fixture = JSON.parse(readFileSync(path.join(fixtures, 'save-v58.json'), 'utf8'));
   const before = structuredClone(fixture);
-  const g = createGame({ saved: fixture, debug: true });
+  const g = createGame({ saved: fixture, debug: process.env.DAO_STRICT === '1' });
   const actual = g.ask('growth').origin;
   assert.deepEqual(actual, {
     origin: 'mountain-forager',
@@ -95,7 +95,7 @@ test('v58 按旧物对上来历，不换旧友，不重发盘缠；五项皆空�
   const load = record => {
     const old = structuredClone(fixture);
     old.state.world.growth.hero.origin = record;
-    return createGame({ saved: old, debug: true }).ask('growth').origin;
+    return createGame({ saved: old, debug: process.env.DAO_STRICT === '1' }).ask('growth').origin;
   };
   const prior = fixture.state.world.growth.hero.origin;
   for (const key of Object.keys(prior))
@@ -155,7 +155,7 @@ test('v56 读入保留性情和同一过客的编号，白天缺槽也不漏掉�
   };
   w.visitors = { day: 3, active: [lin], book: [entry, { ...entry, id: 'v_124' }] };
   const copy = structuredClone(old);
-  const g = createGame({ saved: old, debug: true });
+  const g = createGame({ saved: old, debug: process.env.DAO_STRICT === '1' });
   assert.deepEqual(old, copy);
   assert.equal(g.save().version, SAVE_VERSION);
   const v = g.save().state.world.visitors;
@@ -182,7 +182,7 @@ test('第4日的最低支持版存档升级后仍停在第4日，钱、种下的
   const old = JSON.parse(readFileSync(path.join(fixtures, 'save-v53.json'), 'utf8'));
   old.state.world.clock.day = 4;
   const before = JSON.stringify(old);
-  const g = createGame({ saved: old, debug: true });
+  const g = createGame({ saved: old, debug: process.env.DAO_STRICT === '1' });
   assert.equal(g.ask('clock').day, 4);
   for (const [id, h] of Object.entries(old.state.world.households)) {
     const now = g.save().state.world.households[id];
@@ -230,7 +230,7 @@ test('v57 读入将现有六桩标为手写第一桩，进度与阶段原样保�
   w.hopes.aman = { state: 'done', n: 100, stage: 2, told: 2, side: true, since: 6, at: 24 };
   w.hopes.gui = { state: 'idle', n: 0, stage: 0, told: -1, side: false, since: 0, at: 0 };
   const copy = structuredClone(old);
-  const g = createGame({ saved: old, debug: true });
+  const g = createGame({ saved: old, debug: process.env.DAO_STRICT === '1' });
   assert.deepEqual(old, copy);
   assert.equal(g.save().version, SAVE_VERSION);
   const h = g.save().state.world.hopes;

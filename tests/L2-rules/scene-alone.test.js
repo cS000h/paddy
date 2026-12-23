@@ -28,7 +28,7 @@ test('首聊附句跳过当天开场实际说过的了结见闻', () => {
   assert.ok(person.visible);
   const at = { x: person.x, y: person.y };
   Object.assign(w.people.hero, { ...at, map: person.map });
-  const near = createGame({ saved, debug: true });
+  const near = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const opening = near.ask('resident.greeting', to);
   assert.equal(opening, witnessLine(w, flood) + '。');
   assert.ok(near.dispatch('talk', { to, topic: 'news', at }).ok);
@@ -104,7 +104,7 @@ function dawn(live) {
   w.persona.zhou.tempers = ['diligent', 'calm', 'honest'];
   w.persona.gui.tempers = ['gregarious', 'generous', 'honest'];
   w.bonds.known.shi = 1;
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const result = g.dispatch('sleep');
   assert.ok(result.ok, JSON.stringify(result));
   return { g, settled: result.facts.filter(f => f.type === 'scene.settled').map(f => f.data) };
@@ -149,6 +149,6 @@ test('乡邻自行了结的见闻能在原有招呼里说出来', () => {
   const shi = g.ask('residents').find(p => p.id === 'shi');
   assert.ok(shi.visible);
   Object.assign(saved.state.world.people.hero, { map: shi.map, x: shi.x, y: shi.y });
-  const near = createGame({ saved, debug: true });
+  const near = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.match(near.ask('resident.greeting', 'shi') ?? '', /那场积水/);
 });

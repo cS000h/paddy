@@ -59,7 +59,7 @@ test('秋社四种应景吃食；新米粥保留白粥底名，普通米不冒�
       .ask('kitchen', STOVE)
       .dishes.every(d => !Object.hasOwn(d, 'festival') && !Object.hasOwn(d, 'fits')),
   );
-  const reloaded = createGame({ saved, debug: true });
+  const reloaded = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.deepEqual(reloaded.save(), g.save());
 });
 

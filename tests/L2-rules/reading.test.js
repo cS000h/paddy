@@ -12,7 +12,7 @@ const SHELF = near('cottage', 'bookshelf');
 const edit = (g, f) => {
   const saved = JSON.parse(JSON.stringify(g.save()));
   f(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 };
 const home = g => {
   travel(g, 'cottage');

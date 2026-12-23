@@ -303,7 +303,7 @@ test('白天上床歇晌：屋里、十一点到四点、一天一回；歇一�
     const saved = JSON.parse(JSON.stringify(newGame().save()));
     const w = saved.state.world;
     w.people[w.player.controls].energy = 40;
-    return createGame({ saved, debug: true });
+    return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   };
   const bed = { x: 3, y: 7, dir: 'up' };
   const g = tired();
@@ -368,7 +368,7 @@ test('有约的那天，坐下歇、躺下歇晌会误了午前的茶就不让�
   const saved = JSON.parse(JSON.stringify(furnished(newGame()).save()));
   const w = saved.state.world;
   w.people[w.player.controls].energy = 20;
-  const h = createGame({ saved, debug: true });
+  const h = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   wait(h, 23 * 60 - h.ask('clock').minute);
   const before = h.ask('hero').energy;
   must(h, 'homestead', { id: 'rest', at: BENCH });

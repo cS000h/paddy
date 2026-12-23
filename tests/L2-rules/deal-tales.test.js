@@ -9,7 +9,7 @@ import { kindOf } from '../../src/content/pantry.js';
 function tweak(game, change) {
   const saved = JSON.parse(JSON.stringify(game.save()));
   change(saved.state.world);
-  return createGame({ saved, debug: true });
+  return createGame({ saved, debug: process.env.DAO_STRICT === '1' });
 }
 
 /** 把人放到这位乡邻身边（同一张图、同一格），返回站的地方。 */

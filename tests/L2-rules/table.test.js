@@ -23,7 +23,11 @@ import { HANDHELD, TABLE_LINES } from '../../src/content/table.js';
 const at = STOVE;
 const OUT = { x: 20, y: 15 };
 const eaten = out => out.facts.find(f => f.type === 'meal.eaten').data;
-const reload = g => createGame({ saved: JSON.parse(JSON.stringify(g.save())), debug: true });
+const reload = g =>
+  createGame({
+    saved: JSON.parse(JSON.stringify(g.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
 
 test('第一天不买东西：用开局的米和柴煮一碗白粥，端进屋摆上桌坐下吃；吃完还能再煮一碗', () => {
   const g = newGame();
@@ -186,7 +190,7 @@ test('旧档行囊里本来装着的热饭照旧哪儿都能吃；手上、桌�
   const w = saved.state.world;
   const old = w.kitchens.home.dishes.shift();
   w.packs.hero.dishes.push(old);
-  const h = createGame({ saved, debug: true });
+  const h = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   must(h, 'dish.eat', { id: old.id, at: OUT });
 
   const [egg, potato] = h.ask('kitchen', at).dishes;
@@ -212,7 +216,7 @@ test('桌上、手上的菜，院门口照样能给闻香来的人盛一碗', ()
   const items = saved.state.world.packs.hero.items;
   items['egg.fine'] = 1;
   delete items.egg;
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const meal = { items: ['rice', 'egg.fine'], method: 'fry' };
   const out = g.dispatch('cook', { ...meal, log: bestFire(g, meal), at });
   const who = out.facts.find(f => f.type === 'aroma.spread')?.data.who;

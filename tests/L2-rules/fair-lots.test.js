@@ -35,7 +35,7 @@ function redo(g, { draws = 0, got = [], seed, coins }) {
   w.fairPrize = { draws, got };
   if (seed !== undefined) w.meta.seed = seed;
   if (coins !== undefined) w.households.home.coins = coins;
-  return createGame({ saved: s, debug: true });
+  return createGame({ saved: s, debug: process.env.DAO_STRICT === '1' });
 }
 
 test('抽签：货郎出摊的集日、人在摊前，三文一支，一天一回；上签给摆件，中签一颗糖，下签一把炒豆', () => {
@@ -142,7 +142,10 @@ test('套圈扔到一半关了小窗、读档，接着扔，不再收钱；钱�
   const q = t.ask('fair.game', 'toss');
   assert.equal(q.rings, 2);
   assert.ok(q.going);
-  const back = createGame({ saved: JSON.parse(JSON.stringify(t.save())), debug: true });
+  const back = createGame({
+    saved: JSON.parse(JSON.stringify(t.save())),
+    debug: process.env.DAO_STRICT === '1',
+  });
   play(back, 'fair.toss', { power: 0, at }, 'fair.tossed');
   const last = play(back, 'fair.toss', { power: 0, at }, 'fair.tossed');
   assert.ok(last.done);
@@ -170,7 +173,7 @@ test('不是集日、货郎没出摊玩不了；行囊满了奖品捎回家', ()
   pack.items = Object.fromEntries(fill.slice(0, pack.cap).map(id => [id, 1]));
   pack.dishes = [];
   s.state.world.fairPlay = { day: 0, done: [], toss: null };
-  const full = createGame({ saved: s, debug: true });
+  const full = createGame({ saved: s, debug: process.env.DAO_STRICT === '1' });
   assert.ok(full.ask('pack').room < 1);
   const d = play(full, 'fair.lot', { at }, 'fair.drew');
   assert.match(d.line, /捎回家/);

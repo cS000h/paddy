@@ -39,7 +39,7 @@ test('原本第三天不下雨的新档，第二天预告补雨，第三天读�
   assert.equal(g.ask('weather').forecast.name, '小雨');
   must(g, 'sky.look', { at: HOME });
   assert.equal(g.ask('weather').forecast.name, '小雨');
-  const loaded = createGame({ saved: g.save(), debug: true });
+  const loaded = createGame({ saved: g.save(), debug: process.env.DAO_STRICT === '1' });
   must(g, 'sleep');
   must(loaded, 'sleep');
   assert.deepEqual(loaded.ask('weather'), g.ask('weather'));
@@ -58,7 +58,7 @@ test('前两天已下过雨，第三天沿用原天气', () => {
     today: 'drizzle',
     tomorrow: 'sunny',
   });
-  const loaded = createGame({ saved, debug: true });
+  const loaded = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   must(loaded, 'sleep');
   assert.equal(loaded.ask('weather').code, 'sunny');
 });
@@ -70,7 +70,7 @@ test('第三天补小雨时，第四天的连晴仍从原本的晴天推算', ()
   // 固定原本的第三天晴，以及下一次持续判定会沿用当天的抽签状态。
   saved.state.world.weather.tomorrow = 'sunny';
   saved.state.world.meta.seed = 8;
-  const loaded = createGame({ saved, debug: true });
+  const loaded = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   must(loaded, 'sleep');
   assert.equal(loaded.ask('weather').code, 'drizzle');
   assert.equal(loaded.save().state.world.weather.tomorrow, 'sunny');

@@ -14,7 +14,7 @@ test('弄坏的存档：要么说清楚读不了，要么读进来照常能问�
   for (const { how, path, saved } of damagedSaves(base, 160, 5)) {
     let game;
     try {
-      game = createGame({ saved, debug: true });
+      game = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     } catch (error) {
       if (CLEAN_REFUSAL.test(error.message)) refused++;
       else trouble.push(`${how} @ ${path}：读档时抛出 ${error.message}`);

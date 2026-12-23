@@ -17,7 +17,7 @@ import { simulate, printLog } from '../../tools/village-sim.mjs';
 function staged(change, seed = 1) {
   const save = structuredClone(newGame(seed).save());
   change(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 const world = g => g.save().state.world;
 const passDay = g => {

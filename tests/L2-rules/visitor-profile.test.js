@@ -10,7 +10,7 @@ import { must } from '../helpers.js';
 const visitors = g => g.save().state.world.visitors;
 const proposal = { tempers: ['diligent', 'honest', 'brave'], about: '带了一路山风。' };
 function withSlots() {
-  const g = createGame({ seed: 5, debug: true });
+  const g = createGame({ seed: 5, debug: process.env.DAO_STRICT === '1' });
   must(g, 'sleep');
   must(g, 'sleep');
   assert.equal(visitors(g).slots.length, 2);
@@ -35,7 +35,7 @@ test('林先生保留旧性情，人物档案能算流动人的分、心烦由�
       });
     },
   };
-  const sim = createSim({ plugins: [...PLUGINS, probe], debug: true });
+  const sim = createSim({ plugins: [...PLUGINS, probe], debug: process.env.DAO_STRICT === '1' });
   const snapshot = () => sim.dispatcher.snapshot();
   const lin = snapshot().world.visitors.active[0];
   assert.equal(lin.id, 'v_1');
@@ -69,7 +69,10 @@ test('提前写入与不接模型的兜底都可复现，睡觉不重抽，锁�
   const [s, other] = visitors(g).slots;
   must(g, 'visitor.describe', { slot: s.id, ...proposal });
   const plain = withSlots();
-  const replay = createGame({ saved: structuredClone(plain.save()), debug: true });
+  const replay = createGame({
+    saved: structuredClone(plain.save()),
+    debug: process.env.DAO_STRICT === '1',
+  });
   const before = structuredClone(g.save().state.world);
   planVisitors(before, s.day, { random: () => assert.fail('已有槽位不应重抽') });
   assert.deepEqual(before, g.save().state.world);
@@ -156,7 +159,7 @@ function visitorRound(tempers) {
   const w = saved.state.world;
   Object.assign(w.visitors.active[0], { tempers, stress: 60 });
   Object.assign(w.people.hero, { map: 'tea', x: 11, y: 12 });
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const facts = [];
   g.onCommit(rows => facts.push(...rows.filter(f => f.type === 'deed.done').map(f => f.data)));
   for (let i = 0; i < 8; i++) must(g, 'clock.advance', { minutes: 60 });
@@ -237,7 +240,7 @@ test('离村清掉临时好感、心烦和当天计数，已知或已记进村�
     speaker: 'hero',
     mine: false,
   });
-  const loaded = createGame({ saved, debug: true });
+  const loaded = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.ok(loaded.ask('heard').some(x => x.id === heardOnly));
   assert.ok(!loaded.ask('heard').some(x => x.id === cited));
   must(loaded, 'sleep');

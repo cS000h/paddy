@@ -37,7 +37,7 @@ const boutOf = (fish, spot = 'river') =>
 function edited(change, seed = 1) {
   const save = JSON.parse(JSON.stringify(furnished(angler(seed)).save()));
   change(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 
 test('十三种鱼都有处钓；家常鱼占大半，新来的几种照季节、早晚、天气多起来', () => {

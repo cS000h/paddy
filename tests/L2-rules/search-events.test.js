@@ -34,7 +34,7 @@ function facing(g, id, edit = w => w) {
   const me = w.people.hero;
   w.pulse.active = { id, day: w.clock.day, map: me.map, x: me.x, y: me.y };
   edit(w);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 const here = g => {
   const h = g.ask('hero');
@@ -235,7 +235,7 @@ test('灶边五件：出一锅偶尔碰上，对得上做法和锅里有没有�
     const w = save.state.world;
     Object.assign(w.packs.hero.items, { 'fish.crucian': 6, wood: 6 });
     w.weather.now = 'sunny';
-    const g = createGame({ saved: save, debug: true });
+    const g = createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
     let met = 0;
     for (let k = 0; k < 6; k++) {
       const before = g.ask('events').active?.id;

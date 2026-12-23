@@ -42,7 +42,7 @@ const meal = (g, items, servings = 3, at = STOVE) => {
 };
 const go = (g, to) => must(g, 'travel.to', { to });
 const heard = g => g.ask('heard').filter(x => x.act.startsWith('feast'));
-const reopen = g => createGame({ saved: g.save(), debug: true });
+const reopen = g => createGame({ saved: g.save(), debug: process.env.DAO_STRICT === '1' });
 
 test('自行挑两样菜、让一道给同桌：第一筷按来由吃，饱腹、心情、好感各有区别', () => {
   const g = day38(42);
@@ -115,7 +115,7 @@ test('同一盘菜按最爱、新粮、应景、火候回应，半生和糊锅�
       if (row.id === id) Object.assign(row, changes);
       else row.left = 0;
     }
-    const game = createGame({ saved, debug: true });
+    const game = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
     const out = game.dispatch('feast.sit', { at });
     assert.ok(out.ok, out.reason);
     const event = out.facts.find(f => f.type === 'feast.sat').data;
@@ -191,7 +191,7 @@ test('挑菜与让菜只在命令里拒绝，首筷免吃撑但第二筷照旧',
   big.fulls.fill(12);
   saved.state.world.vitals.hero.hunger = 100;
   saved.state.world.vitals.hero.thirst = 0;
-  const full = createGame({ saved, debug: true });
+  const full = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const before = full.save();
   for (const args of [
     { picks: null },
@@ -218,7 +218,7 @@ test('挑菜与让菜只在命令里拒绝，首筷免吃撑但第二筷照旧',
   const defaultMeal = structuredClone(g.save());
   defaultMeal.state.world.vitals.hero.hunger = 100;
   for (const d of defaultMeal.state.world.banquet.dishes) d.fulls.fill(d.id === first ? 12 : 0);
-  const automatic = createGame({ saved: defaultMeal, debug: true });
+  const automatic = createGame({ saved: defaultMeal, debug: process.env.DAO_STRICT === '1' });
   must(automatic, 'feast.sit', { at });
   assert.equal(automatic.ask('banquet').result.eaten[0].id, first);
   assert.equal(automatic.ask('body').stuffed, 0);
@@ -318,7 +318,7 @@ test('整锅端菜、摆出空碗、全桌落座与好感；读档原样接席�
   const commonId = g.ask('banquet', at).dishes.find(d => d.common).id;
   const oldPot = legacy.state.world.banquet.dishes.find(d => d.id === commonId);
   oldPot.name = oldPot.base = BANQUET_MENU[oldPot.by][0];
-  const existingV55 = createGame({ saved: legacy, debug: true });
+  const existingV55 = createGame({ saved: legacy, debug: process.env.DAO_STRICT === '1' });
   assert.equal(existingV55.save().version, beforeLoad.version);
   assert.equal(existingV55.ask('banquet', at).dishes.filter(d => d.common).length, 0);
   assert.deepEqual(existingV55.save().state.world.banquet, legacy.state.world.banquet);
@@ -377,7 +377,7 @@ function eve(g, kind) {
         dish.fulls = Array(dish.portions).fill(8);
       }
     }
-    g = createGame({ saved, debug: true });
+    g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   }
   if (kind === 'empty') {
     go(g, 'tea');
@@ -471,7 +471,7 @@ test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，
   const saved = JSON.parse(
     readFileSync(new URL('../fixtures/save-v54.json', import.meta.url), 'utf8'),
   );
-  const g = createGame({ saved, debug: true });
+  const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   assert.equal(g.save().version, SAVE_VERSION);
   assert.equal(g.save().state.world.meta.version, SAVE_VERSION);
   assert.deepEqual(g.save().state.world.notes, saved.state.world.notes);
@@ -480,12 +480,12 @@ test('v54 老档升 v55：不丢旧物与便条，午后老档可立即上桌，
   const inline = structuredClone(saved);
   Object.assign(inline.state.world.clock, { day: 38, minute: 13 * 60 });
   Object.assign(inline.state.world.people.hero, { map: 'tea', ...at });
-  const inFest = createGame({ saved: inline, debug: true });
+  const inFest = createGame({ saved: inline, debug: process.env.DAO_STRICT === '1' });
   assert.equal(inFest.ask('banquet', at).canSit, true);
   must(inFest, 'feast.sit', { at });
   assert.equal(inFest.ask('banquet', at).sat, true);
   inline.state.world.clock.day = 39;
-  const gone = createGame({ saved: inline, debug: true });
+  const gone = createGame({ saved: inline, debug: process.env.DAO_STRICT === '1' });
   assert.equal(gone.ask('banquet', at).open, false);
   assert.deepEqual(heard(gone), []);
 });

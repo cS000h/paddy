@@ -65,7 +65,7 @@ function packed(seed, keep) {
   p.items = { ...keep };
   p.dishes = [];
   for (const k of FILLER.slice(0, p.cap - slots)) p.items[k] = 1;
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 
 /** 翻一处：行囊腾出地方，走过去，站在旁边翻。返回命令的结果。 */
@@ -173,7 +173,7 @@ test('有动静的地方一定翻得出这一类当季的东西，头一回找�
 function seasoned(seed) {
   const save = JSON.parse(JSON.stringify(newGame(seed).save()));
   save.state.world.search.hero.found = { straw: 1, egg: 1, ash: 1 };
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 
 test('没动静的地方多半空手，连着没翻到机会一回回加上去，翻到了清零', () => {
@@ -246,7 +246,7 @@ test('送人不能吃的东西（荷花、柳条……）对方不说「吃」',
   const save = JSON.parse(JSON.stringify(g.save()));
   save.state.world.packs.hero.items.lotusFlower = 1;
   save.state.world.packs.hero.items.willowTwig = 1;
-  const h = createGame({ saved: save, debug: true });
+  const h = createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
   const qiao = h.ask('residents').find(p => p.id === 'qiao');
   goTo(h, qiao.map);
   const given = h.dispatch('gift', { to: 'qiao', item: 'lotusFlower' });

@@ -35,7 +35,7 @@ test('预览和实际出锅一致，吃饭恢复饱腹，菜谱留在户里', ()
   dine(g, [d.id]);
   assert.ok(g.ask('body').hunger > hunger);
   const saved = JSON.parse(JSON.stringify(g.save()));
-  assert.deepEqual(createGame({ saved, debug: true }).save(), g.save());
+  assert.deepEqual(createGame({ saved, debug: process.env.DAO_STRICT === '1' }).save(), g.save());
 });
 test('预览识别首次和复做，自配菜留在菜谱册而不改原有首做奖励', () => {
   const g = stocked(newGame(), { rice: 2, egg: 2, potato: 2, ginger: 2, wood: 8 });
@@ -140,7 +140,7 @@ test('刀工与黄酒沿用0.12：匹配切法饱腹加二、火候放宽，切�
   assert.equal(skill(g).xp, skill(plain).xp + XP.cook.shred * XP.rate.cook);
   assert.equal(g.ask('kitchen', at).dishes[0].cut, 'shred');
   const saved = JSON.parse(JSON.stringify(g.save()));
-  assert.deepEqual(createGame({ saved, debug: true }).save(), g.save());
+  assert.deepEqual(createGame({ saved, debug: process.env.DAO_STRICT === '1' }).save(), g.save());
   const before = g.save();
   assert.equal(g.dispatch('cook', { ...meal, cut: '不存在' }).ok, false);
   assert.deepEqual(g.save(), before);

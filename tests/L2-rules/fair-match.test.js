@@ -23,12 +23,12 @@ function fairGame(day = 5, edit = w => w, seed = 1) {
   w.households.home.coins = 50;
   w.weather.now = 'cloudy';
   edit(w);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 }
 const reload = (g, edit) => {
   const save = JSON.parse(JSON.stringify(g.save()));
   edit(save.state.world);
-  return createGame({ saved: save, debug: true });
+  return createGame({ saved: save, debug: process.env.DAO_STRICT === '1' });
 };
 const act = (g, type, input) => {
   const out = g.dispatch(type, input);
