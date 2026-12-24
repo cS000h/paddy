@@ -120,13 +120,34 @@ export function createPanels({
 
   // “下一步”：刚换了目标时连怎么做一起说，过一会儿收成一行；点一下再展开。
   // 矮屏（横着的手机）上只有三百来像素高，换了目标也只亮一行，不自己展开，免得跟头顶的气泡打架（G-14 第 5 条）。
+  // 只有头一个目标例外：新手还不知道怎么动手，手机上也展开一次。
+  let nudgeDue = false; // 有说明等着展开
+  let nudging = false; // 正自动展开着
+  const firstGoal = () => !game.ask('guide').some(g => g.done);
   function nudgeNext() {
-    if (!small(platform.device.profile())) openNext();
+    nudgeDue = true;
+    flushNudge();
+  }
+  // 小窗开着时表停着、人也动不了，说明等关了再展开；展开着又来了小窗，关掉以后重新算。
+  function flushNudge() {
+    if (shell.get().modal) {
+      if (nudging) nudgeDue = true;
+      return;
+    }
+    if (!nudgeDue) return;
+    nudgeDue = false;
+    if (!small(platform.device.profile()) || firstGoal()) {
+      openNext();
+      nudging = true;
+    }
   }
   function openNext() {
     el.next.classList.add('open');
     clearTimeout(nextTimer);
-    nextTimer = setTimeout(() => el.next.classList.remove('open'), 9000);
+    nextTimer = setTimeout(() => {
+      el.next.classList.remove('open');
+      nudging = false;
+    }, 9000);
   }
 
   // 流水：上一条命令之后新记的几笔，从人头顶飘起来，一两秒就散。
@@ -407,6 +428,7 @@ export function createPanels({
       }
       renderShell(state);
       renderToast(state);
+      flushNudge();
     }),
     platform.device.onChange(profile => {
       if (small(profile) && journalOpen) shell.set({ journal: false });
