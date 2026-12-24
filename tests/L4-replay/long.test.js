@@ -168,6 +168,21 @@ test('玩过一年多：不出错、不卡住，存档不走样，也不会越�
   assert.ok(reader.ask('shelf', shelf).books.some(book => book.id === 'creek'));
   done['book.buy'] = (done['book.buy'] || 0) + 1;
 
+  // 过客换站改变了长局路径，不一定有余钱置办摆设。沿用买书前的存档，独立走一遍买和换。
+  const owner = createGame({ saved: shelfSave });
+  travel(owner, 'cottage');
+  const bed = near('cottage', 'bed');
+  const before = owner.ask('home').coins;
+  const quilt = owner.ask('decor').bed.styles.find(s => s.id === 'quilt');
+  const change = (type, style) => {
+    assert.ok(must(owner, type, { slot: 'bed', style, at: bed }).includes('decor.changed'));
+    assert.equal(owner.ask('decor').bed.on, style);
+    assert.equal(owner.ask('home').coins, before - quilt.price);
+    done[type] = (done[type] || 0) + 1;
+  };
+  change('decor.buy', 'quilt');
+  change('decor.set', 'default');
+
   // 预备一锅秋社饭，长局即使从没恰好端着一道菜撞见宴席，也真走一次上桌和落座。
   const feastDay = createGame({ seed: 42 });
   while (feastDay.ask('clock').day < 38) must(feastDay, 'sleep');
