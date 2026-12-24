@@ -39,7 +39,7 @@ export function visitorName(w, id) {
   );
 }
 
-/** 规则决定过客在哪儿。后续走动与画面用这一份位置。 */
+/** 规则决定过客在哪儿。画面走动用 visitor.place 实时报回这里，见闻和见证按当前所在处判定。 */
 export const visitorPositions = w =>
   (w.visitors?.active ?? [])
     .filter(v => v.until >= w.clock.day)
@@ -49,7 +49,7 @@ export const visitorPositions = w =>
       x,
       y,
       dir,
-      place: VISITOR_ROLES[role].spot,
+      place: map,
       visible: true,
       atDoor: false,
     }));

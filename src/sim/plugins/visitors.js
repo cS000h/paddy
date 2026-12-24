@@ -12,6 +12,7 @@ import {
   STARTER_VISITOR_ID,
 } from '../../content/visitors.js';
 import { ITEMS } from '../../content/items.js';
+import { MAPS, walkable } from '../../content/maps/index.js';
 import { near } from './people.js';
 
 import {
@@ -137,6 +138,20 @@ export const visitors = {
     commands.register('visitor.describe', ({ draft, input }) =>
       describeVisitor(draft.world, input),
     );
+
+    // 画面上的过客走动后把落脚处报给规则，visitors.positions 和 talk/fulfill 的站位校验才跟得上。
+    commands.register('visitor.place', ({ draft, input }) => {
+      const v = draft.world.visitors.active.find(x => x.id === input.id);
+      if (!v) refuse('这位过客已经离开村子了');
+      const map = Object.hasOwn(MAPS, input.map) ? MAPS[input.map] : null;
+      if (!map) refuse('没有这个地方');
+      if (!is.int(input.x, 0, 999) || !is.int(input.y, 0, 999) || !walkable(map, input.x, input.y))
+        refuse('那儿站不了人');
+      v.map = input.map;
+      v.x = input.x;
+      v.y = input.y;
+      if (['up', 'down', 'left', 'right'].includes(input.dir)) v.dir = input.dir;
+    });
 
     commands.register('visitor.talk', ({ draft, input, fact }) => {
       const w = draft.world;

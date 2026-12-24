@@ -19,6 +19,7 @@ import { createFairCrowd } from './fair-crowd.js';
 import { createWayfolk } from './wayfolk.js';
 import { feastVisitorSpot } from './feast-view.js';
 import { createFeastVisitors } from './feast-visitors.js';
+import { createVisitorStroll } from './visitor-stroll.js';
 import { syncDecor, syncRack, syncBuilt, syncHook } from './decor.js';
 
 // 冒字的院里的事；aroma.served、yard.guest 的那句话在对话气泡里，只冒旁白
@@ -58,6 +59,7 @@ const DEBT_MARK = {
 export function createFieldExtras(scene) {
   const walkers = new Map();
   const visitFeast = createFeastVisitors(scene);
+  const stroll = createVisitorStroll(scene, { walkers, visitFeast, sync });
   const visibleWalkers = () => [...walkers.values()].filter(w => w.sprite.visible);
   const ground = createGroundFinds(scene);
   const stir = createStir(scene);
@@ -361,6 +363,7 @@ export function createFieldExtras(scene) {
     stir.frame(delta);
     ground.frame(delta);
     visitFeast.frame(delta);
+    stroll.frame(delta);
     chatter.frame(delta);
     crowd.frame(delta);
     wayfolk.frame(delta);
@@ -370,6 +373,7 @@ export function createFieldExtras(scene) {
   }
 
   function destroy() {
+    stroll.destroy();
     ground.destroy();
     crowd.destroy();
     wayfolk.destroy();
