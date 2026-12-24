@@ -90,7 +90,6 @@ const COMMANDS = [
   'visitor.talk',
   'visitor.fulfill',
   'visitor.describe',
-  'visitor.place',
   'wardrobe.wear',
   'wardrobe.buy',
   'hook.use',

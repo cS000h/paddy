@@ -128,7 +128,7 @@ test('小事落在具体地方：不在跟前被拒绝，走过去才能在底�
   assert.equal(g.ask('events').active, null);
 });
 
-test('流动过客站在村里：不在跟前不能搭话端饭，走到茶摊跟前才能聊和送热饭', () => {
+test('流动过客站在村里：跨图不能搭话端饭，同图能聊和送热饭', () => {
   const g = newGame(5);
   const init = g.ask('visitors');
   assert.equal(init.active.length, 1);
@@ -140,7 +140,7 @@ test('流动过客站在村里：不在跟前不能搭话端饭，走到茶摊�
   assert.match(refused(g, 'visitor.talk', { id: v.id }), /走到.*跟前再说话/);
   assert.match(refused(g, 'visitor.fulfill', { id: v.id, dish: 1 }), /走到.*跟前再说话/);
 
-  // 先在院里做份蛋炒饭端在手上，再去樟树茶摊走到过客跟前
+  // 先在院里做份蛋炒饭端在手上，再去樟树茶摊，隔着几格也能端饭
   const meal = { items: ['rice', 'egg'], spices: [], method: 'fry', cut: null };
   const cooked = g.dispatch('cook', {
     ...meal,
@@ -152,17 +152,17 @@ test('流动过客站在村里：不在跟前不能搭话端饭，走到茶摊�
   must(g, 'dish.carry', { id: dishId, at: STOVE });
 
   must(g, 'travel.to', { to: v.map });
-  const beside = { x: v.x, y: v.y + 1, dir: 'up' };
-  const talked = g.dispatch('visitor.talk', { id: v.id, at: beside });
+  const across = { x: 17, y: 11, dir: 'up' };
+  const talked = g.dispatch('visitor.talk', { id: v.id, at: across });
   assert.equal(talked.ok, true);
-  assert.match(refused(g, 'visitor.talk', { id: v.id, at: beside }), /已经和.*聊过了/);
+  assert.match(refused(g, 'visitor.talk', { id: v.id, at: across }), /已经和.*聊过了/);
 
   const coinsBefore = g.ask('home').coins;
-  const done = g.dispatch('visitor.fulfill', { id: v.id, dish: dishId, at: beside });
+  const done = g.dispatch('visitor.fulfill', { id: v.id, dish: dishId, at: across });
   assert.equal(done.ok, true);
   assert.ok(g.ask('home').coins > coinsBefore, '完成托付获得铜钱谢礼');
   assert.equal(g.ask('visitors').book.length, 1, '满意后记入熟人册');
-  assert.match(refused(g, 'visitor.fulfill', { id: v.id, dish: dishId, at: beside }), /已经帮完了/);
+  assert.match(refused(g, 'visitor.fulfill', { id: v.id, dish: dishId, at: across }), /已经帮完了/);
 });
 
 test('下地时碰上的小事落在主角身边空着的一格，不压在脚下，也不占面前那块地', () => {

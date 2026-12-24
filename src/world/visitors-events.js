@@ -59,7 +59,7 @@ const DEBT_MARK = {
 export function createFieldExtras(scene) {
   const walkers = new Map();
   const visitFeast = createFeastVisitors(scene);
-  const stroll = createVisitorStroll(scene, { walkers, visitFeast, sync });
+
   const visibleWalkers = () => [...walkers.values()].filter(w => w.sprite.visible);
   const ground = createGroundFinds(scene);
   const stir = createStir(scene);
@@ -77,6 +77,15 @@ export function createFieldExtras(scene) {
   const tableDishes = createTableDishes(scene);
   const crowd = createFairCrowd(scene);
   const wayfolk = createWayfolk(scene);
+  const stroll = createVisitorStroll(scene, {
+    walkers,
+    visitFeast,
+    bystanders: () => [...crowd.walkers(), ...wayfolk.walkers()],
+    remove(w) {
+      destroyWalker(w);
+      walkers.delete(w.id);
+    },
+  });
   const stallOwners = createStallOwners(scene);
   let eventMark = null,
     eventRing = null,
@@ -132,9 +141,10 @@ export function createFieldExtras(scene) {
       ...(caller ? [caller] : []),
       ...game.ask('passers'),
     ].filter(v => v.map === mapId);
+    stroll.sync(game.ask('visitors.positions'), !!scene.feast?.open());
     const keep = new Set(list.map(v => v.id));
     for (const [id, w] of walkers) {
-      if (!keep.has(id)) {
+      if (!keep.has(id) && !stroll.leaving(id)) {
         destroyWalker(w);
         walkers.delete(id);
       }
@@ -151,15 +161,20 @@ export function createFieldExtras(scene) {
           ? w.feastAnchor
           : feastVisitorSpot(scene, v, (x, y) => occupied(v, x, y));
       if (!w) {
-        w = new Walker(scene, v.look, spot.x, spot.y, spot.dir);
-        w.id = v.id;
-        w.visitor = v;
-        w.badge = scene.add
-          .image(Math.round(w.px), Math.round(w.py) - 31, 'emote:dots')
-          .setOrigin(0.5, 1)
-          .setDepth(DEPTH.emote)
-          .setScale(0.75);
-        walkers.set(v.id, w);
+        const create = at => {
+          const actor = new Walker(scene, v.look, at.x, at.y, spot.dir);
+          const badge = scene.add
+            .image(Math.round(actor.px), Math.round(actor.py) - 31, 'emote:dots')
+            .setOrigin(0.5, 1)
+            .setDepth(DEPTH.emote)
+            .setScale(0.75);
+          const w = Object.assign(actor, { id: v.id, visitor: v, badge });
+          walkers.set(v.id, w);
+          w.badge.setVisible(!v.done);
+          return w;
+        };
+        if (stroll.enter(v, create)) continue;
+        w = create(spot);
       } else {
         w.visitor = v;
       }
@@ -225,7 +240,7 @@ export function createFieldExtras(scene) {
     }
   }
 
-  const interactive = w => w.sprite.visible && visitFeast.interactive(w);
+  const interactive = w => w.sprite.visible && !stroll.leaving(w.id) && visitFeast.interactive(w);
   const visitorAt = (x, y) =>
     visibleWalkers().find(w => interactive(w) && w.tile.x === x && w.tile.y === y) ?? null;
   const visitorNearPixel = (x, y) =>

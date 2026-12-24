@@ -1,8 +1,9 @@
 // 流动过客配置：六种乡土身份原型、落脚坐标、现成衣装发式外观、当下诉求与回报。
-// 每次赶集或换季刷出，站在茶摊、杂货铺或渡口；走到跟前才能搭话办事。
+// 每次赶集或换季刷出，站在茶摊、杂货铺或渡口；同图就能搭话办事。
 import { outfitLook } from './wardrobe.js';
 
 export const STARTER_VISITOR_ID = 'v_1';
+export const VISITOR_TRAVEL = Object.freeze({ stay: 180, stagger: 10 });
 export const VISITOR_KIND = 'visitor';
 export const VISITOR_DEED_BLOCK = Object.freeze({ lend: true, welsh: true, take: true });
 export const VISITOR_UNKNOWN_NAME = '一位过路的客人';

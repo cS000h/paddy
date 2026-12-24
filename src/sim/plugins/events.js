@@ -19,6 +19,7 @@ import { MODIFIERS } from '../../content/modifiers.js';
 import { ATTRS, TEMPERS, LINES_OF_ORIGIN, OLD_TRAITS } from '../../content/traits.js';
 import { TRAITS } from '../../content/growth.js';
 import { MAPS, walkable, farmable, actAt } from '../../content/maps/index.js';
+import { visitorPositions } from '../visitor-profile.js';
 import { near } from './people.js';
 
 /** 做法要的那一样叫什么：开局的旧特质已经换成性情或出身线，报换过去的名字；做出来的历练照旧。 */
@@ -113,8 +114,8 @@ export const events = {
       const me = people.me(w);
       const map = MAPS[me.map];
       const ahead = AHEAD[me.dir] || [0, 0];
-      const taken = (x, y) =>
-        w.visitors?.active.some(v => v.map === me.map && v.x === x && v.y === y);
+      const positions = visitorPositions(w);
+      const taken = (x, y) => positions.some(v => v.map === me.map && v.x === x && v.y === y);
       for (const [dx, dy] of AROUND) {
         if (dx === ahead[0] && dy === ahead[1]) continue;
         const x = me.x + dx;

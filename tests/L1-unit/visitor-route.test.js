@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { VISITOR_ROLES, VISITOR_SPOTS } from '../../src/content/visitors.js';
 import { MAPS, routeTo } from '../../src/content/maps/index.js';
-import { chooseVisitorSpot, createVisitorStroll } from '../../src/world/visitor-stroll.js';
+import { createVisitorStroll } from '../../src/world/visitor-stroll.js';
 
 const MAP_IDS = ['tea', 'market', 'river'];
 
@@ -30,21 +30,6 @@ test('过客每张图有六个落脚点，路线从本处出发、三处都去�
   }
 });
 
-test('挑落脚点会避开已占的位置，六个都占了就返回空', () => {
-  const spots = VISITOR_SPOTS.tea;
-  const taken = new Set(spots.slice(0, -1).map(s => s.x + ',' + s.y));
-  // 用随机数固定的替身，保证挑到最后一个空位。
-  const realRandom = Math.random;
-  try {
-    Math.random = () => 0;
-    const picked = chooseVisitorSpot('tea', taken);
-    assert.deepEqual({ x: picked.x, y: picked.y }, { x: spots.at(-1).x, y: spots.at(-1).y });
-    const full = new Set(spots.map(s => s.x + ',' + s.y));
-    assert.equal(chooseVisitorSpot('tea', full), null);
-  } finally {
-    Math.random = realRandom;
-  }
-});
 // 假人只保留画面层会用到的走格子接口，避免单测去起浏览器或 Phaser。
 class FakeWalker {
   constructor(id, x, y, dir = 'down') {
@@ -93,81 +78,54 @@ class FakeWalker {
   }
 }
 
-function strollHarness(mapId, visitor) {
-  const walker = new FakeWalker(visitor.id, visitor.x, visitor.y, visitor.dir);
-  const walkers = new Map([[walker.id, walker]]);
-  const active = [{ ...visitor }];
-  const moves = [];
-  let syncCalls = 0;
-  const game = {
-    ask(name) {
-      return name === 'visitors' ? { active } : { open: false };
-    },
-    dispatch(type, input) {
-      if (type !== 'visitor.place') return { ok: false };
-      const v = active.find(a => a.id === input.id);
-      if (!v) return { ok: false };
-      moves.push({ ...input });
-      v.map = input.map;
-      v.x = input.x;
-      v.y = input.y;
-      v.dir = input.dir;
-      return { ok: true };
-    },
-  };
-  const shell = { get: () => ({}), paused: () => false };
+test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点，再从路口离开', () => {
+  const loc = { id: 'v_1', map: 'tea', ...VISITOR_SPOTS.tea[0] };
+  const away = { ...loc, map: 'market' };
+  let modal = null;
+  const gate = routeTo('tea', 'market')[0].door;
+  const walkers = new Map();
   const scene = {
-    map: MAPS[mapId],
-    deps: { game, shell },
-    player: { tile: { x: 0, y: 0 } },
-    villagers: [],
-    busy: false,
-    performer: null,
-    feast: null,
-    extras: { allWalkers: () => [...walkers.values()] },
+    map: MAPS.tea,
+    player: { tile: { x: 2, y: 14 } },
+    deps: {
+      game: { ask: () => ({ open: false }) },
+      shell: { get: () => ({ modal }), paused: () => false },
+    },
   };
-  const visitFeast = { manages: () => false };
-  const sync = () => {
-    syncCalls++;
-    if (active[0] && active[0].map !== mapId) walkers.delete(visitor.id);
-  };
-  const strolling = createVisitorStroll(scene, { walkers, visitFeast, sync });
-  return { active, moves, scene, strolling, syncCalls: () => syncCalls, walker, walkers };
-}
-
-test('过客走到路口就过图，规则位置换成下一张图的空落脚点', () => {
-  const realRandom = Math.random;
-  try {
-    Math.random = () => 0;
-    const start = VISITOR_SPOTS.tea[0];
-    const dest = VISITOR_SPOTS.river[0];
-    // 邻村菜客从茶摊出发，路线下一站正是渡口。
-    const h = strollHarness('tea', {
-      id: 'v_cross',
-      role: 'grocer',
-      map: 'tea',
-      x: start.x,
-      y: start.y,
-      dir: start.dir,
-    });
-    for (let i = 0; i < 2000; i++) {
-      h.strolling.frame(50);
-      if (h.active[0].map === 'river') break;
-    }
-    assert.equal(h.active[0].map, 'river', '到了路口要报给规则，换到下一张图');
-    assert.deepEqual(
-      { x: h.active[0].x, y: h.active[0].y },
-      { x: dest.x, y: dest.y },
-      '落点应该是渡口的空落脚点',
-    );
-    const door = routeTo('tea', 'river')[0].door;
-    assert.ok(
-      h.moves.some(m => m.map === 'tea' && m.x === door.x && m.y === door.y),
-      '到路口前已经把这格报给规则',
-    );
-    assert.ok(h.syncCalls() > 0, '过图后要清掉旧图上的画面人物');
-    assert.equal(h.walkers.has('v_cross'), false);
-  } finally {
-    Math.random = realRandom;
+  const crowd = [new FakeWalker('赶集', gate.x, gate.y), new FakeWalker('路人', 13, 18)];
+  const stroll = createVisitorStroll(scene, {
+    walkers,
+    visitFeast: { manages: () => false },
+    remove: w => walkers.delete(w.id),
+    bystanders: () => crowd,
+  });
+  stroll.sync([away], false);
+  stroll.sync([loc], false);
+  stroll.enter(loc, at => {
+    const w = new FakeWalker(loc.id, at.x, at.y);
+    walkers.set(loc.id, w);
+    return w;
+  });
+  stroll.frame(50);
+  assert.equal(walkers.size, 0);
+  crowd[0].tile = { x: 14, y: 18 };
+  stroll.frame(50);
+  const w = walkers.get(loc.id);
+  assert.ok(w.path.length > 2);
+  const half = w.tile;
+  w.stop();
+  modal = { kind: 'visitor' };
+  stroll.frame(50);
+  assert.deepEqual(w.tile, half);
+  modal = null;
+  for (let i = 0; i < 60; i++) {
+    stroll.frame(50);
+    for (const o of crowd) assert.notDeepEqual(w.tile, o.tile);
   }
+  assert.deepEqual(w.tile, { x: loc.x, y: loc.y });
+  stroll.sync([away], false);
+  assert.ok(stroll.leaving(w.id));
+  for (let i = 0; i < 60; i++) stroll.frame(50);
+  assert.deepEqual(w.tile, { x: gate.x, y: gate.y });
+  assert.equal(walkers.size, 0);
 });

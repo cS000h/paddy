@@ -47,7 +47,12 @@ export function crowdSpotFree(scene, people, self, x, y) {
   if (me && me.x === x && me.y === y) return false;
   if (scene.villagers?.some(v => v.present && v.tile.x === x && v.tile.y === y)) return false;
   const others = scene.extras?.allWalkers?.() || [];
-  if (others.some(w => w.tile.x === x && w.tile.y === y)) return false;
+  if (
+    others.some(
+      w => (w.tile.x === x && w.tile.y === y) || (w.path?.[0]?.x === x && w.path[0].y === y),
+    )
+  )
+    return false;
   for (const p of people) {
     if (p === self) continue;
     if (p.tile.x === x && p.tile.y === y) return false;
@@ -57,7 +62,7 @@ export function crowdSpotFree(scene, people, self, x, y) {
 }
 
 export function createFairCrowd(scene) {
-  if (scene.map.id !== 'market') return { frame() {}, destroy() {} };
+  if (scene.map.id !== 'market') return { walkers: () => [], frame() {}, destroy() {} };
   const { game } = scene.deps;
   const blocked = crowdBlockedTiles(scene);
   const open = (x, y) => walkable(scene.map, x, y) && !blocked.has(tileKey(x, y));
@@ -149,5 +154,5 @@ export function createFairCrowd(scene) {
     people.length = 0;
   }
 
-  return { frame, destroy };
+  return { walkers: () => people, frame, destroy };
 }

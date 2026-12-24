@@ -703,21 +703,6 @@ export function createChaos(
     }
     const vs = game.ask('visitors').active.filter(v => v.map === map);
     if (!vs.length) return;
-    // 外壳替过客报一个新位置（走动）；只在新版乱玩里教，固定回放不动。
-    if (!keepLegacyOrder && lacks('visitor.place')) {
-      const v0 = pick(vs);
-      const free = layout(map).stand.filter(s => !vs.some(o => o.x === s.x && o.y === s.y));
-      if (free.length) {
-        const dest = pick(free);
-        return attempt('visitor.place', {
-          id: v0.id,
-          map,
-          x: dest.x,
-          y: dest.y,
-          dir: pick(DIRS),
-        });
-      }
-    }
     const v = pick(vs);
     const spots = layout(map).stand.filter(
       s => Math.abs(s.x - v.x) <= 1 && Math.abs(s.y - v.y) <= 1,
