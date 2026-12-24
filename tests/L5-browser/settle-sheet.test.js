@@ -1,24 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { ORIGINS, KEEPSAKES } from '../../src/content/settle.js';
 import { PAIRS, TEMPERS } from '../../src/content/traits.js';
 import { temperNotes } from '../../src/panels/traits-text.js';
-import { frames, launch, root, serve, shot } from './browser.js';
+import { built, frames, launch, serve, shot } from './browser.js';
 
 test('落脚单：翻整页来历、挑两种性子，桌面与手机横竖持都能落脚，能走动了才展开做法说明', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const output = '.cache/270-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', output],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, output));
+  const server = await serve(built());
   t.after(() => server.close());
   for (const [id, width, height] of [
     ['desktop', 1280, 800],

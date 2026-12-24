@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { BANQUET_LINES as words } from '../../src/content/banquet.js';
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { KEY } from '../../src/platform/storage.js';
-import { frames, launch, onScreen, root, serve } from './browser.js';
+import { built, frames, launch, onScreen, root, serve } from './browser.js';
 import { afternoon } from './feast-service.js';
 
 const layout = [
@@ -45,14 +44,7 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
   const browser = await launch();
   if (!browser) return t.skip('没有可用的 Chrome');
   t.after(() => browser.close());
-  const out = '.cache/180-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   const dir = path.join(root, 'docs/images/issue-180');
   if (process.env.FEAST_180_SHOTS === '1') await mkdir(dir, { recursive: true });

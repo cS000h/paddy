@@ -1,22 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { WEATHER_TYPES } from '../../src/content/weather.js';
-import { launch, root, serve, shot, tap, until } from './browser.js';
+import { built, launch, serve, shot, tap, until } from './browser.js';
 
 test('雨势三档、三种窗口，雨声随室内外和静音切换，第三天清早小雨', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const outDir = '.cache/69-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, outDir));
+  const server = await serve(built());
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port + '/?debug';
   const sizes = [

@@ -5,17 +5,19 @@
 
 ## 怎么跑
 
-| 命令                              | 跑什么                                                   |
-| --------------------------------- | -------------------------------------------------------- |
-| `npm test`                        | 只跑 `fast`，每次改动后都跑                              |
-| `npm run test:pr`                 | 跑 `fast` 和 `medium`，含回放指纹检查，提 PR 前跑        |
-| `npm run test:all`                | 表里的全部测试，含格式、类型和浏览器                     |
-| `npm run test:browser`            | 只跑 L5（需要本机装有 Chrome）                           |
-| `node tools/test.mjs --level L2`  | 只跑某一层，多层用逗号隔开                               |
-| `node tools/test.mjs --scope sim` | 只跑某个范围                                             |
-| `node tools/test.mjs --tag save`  | 只跑带某个标签的                                         |
-| `npm run test:list`               | 列出清单，不执行                                         |
-| `npm run test:strict`             | 开写入检查跑 L1–L3 的 fast 和 medium（Windows 同样适用） |
+| 命令                              | 跑什么                                                             |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `npm test`                        | 只跑 `fast`，每次改动后都跑                                        |
+| `npm run test:pr`                 | 跑 `fast` 和 `medium`，含回放指纹检查，提 PR 前跑                  |
+| `npm run test:all`                | 表里的全部测试，含格式、类型和浏览器                               |
+| `npm run test:browser`            | 只跑 L5（需要本机装有 Chrome），先构建一份大家共用，每晚自动跑一回 |
+| `node tools/test.mjs --tag smoke` | 只跑浏览器冒烟，每个 PR 自动跑                                     |
+| `node --test tests/L5-browser/…`  | 单独跑一个浏览器测试，每回自己重新构建                             |
+| `node tools/test.mjs --level L2`  | 只跑某一层，多层用逗号隔开                                         |
+| `node tools/test.mjs --scope sim` | 只跑某个范围                                                       |
+| `node tools/test.mjs --tag save`  | 只跑带某个标签的                                                   |
+| `npm run test:list`               | 列出清单，不执行                                                   |
+| `npm run test:strict`             | 开写入检查跑 L1–L3 的 fast 和 medium（Windows 同样适用）           |
 
 ## 层级
 
@@ -37,7 +39,7 @@
 - **编号**：`层级-两位序号`，只增不改，删掉的编号不再复用。
 - **范围**（scope）：被测的是哪一块，取值为 `repo`、`kernel`、`content`、`sim`、`port`、`art`、`world`、`panels`、`app`。
 - **标签**（tags）：用空格隔开。`fast`、`medium`、`slow` 必须三选一。
-  其余可选：`static`、`unit`、`rules`、`contract`、`save`、`replay`、`golden`、`browser`。
+  其余可选：`static`、`unit`、`rules`、`contract`、`save`、`replay`、`golden`、`browser`、`smoke`。
   - `golden` 表示里面有“基线”：行为有意改变时，要按测试的提示更新基线值。
   - `save` 表示和存档格式有关：改了世界的数据结构就要看它。
 
@@ -158,7 +160,7 @@
 | L4-01 | L4   | sim     | medium replay golden | `tests/L4-replay/replay.test.js`            | 随机乱玩不会坏；同一种子结果逐字节相同；固定种子的最终世界指纹不变（基线）；经秋社挑菜与让菜后跨日可复现，单独锁定次日清早指纹                                                                                                                                                                                                                                                                                                                                                               |
 | L4-02 | L4   | sim     | medium replay        | `tests/L4-replay/chaos.test.js`             | 每 100 步检查铜钱、体力、背包数量和集市价格均有限且非负，在七张地图间乱玩全部命令：程序不出错、查询答得上、随时睡得下；存了读回来接着玩和一直玩逐字节相同；乱填的输入挡在门口                                                                                                                                                                                                                                                                                                                |
 | L4-03 | L4   | sim     | slow replay          | `tests/L4-replay/long.test.js`              | 长局玩过一年多：不出错、不卡住、存档不走样也不无限长大，每条命令都做成过；开着写入检查玩到中期；过客来去 200 天，旧好感、日常计数和知情记录回收                                                                                                                                                                                                                                                                                                                                              |
-| L5-01 | L5   | app     | slow browser         | `tests/L5-browser/smoke.test.js`            | Chrome 启动、点地种菜、过夜、石伯看田；手机竖持旋转命中；桌面和矮屏橱柜吃喝、掌火、菜谱、未做遮挡与出锅揭晓、竹林编篮、钓鱼、开局、六项明细、石伯档案、头像开册、过客看人、井边灌壶、键盘及双指长按连浇三畦、册子分页、预报、选种小条、不暂停的看地卡和田地开沟；院灶掌火、小屋读书用餐、布摊学发式与衣镜换装、七图往返、柜台买卖、茶摊闲话、室内读档；“下一步”按设备说怎么做，矮屏小窗底部按钮够得着、点外面能关；没有报错；点路边的野花走过去就翻一翻                                      |
+| L5-01 | L5   | app     | slow browser smoke   | `tests/L5-browser/smoke.test.js`            | 五段各开新局，一段坏了不拖累别的：Chrome 启动、点地种菜、过夜、石伯看田；手机竖持旋转命中；桌面和矮屏橱柜吃喝、掌火、菜谱、未做遮挡与出锅揭晓、竹林编篮、钓鱼、开局、六项明细、石伯档案、头像开册、过客看人、井边灌壶、键盘及双指长按连浇三畦、册子分页、预报、选种小条、不暂停的看地卡和田地开沟；院灶掌火、小屋读书用餐、布摊学发式与衣镜换装、七图往返、柜台买卖、茶摊闲话、室内读档；“下一步”按设备说怎么做，矮屏小窗底部按钮够得着、点外面能关；没有报错；点路边的野花走过去就翻一翻    |
 | L5-03 | L5   | app     | slow browser save    | `tests/L5-browser/resilience.test.js`       | 故意弄坏几处：脚本没下载到时启动层整屏可见并给出办法、画面某一帧出错照常走、一直出错会提醒、听众出错照样存档、两个页面开着同一份已落脚的进度不互相覆盖、能退回某天清早、“正在打开”那一层会去掉                                                                                                                                                                                                                                                                                               |
 | L5-14 | L5   | app     | slow browser         | `tests/L5-browser/stove-voice.test.js`      | 出锅即时兜底、网关回包替换、别名和迟到回包。                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | L5-02 | L5   | app     | slow browser save    | `tests/L5-browser/offline.test.js`          | 单文件断网启动、矮屏刀工做饭和离线品鉴、导出导入、旧档升级、坏档保护、禁用本地存储时下载备份、雨夜室内读档、雾散时曝光渐变、桌面及横屏实际查账订货、田间点选和竖持旋转命中、茶摊读取约定后点选赴约                                                                                                                                                                                                                                                                                           |

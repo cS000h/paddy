@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { frames, launch, onScreen, root, serve, shot, until } from './browser.js';
+import { built, frames, launch, onScreen, root, serve, shot, until } from './browser.js';
 import { afternoon, confirmFeast } from './feast-service.js';
 import { must, newGame } from '../helpers.js';
 import { BANQUET_COMMON } from '../../src/content/banquet.js';
@@ -15,20 +14,14 @@ import { PADDY } from '../../src/content/paddy.js';
 import { SAVE_VERSION } from '../../src/sim/index.js';
 import { HARVEST_STEPS } from '../../src/content/harvest-steps.js';
 
-async function harvestBrowser(t, out) {
+async function harvestBrowser(t) {
   const browser = await launch();
   if (!browser) {
     t.skip('本机没有可用的 Chrome');
     return {};
   }
   t.after(() => browser.close());
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   return { browser, url: 'http://127.0.0.1:' + server.address().port + '/?debug' };
 }
@@ -73,7 +66,7 @@ async function halfReaped(page, strip) {
 }
 
 test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直达后完整走到次日', async t => {
-  const { browser, url } = await harvestBrowser(t, '.cache/112-browser');
+  const { browser, url } = await harvestBrowser(t);
   if (!browser) return;
   for (const touch of [false, true]) {
     const context = await browser.newContext({
@@ -221,7 +214,7 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
 });
 
 test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐在桌边', async t => {
-  const { browser, url } = await harvestBrowser(t, '.cache/155-departure-browser');
+  const { browser, url } = await harvestBrowser(t);
   if (!browser) return;
 
   const game = afternoon(false, true);
@@ -293,7 +286,7 @@ test('秋社放映保留座位，散席后老周和云姑离场，石伯仍坐�
 });
 
 test('秋社空档可恢复、坏档保留，竖持转屏能看全翻页箭头', async t => {
-  const { browser, url } = await harvestBrowser(t, '.cache/172-browser');
+  const { browser, url } = await harvestBrowser(t);
   if (!browser) return;
   const slot = KEY + '.qiushe';
   const origin = '[data-kind="origin"]';

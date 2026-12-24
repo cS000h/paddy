@@ -1,28 +1,20 @@
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { feastPlates, feastTableSize } from '../../src/art/feast-table.js';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { BANQUET_LINES } from '../../src/content/banquet.js';
 import { createGame } from '../../src/port/game.js';
 import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, STOVE } from '../helpers.js';
-import { root, launch, serve, frames, onScreen, until } from './browser.js';
+import { built, root, launch, serve, frames, onScreen, until } from './browser.js';
 import { afternoon, checkFeastService } from './feast-service.js';
 
 export async function checkFeastInteractions(t) {
   const b = await launch();
   if (!b) return t.skip('本机没有可用的 Chrome');
   t.after(() => b.close());
-  const out = '.cache/129-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   const dir = path.join(root, '.cache', '129-shots');
   await mkdir(dir, { recursive: true });

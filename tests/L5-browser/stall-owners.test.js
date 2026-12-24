@@ -1,25 +1,17 @@
 // L5-19：集市摊主站在摊棚南侧（y=19）面朝北、理货走动、不与云姑重复、可点击转身打开摊位、19:00 后隐藏。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { root, launch, serve, open, until, tap, frames } from './browser.js';
+import { built, root, launch, serve, open, until, tap, frames } from './browser.js';
 import { STALLS } from '../../src/content/stalls.js';
 
-const outDir = path.join(root, '.cache', 'test-stall-owners');
 const shotPath = path.join(root, '.cache', 'stall-owners-market.png');
 
 test('集市开着摊位显示摊主并可交互，19:00 后收摊隐藏', async t => {
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
-  const server = await serve(outDir);
+  const server = await serve(built());
   const port = server.address().port;
   try {
     const held = await open(browser, port, { viewport: { width: 960, height: 540 } });

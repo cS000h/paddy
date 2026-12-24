@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { KEY } from '../../src/platform/storage.js';
-import { root, launch, serve, frames, until, shot } from './browser.js';
+import { built, launch, serve, frames, until, shot } from './browser.js';
 import { afternoon } from './feast-service.js';
 import { checkFeastInteractions } from './feast-interactions.js';
 import { checkFeastFilm } from './feast-film-browser.js';
@@ -133,14 +131,7 @@ test('五向走不进圆桌、八席可到、桌面和手机的放映只由专�
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const out = '.cache/179-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port + '/?debug';
   const game = afternoon(false, true);

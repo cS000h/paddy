@@ -1,0 +1,37 @@
+# 每晚把浏览器测试（L5）全套跑一遍：PR 上只跑冒烟，别的界面坏了在这里看得见。
+# 也能在 Actions 页手动点，挑一个分支跑。没过时 GitHub 会给最后改这个文件的人发邮件。
+name: 每晚浏览器测试
+
+on:
+  schedule:
+    - cron: '23 18 * * *' # 北京时间凌晨 2:23
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: 浏览器测试全套
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:browser
+      - name: 没过就留下截图
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-shots
+          path: .cache/*.png
+          include-hidden-files: true
+          if-no-files-found: ignore

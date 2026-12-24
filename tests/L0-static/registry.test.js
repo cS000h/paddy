@@ -21,6 +21,7 @@ const TAGS = [
   'replay',
   'golden',
   'browser',
+  'smoke',
 ];
 
 function testFiles(dir = path.join(root, 'tests')) {

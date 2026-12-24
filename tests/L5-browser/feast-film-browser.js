@@ -1,10 +1,8 @@
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { feastPlates, feastTableSize } from '../../src/art/feast-table.js';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { KEY } from '../../src/platform/storage.js';
-import { root, launch, serve, frames, onScreen, until } from './browser.js';
+import { built, launch, serve, frames, onScreen, until } from './browser.js';
 import { afternoon } from './feast-service.js';
 import { checkFeastRoad } from './feast-road.js';
 
@@ -12,14 +10,7 @@ export async function checkFeastFilm(t) {
   const b = await launch();
   if (!b) return t.skip('本机没有可用的 Chrome');
   t.after(() => b.close());
-  const out = '.cache/145-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port + '/?debug';
 

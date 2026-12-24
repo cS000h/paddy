@@ -1,23 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { launch, root, serve, tap, until } from './browser.js';
+import { built, launch, root, serve, tap, until } from './browser.js';
 import { must, newGame, stocked } from '../helpers.js';
 
 test('秋社应景小签：桌面与手机横屏的首做预览和出锅都能看见', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const build = '.cache/festival-food-browser';
-  const result = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', build],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  const server = await serve(path.join(root, build));
+  const server = await serve(built());
   t.after(() => server.close());
   const scenario = newGame();
   must(scenario, 'origin.settle', {
