@@ -11,6 +11,8 @@ import {
   DARK,
   quantile,
   redLines,
+  staleBase,
+  sceneTable,
   formatSummary,
 } from '../../tools/village-stats.mjs';
 
@@ -100,6 +102,50 @@ test('村志把当天传开的闲话也记入听来的次数', () => {
   assert.equal(residentReceived + visitorReceived, gossip);
   const heard = rows.reduce((n, row) => n + row.heard, 0);
   assert.equal(heard, residentReceived, '常驻收到的闲话和 deed.done 一致');
+});
+
+test('乡邻自己了结的局面：接下的和当事的各记一格，按件只算一回，没人接的另列', () => {
+  const facts = [];
+  const one = runSeed(1, 42, {
+    observe(f, day) {
+      if (day <= 42 && f?.type === 'scene.settled') facts.push(f.data);
+    },
+  });
+  const took = facts.filter(f => f.by);
+  const missed = facts.filter(f => !f.by);
+  assert.ok(took.length > 0 && missed.length > 0, '四十二天里有人接过，也有没人接的');
+  for (const id of ON_MAP)
+    assert.equal(
+      one.rows.filter(r => r.who === id).reduce((n, r) => n + r.sceneTook, 0),
+      took.filter(f => f.by === id).length,
+      id,
+    );
+  const table = [0, 1, 2].flatMap(s => sceneTable(one.seasons, s));
+  assert.equal(
+    table.reduce((n, x) => n + x.took, 0),
+    took.length,
+  );
+  assert.equal(
+    table.reduce((n, x) => n + x.missed, 0),
+    missed.length,
+  );
+  assert.ok(one.rows.some(r => r.sceneWith > 0));
+
+  const data = measure({ seeds: 1, days: 1 });
+  for (const r of data.rows) for (const f of FIELDS) r[f] = 0;
+  data.rows[0].sceneTook = 1;
+  data.rows[1].sceneWith = 1;
+  data.rows[2].sceneWith = 1;
+  data.seasons[0].scenes = { 'door.ferry': [1, 2] };
+  const items = new Map(compare(data, data, { rounds: 20 }).items.map(x => [x.key, x]));
+  assert.equal(items.get('0.warm').before, 1, '一件事牵连三个人，还是一件');
+  assert.equal(items.get('0.warmTop').before, 1);
+  assert.equal(items.get('0.sceneMissed').before, 2);
+  assert.match(formatSummary(data).join('\n'), /door\.ferry\s+1 \/ 2/);
+
+  assert.equal(staleBase(data), false);
+  const { scenes: _, ...bare } = data.seasons[0];
+  assert.equal(staleBase({ ...data, seasons: [bare] }), true, '没记局面的旧底不能拿来比');
 });
 
 test('红线查得出来：厚道的人拿了、上门借钱隔不到 7 天、钱出负数、心烦出界', () => {
