@@ -3,7 +3,8 @@
 // 数的样子（--json 写出去、--against 读回来的都是它）：
 //   meta     {seeds, from, days, seasonDays, again 头一个种子跑两遍一样不一样, ms}
 //   rows     每局每季每位村民一行：FIELDS 各一格，加心烦、钱，和两类「有事」各自的合计 warm、hard
-//   seasons  每局每季一行：雨天，六人是不是都有两类的事，闲聊集中度，好感过 15、过 30 的对数
+//   seasons  每局每季一行：雨天，六人是不是都有两类的事，闲聊集中度，好感过 15、过 30 的对数，
+//            scenes 各样局面 {编号: [有人接几件, 没人接几件]}
 //   hashes   每个种子全部事实的摘要；problems 没守住的红线
 import { PEOPLE, ON_MAP } from '../src/content/people.js';
 import { HOUSES } from '../src/content/purse.js';
@@ -29,6 +30,8 @@ export const LABELS = {
   hopeStage: '盼头进一段',
   hopeDone: '盼头办成',
   hopeFailed: '盼头办不成',
+  sceneTook: '接下局面',
+  sceneWith: '牵连进局面',
   asked: '上门找你借',
   heard: '听来的闲话',
   spreadAbout: '被传的闲话',
@@ -37,9 +40,9 @@ export const FIELDS = Object.keys(LABELS);
 
 // 「有事」分两类，碰上一样就算（#71，12-02 定的）。两张清单只写在这一处。
 // 闲聊、送吃的、躲清静天天都有，盼头进一段和闲话另外记，两类都不算。
-// 第 4 步接进乡村局面以后，只往烟火人情类里加。
+// 乡邻自己了结的局面算烟火人情类：接下的那位和当事的几位都算；没人接的不算，另外记。
 /** 烟火人情类：「六人各有事」靠它撑。 */
-export const WARM = ['relief', 'reliefGot', 'hopeDone', 'hopeFailed'];
+export const WARM = ['relief', 'reliefGot', 'hopeDone', 'hopeFailed', 'sceneTook', 'sceneWith'];
 /** 拮据摩擦类：少见的暗线，只设上限，不拿来凑「六人各有事」。 */
 export const HARD = [
   'borrow',
@@ -75,7 +78,8 @@ export function quantile(values, p) {
 
 /**
  * 一局的原始数收成两张表，两类「有事」在这里算。raw 来自村志：
- * {seed, rows, seasons: [{season, wetDays, chats: {一对: 闲聊几回}, opinions: 季末 30 对好感}]}
+ * {seed, rows, seasons: [{season, wetDays, chats: {一对: 闲聊几回}, opinions: 季末 30 对好感,
+ *   scenes: {局面编号: [有人接几件, 没人接几件]}}]}
  */
 export function tally({ seed, rows, seasons }) {
   const out = rows.map(r => ({ ...r, warm: rowSum(r, WARM), hard: rowSum(r, HARD) }));
@@ -94,6 +98,7 @@ export function tally({ seed, rows, seasons }) {
       chatHHI: +sum(chats.map(c => (c / n) ** 2)).toFixed(3),
       ties15: p.opinions.filter(v => Math.abs(v) >= 15).length,
       ties30: p.opinions.filter(v => Math.abs(v) >= 30).length,
+      scenes: p.scenes,
     };
   });
   return { rows: out, seasons: per };
@@ -172,7 +177,8 @@ export function measures({ meta, rows, seasons }) {
         add(`${s}.${kind}.${id}`, `${who(id)}有${KIND[kind]}的事`, s, has, binary);
       }
     const total = (seed, fields) => sum(fields.map(f => fieldSum(R(seed), f)));
-    const warm = ['relief', 'hopeDone', 'hopeFailed'];
+    // 按件算：受接济、牵连进局面是同一件事的另一头，不再加一遍
+    const warm = WARM.filter(f => !['reliefGot', 'sceneWith'].includes(f));
     const hard = HARD.filter(f => !['lend', 'welshed'].includes(f));
     add(`${s}.warm`, '烟火人情类（件）', s, seed => total(seed, warm));
     add(`${s}.hard`, '拮据摩擦类（件）', s, seed => total(seed, hard));
@@ -181,6 +187,9 @@ export function measures({ meta, rows, seasons }) {
         mirror: MIRRORS[f]?.[0],
         compareLabel: MIRRORS[f]?.[1],
       });
+    add(`${s}.sceneMissed`, '没人接的局面（件）', s, seed =>
+      sum(Object.values(S(seed).scenes).map(([, missed]) => missed)),
+    );
     add(
       `${s}.warmTop`,
       '烟火人情最多的一样占比（按件）',
@@ -228,6 +237,25 @@ const widthOf = s => [...s].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 
 const padEnd = (s, w) => s + ' '.repeat(Math.max(0, w - widthOf(s)));
 export const pct = (v, digits = 0) => `${(100 * v).toFixed(digits)}%`;
 
+/** 存下的底数缺不缺现在要的数：以前的底没记局面，拿来比会把「没量过」当成 0。 */
+export function staleBase({ rows, seasons }) {
+  return rows.some(r => FIELDS.some(f => !Number.isFinite(r[f]))) || seasons.some(x => !x.scenes);
+}
+
+/** 一季里每样局面有人接、没人接各几件（全部种子合计），开得多的在前。 */
+export function sceneTable(seasons, s) {
+  const all = {};
+  for (const x of seasons.filter(x => x.season === s))
+    for (const [id, [took, missed]] of Object.entries(x.scenes)) {
+      const row = (all[id] ||= { id, took: 0, missed: 0 });
+      row.took += took;
+      row.missed += missed;
+    }
+  return Object.values(all).sort(
+    (a, b) => b.took + b.missed - a.took - a.missed || (a.id < b.id ? -1 : 1),
+  );
+}
+
 /** 总表，照底数_总表.txt 的样子，「有事」两类分开。返回一行一行的字。 */
 export function formatSummary(data) {
   const { meta, problems } = data;
@@ -253,7 +281,7 @@ export function formatSummary(data) {
       lines.push(`  六人各有${KIND[kind]}的事的局 ${pct(avg(`${s}.${six}`))}；各人：${each}`);
     }
     lines.push('  全村一季（均 / p10 / p50 / p90）：');
-    for (const k of ['warm', 'hard', ...FIELDS]) {
+    for (const k of ['warm', 'hard', ...FIELDS, 'sceneMissed']) {
       const v = vals(`${s}.${k}`);
       const q = p => quantile(v, p);
       const text = v.some(Boolean)
@@ -268,6 +296,12 @@ export function formatSummary(data) {
         `（共 ${ON_MAP.length * (ON_MAP.length - 1)} 对），≥30 均 ${avg(`${s}.ties30`).toFixed(1)}；` +
         `闲聊集中度 HHI 均 ${avg(`${s}.chatHHI`).toFixed(3)}`,
     );
+    const scenes = sceneTable(data.seasons, s);
+    if (scenes.length)
+      lines.push(
+        '  村里开过的局面（全部种子合计，有人接 / 没人接）：',
+        ...scenes.map(x => `    ${padEnd(x.id, 22)}${x.took} / ${x.missed}`),
+      );
   }
   lines.push('', `各人 ${seasonCount(meta)} 季合计（全部种子）：`);
   for (const id of ON_MAP) {
