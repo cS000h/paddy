@@ -65,7 +65,7 @@ async function cross(page) {
   const x = await page.evaluate(() => {
     const s = window.__dao.world.scene();
     let folk;
-    for (let i = 0; !folk && i < 250; i++) {
+    for (let i = 0; !folk && i < 1000; i++) {
       s.extras.frame(100);
       folk = s.children.list.find(
         o =>

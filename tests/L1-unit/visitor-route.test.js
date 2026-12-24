@@ -43,7 +43,13 @@ class FakeWalker {
     this.onArrive = null;
     this.target = null;
     this.sprite = { visible: true };
-    this.badge = { setPosition() {} };
+    this.badge = {
+      visible: true,
+      setVisible(value) {
+        this.visible = value;
+      },
+      setPosition() {},
+    };
   }
 
   walk(path, then) {
@@ -52,9 +58,14 @@ class FakeWalker {
     if (!this.path.length) this.arrive();
   }
 
+  animate(moving) {
+    this.moving = moving;
+  }
+
   follow() {
     const p = this.path.shift();
     if (!p) return;
+    this.animate(true);
     this.tile = { x: p.x, y: p.y };
     this.dir = p.dir;
     this.px = p.x * 16 + 8;
@@ -78,7 +89,7 @@ class FakeWalker {
   }
 }
 
-test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点，再从路口离开', () => {
+function arrival(blocked = false) {
   const loc = { id: 'v_1', map: 'tea', ...VISITOR_SPOTS.tea[0] };
   const away = { ...loc, map: 'market' };
   let modal = null;
@@ -92,7 +103,9 @@ test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点�
       shell: { get: () => ({ modal }), paused: () => false },
     },
   };
-  const crowd = [new FakeWalker('赶集', gate.x, gate.y), new FakeWalker('路人', 13, 18)];
+  const crowd = blocked
+    ? [new FakeWalker('赶集', gate.x, gate.y), new FakeWalker('路人', 13, 18)]
+    : [];
   const stroll = createVisitorStroll(scene, {
     walkers,
     visitFeast: { manages: () => false },
@@ -106,6 +119,51 @@ test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点�
     walkers.set(loc.id, w);
     return w;
   });
+  return {
+    scene,
+    stroll,
+    walkers,
+    loc,
+    away,
+    gate,
+    crowd,
+    setModal(value) {
+      modal = value;
+    },
+  };
+}
+
+test('过客一动身离图就收起接话提示，走到路口前不再显示', () => {
+  const { stroll, walkers, loc, away } = arrival();
+  for (let i = 0; i < 60; i++) stroll.frame(50);
+  const w = walkers.get(loc.id);
+  assert.equal(w.badge.visible, true);
+  stroll.sync([away], false);
+  assert.equal(w.badge.visible, false);
+  stroll.frame(50);
+  assert.ok(w.path.length);
+  assert.equal(w.badge.visible, false);
+});
+
+test('玩家走近搭话时过客站立等候，取消走近后继续走原路', () => {
+  const { scene, stroll, walkers, loc } = arrival();
+  stroll.frame(50);
+  const w = walkers.get(loc.id);
+  assert.equal(w.moving, true);
+  const at = w.tile;
+  const next = w.path[0];
+  scene.approaching = w;
+  stroll.frame(50);
+  assert.equal(w.moving, false);
+  assert.deepEqual(w.tile, at);
+  scene.approaching = null;
+  stroll.frame(50);
+  assert.equal(w.moving, true);
+  assert.deepEqual(w.tile, { x: next.x, y: next.y });
+});
+
+test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点，再从路口离开', () => {
+  const { stroll, walkers, loc, away, gate, crowd, setModal } = arrival(true);
   stroll.frame(50);
   assert.equal(walkers.size, 0);
   crowd[0].tile = { x: 14, y: 18 };
@@ -114,10 +172,10 @@ test('从路口入图，绕开赶集人和路人，搭话后续走到落脚点�
   assert.ok(w.path.length > 2);
   const half = w.tile;
   w.stop();
-  modal = { kind: 'visitor' };
+  setModal({ kind: 'visitor' });
   stroll.frame(50);
   assert.deepEqual(w.tile, half);
-  modal = null;
+  setModal(null);
   for (let i = 0; i < 60; i++) {
     stroll.frame(50);
     for (const o of crowd) assert.notDeepEqual(w.tile, o.tile);

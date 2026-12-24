@@ -40,6 +40,7 @@ export function createVisitorStroll(scene, { walkers, visitFeast, remove, bystan
     const old = goals.get(w.id);
     if (old && same(old.to, to) && old.leaving === leaving) return;
     w.stop();
+    if (leaving) w.badge?.setVisible(false);
     goals.set(w.id, { to, leaving, retry: 0 });
   }
 
@@ -86,7 +87,11 @@ export function createVisitorStroll(scene, { walkers, visitFeast, remove, bystan
     const dt = Math.min(delta / 1000, 0.05);
     for (const [id, g] of goals) {
       const w = walkers.get(id);
-      if (!w || !w.sprite.visible || visitFeast.manages(w) || scene.approaching === w) continue;
+      if (!w || !w.sprite.visible || visitFeast.manages(w)) continue;
+      if (scene.approaching === w) {
+        w.animate(false);
+        continue;
+      }
       if (w.path.length && !free(w, w.path[0])) w.stop();
       if (!w.path.length) {
         if (same(w.tile, g.to)) {
