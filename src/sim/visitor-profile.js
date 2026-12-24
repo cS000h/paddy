@@ -1,6 +1,7 @@
 // 流动过客的档案与明日槽位。只由 visitors 插件在它自己的切片上接线。
 import {
   VISITOR_ROLES,
+  VISITOR_TRAVEL,
   VISITOR_SPOTS,
   VISITOR_ABOUT,
   VISITOR_SURNAMES,
@@ -10,6 +11,7 @@ import {
   STARTER_VISITOR_ID,
   VISITOR_UNKNOWN_NAME,
 } from '../content/visitors.js';
+import { CALENDAR } from '../content/calendar.js';
 import { PEOPLE } from '../content/people.js';
 import { PAIRS, TEMPERS } from '../content/traits.js';
 import { MAPS } from '../content/maps/index.js';
@@ -39,20 +41,26 @@ export function visitorName(w, id) {
   );
 }
 
-/** 规则决定过客在哪儿。后续走动与画面用这一份位置。 */
-export const visitorPositions = w =>
-  (w.visitors?.active ?? [])
-    .filter(v => v.until >= w.clock.day)
-    .map(({ id, role, map, x, y, dir }) => ({
-      id,
-      map,
-      x,
-      y,
-      dir,
-      place: VISITOR_ROLES[role].spot,
-      visible: true,
-      atDoor: false,
-    }));
+// 存档的 map/x/y 只记初始落脚处，照旧校验。此刻的位置不依赖玩家在哪儿或画面跑了多少帧。
+export function visitorPositions(w) {
+  const { day, minute } = w.clock;
+  const active = (w.visitors?.active ?? []).filter(v => v.until >= day);
+  const slots = Array(MAX_ACTIVE).fill(null);
+  // 回访者的编号可能相差六的倍数。按编号先后占位，冲突就顺延，错峰也用同一个位次。
+  for (const { no } of [...active].sort((a, b) => a.no - b.no)) {
+    let slot = (no - FIRST_NO + day - 1) % MAX_ACTIVE;
+    while (slots[slot] !== null) slot = (slot + 1) % MAX_ACTIVE;
+    slots[slot] = no;
+  }
+  return active.map(({ id, role, no }) => {
+    const slot = slots.indexOf(no);
+    const { stay, stagger } = VISITOR_TRAVEL;
+    const step = Math.floor((Math.max(0, minute - CALENDAR.dayStart) + slot * stagger) / stay);
+    const route = VISITOR_ROLES[role].route;
+    const map = route[step % route.length];
+    return { id, map, ...VISITOR_SPOTS[map][slot], place: map, visible: true, atDoor: false };
+  });
+}
 
 const tempersOk = ts =>
   Array.isArray(ts) &&

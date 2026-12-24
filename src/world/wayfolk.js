@@ -27,9 +27,13 @@ function weighted(stops, weights) {
 
 export function createWayfolk(scene) {
   const spec = WAYFOLK[scene.map.id];
-  if (!spec) return { frame() {}, destroy() {} };
+  if (!spec) return { walkers: () => [], frame() {}, destroy() {} };
 
   const { game, shell } = scene.deps;
+  const occupied = at =>
+    scene.extras
+      ?.allWalkers?.()
+      .some(w => [w.tile, w.path?.[0]].some(t => t?.x === at.x && t.y === at.y));
   const walk = (x, y) => walkable(scene.map, x, y) && !actAt(scene.map, x, y)?.to;
   const route = (from, to) => findPath(walk, from, to);
   const people = [];
@@ -107,6 +111,7 @@ export function createWayfolk(scene) {
     const stop = weighted(candidates, WAYFOLK_WEIGHTS[hour]);
     if (!stop) return;
     const gate = pick(spec.gates);
+    if (occupied(gate)) return;
     const path = route(gate, stop);
     if (!path?.length) return;
 
@@ -195,8 +200,19 @@ export function createWayfolk(scene) {
       }
       if (!p.carry) p.w.sprite.setAlpha(p.alpha);
       p.w.shadow.setAlpha(p.alpha);
-      if (p.phase === 'enter' || p.phase === 'leave') p.w.follow(dt);
-      else if (p.phase === 'stop' && (p.wait -= dt) <= 0) leave(p);
+      if (p.phase === 'enter' || p.phase === 'leave') {
+        const next = p.w.path[0];
+        if (next && occupied(next)) {
+          const path = findPath(
+            (x, y) => walk(x, y) && !occupied({ x, y }),
+            p.w.tile,
+            p.w.path.at(-1),
+          );
+          if (path?.length) p.w.walk(path, p.w.onArrive);
+          continue;
+        }
+        p.w.follow(dt);
+      } else if (p.phase === 'stop' && (p.wait -= dt) <= 0) leave(p);
     }
     chat -= dt;
     if (chat <= 0) {
@@ -206,6 +222,7 @@ export function createWayfolk(scene) {
   }
 
   return {
+    walkers: () => people.map(p => p.w),
     frame,
     destroy: () => {
       while (people.length) remove(people.at(-1));

@@ -1,37 +1,52 @@
 // 流动过客配置：六种乡土身份原型、落脚坐标、现成衣装发式外观、当下诉求与回报。
-// 每次赶集或换季刷出，站在茶摊、杂货铺或渡口；走到跟前才能搭话办事。
+// 每次赶集或换季刷出，站在茶摊、杂货铺或渡口；同图就能搭话办事。
 import { outfitLook } from './wardrobe.js';
 
 export const STARTER_VISITOR_ID = 'v_1';
+export const VISITOR_TRAVEL = Object.freeze({ stay: 180, stagger: 10 });
 export const VISITOR_KIND = 'visitor';
 export const VISITOR_DEED_BLOCK = Object.freeze({ lend: true, welsh: true, take: true });
 export const VISITOR_UNKNOWN_NAME = '一位过路的客人';
 
 // 各处可站立的过客点位：能站人，不和乡邻在那张图上的去处重在一格（L1 内容测试会查）。
 // 杂货铺门前那两格原先和阿满、桂嫂下午站的地方重了，人叠在一起，过客也点不中。
+// 每张图留够六格：同时在村的过客最多六位，走动后各自挑没人占的落脚点。
 export const VISITOR_SPOTS = Object.freeze({
   tea: [
     { x: 11, y: 12, dir: 'down' },
     { x: 14, y: 13, dir: 'left' },
     { x: 10, y: 13, dir: 'right' },
+    { x: 12, y: 10, dir: 'down' },
+    { x: 8, y: 13, dir: 'right' },
+    { x: 9, y: 16, dir: 'left' },
   ],
   market: [
     { x: 11, y: 13, dir: 'down' },
     { x: 17, y: 13, dir: 'down' },
     { x: 14, y: 13, dir: 'down' },
+    { x: 11, y: 15, dir: 'down' },
+    { x: 10, y: 16, dir: 'up' },
+    { x: 14, y: 17, dir: 'up' },
   ],
   river: [
     { x: 13, y: 11, dir: 'down' },
     { x: 15, y: 16, dir: 'left' },
     { x: 11, y: 12, dir: 'right' },
+    { x: 14, y: 9, dir: 'down' },
+    { x: 9, y: 13, dir: 'right' },
+    { x: 18, y: 16, dir: 'left' },
   ],
 });
+
+// 过客按身份在各处走动：第一处是老家，后面依次去。相邻两处必须有直通村路（L1 内容测试会查），
+// 像货客这样不在茶摊落脚的身份，也在去别处时经过茶摊歇脚。
 
 export const VISITOR_ROLES = Object.freeze({
   peddler: {
     id: 'peddler',
     title: '走村货客',
     spot: 'market',
+    route: ['market', 'tea', 'river', 'tea'],
     spotName: '村口杂货铺',
     look: outfitLook('hero', 'field', 'crop'),
     stay: 2,
@@ -43,6 +58,7 @@ export const VISITOR_ROLES = Object.freeze({
     id: 'healer',
     title: '过路大夫',
     spot: 'tea',
+    route: ['tea', 'market', 'tea', 'river'],
     spotName: '樟树茶摊',
     look: outfitLook('hero', 'tea', 'knot'),
     stay: 2,
@@ -54,6 +70,7 @@ export const VISITOR_ROLES = Object.freeze({
     id: 'scholar',
     title: '采风书生',
     spot: 'tea',
+    route: ['tea', 'river', 'tea', 'market'],
     spotName: '樟树茶摊',
     look: outfitLook('hero', 'feast', 'tail'),
     stay: 3,
@@ -65,6 +82,7 @@ export const VISITOR_ROLES = Object.freeze({
     id: 'grocer',
     title: '邻村菜客',
     spot: 'market',
+    route: ['market', 'tea', 'river', 'tea'],
     spotName: '村口杂货铺',
     look: outfitLook('hero', 'cook', 'bun'),
     stay: 2,
@@ -76,6 +94,7 @@ export const VISITOR_ROLES = Object.freeze({
     id: 'carpenter',
     title: '落脚木工',
     spot: 'river',
+    route: ['river', 'tea', 'market', 'tea'],
     spotName: '河湾渡口',
     look: outfitLook('hero', 'rain', 'plain'),
     stay: 3,
@@ -87,6 +106,7 @@ export const VISITOR_ROLES = Object.freeze({
     id: 'matchmaker',
     title: '走亲媒人',
     spot: 'tea',
+    route: ['tea', 'market', 'tea', 'river'],
     spotName: '樟树茶摊',
     look: outfitLook('hero', 'winter', 'braid'),
     stay: 2,

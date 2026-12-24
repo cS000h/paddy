@@ -157,7 +157,8 @@ test('熟客回访保留旧性情和编号，不把上次来历带回，不能�
 function visitorRound(tempers) {
   const saved = structuredClone(createGame({ seed: 7 }).save());
   const w = saved.state.world;
-  Object.assign(w.visitors.active[0], { tempers, stress: 60 });
+  // 九点书生已到渡口。换用此时到茶摊的货客，仍由桂嫂和在场的玩家见证。
+  Object.assign(w.visitors.active[0], { role: 'peddler', tempers, stress: 60 });
   Object.assign(w.people.hero, { map: 'tea', x: 11, y: 12 });
   const g = createGame({ saved, debug: process.env.DAO_STRICT === '1' });
   const facts = [];
