@@ -64,7 +64,7 @@ async function cross(page) {
   const x = await page.evaluate(() => {
     const s = window.__dao.world.scene();
     let folk;
-    for (let i = 0; !folk && i < 250; i++) {
+    for (let i = 0; !folk && i < 1000; i++) {
       s.extras.frame(100);
       folk = s.children.list.find(
         o =>
@@ -165,6 +165,49 @@ test('路人从入口进、顺路做事再走，手记禁话，雨天减员，�
   const server = await serve(built());
   t.after(() => server.close());
   const port = server.address().port;
+  for (const [map, hour] of [
+    ['tea', 12],
+    ['market', 15],
+  ]) {
+    const page = await start(browser, port, map, hour * 60 - 10);
+    const target = await page.evaluate(() => {
+      const { world, game, intents } = window.__dao;
+      const s = world.scene();
+      const id = 'v_1';
+      const walker = () => s.extras.allWalkers().find(w => w.id === id);
+      if (walker()) throw Error('换站前已在图内');
+      game.dispatch('clock.advance', { minutes: 10 });
+      const pos = game.ask('visitors.positions').find(p => p.id === id);
+      for (let i = 0; i < 250; i++) {
+        s.extras.frame(50);
+        const w = walker();
+        if (!w || !w.path.length || w.tile.x > 19) continue;
+        if (Math.abs(w.tile.x - pos.x) < 3) throw Error('过客已经走到落脚点');
+        intents.emit('tap', { x: w.px, y: w.py - 6 });
+        return pos;
+      }
+      throw Error('没看到过客从路口走来');
+    });
+    await page.locator('[data-do="encounterMenu"]').first().click({ timeout: 10000 });
+    assert.ok(await page.locator('[data-do="encounterPick"][data-key="listen"]').isVisible());
+    await page.locator('[data-do="close"]').first().click();
+    await page.evaluate(() => {
+      const s = window.__dao.world.scene();
+      for (let i = 0; i < 22; i++) s.extras.frame(50);
+    });
+    await shot(page, '236-' + map + '.png');
+    const arrived = await page.evaluate(pos => {
+      const s = window.__dao.world.scene();
+      for (let i = 0; i < 500; i++) {
+        s.extras.frame(50);
+        const w = s.extras.allWalkers().find(w => w.id === pos.id);
+        if (w && !w.path.length && w.tile.x === pos.x && w.tile.y === pos.y) return true;
+      }
+      return false;
+    }, target);
+    assert.ok(arrived, '关掉接话菜单以后走完余下的路');
+    await page.close();
+  }
   const creek = await start(browser, port, 'creek', 7 * 60);
   const photo = await stagePhoto(creek);
   assert.ok(photo.stops.some(p => WAYFOLK.creek.stops.some(stop => match(p, stop))));

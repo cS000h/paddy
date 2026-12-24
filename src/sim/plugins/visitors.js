@@ -12,8 +12,6 @@ import {
   STARTER_VISITOR_ID,
 } from '../../content/visitors.js';
 import { ITEMS } from '../../content/items.js';
-import { near } from './people.js';
-
 import {
   FIRST_NO,
   MAX_BOOK,
@@ -105,11 +103,12 @@ export const visitors = {
       });
     }
 
-    function nearVisitor(w, input) {
+    function visitorHere(w, input) {
       const v = w.visitors.active.find(x => x.id === input.id);
       if (!v) refuse('这位过客已经离开村子了');
       const me = people.place(w, input.at);
-      if (me.map !== v.map || !near(me, v)) refuse(`走到${v.name}跟前再说话`);
+      if (me.map !== visitorPositions(w).find(p => p.id === v.id)?.map)
+        refuse(`走到${v.name}跟前再说话`);
       return v;
     }
 
@@ -140,7 +139,7 @@ export const visitors = {
 
     commands.register('visitor.talk', ({ draft, input, fact }) => {
       const w = draft.world;
-      const v = nearVisitor(w, input);
+      const v = visitorHere(w, input);
       if (v.talkedDay === w.clock.day) refuse(`今天已经和${v.name}聊过了，明天再来`);
       const who = people.who(w);
       const role = VISITOR_ROLES[v.role];
@@ -161,7 +160,7 @@ export const visitors = {
 
     commands.register('visitor.fulfill', ({ draft, input, fact }) => {
       const w = draft.world;
-      const v = nearVisitor(w, input);
+      const v = visitorHere(w, input);
       if (v.done) refuse(`${v.name}的这件事已经帮完了`);
       const who = people.who(w);
       const role = VISITOR_ROLES[v.role];
@@ -193,51 +192,55 @@ export const visitors = {
     });
 
     queries.define('visitors.positions', visitorPositions);
-    queries.define('visitors', w => ({
-      active: w.visitors.active.map(v => {
-        const role = VISITOR_ROLES[v.role];
-        return {
-          id: v.id,
-          name: v.name,
-          role: v.role,
-          look: v.look,
-          map: v.map,
-          x: v.x,
-          y: v.y,
-          dir: v.dir,
-          title: role.title,
-          spot: role.spot,
-          spotName: role.spotName,
-          talkLine: role.talkLine,
-          greeting: v.done ? words.visitorDone : words.visitorNeed(role.need.text),
-          traits: v.traits,
-          tempers: v.tempers,
-          about: v.about,
-          aboutAi: v.aboutAi,
-          rel: v.rel,
-          left: Math.max(1, v.until - w.clock.day + 1),
-          talkedToday: v.talkedDay === w.clock.day,
-          done: v.done,
-          returning: w.visitors.book.some(b => b.id === v.id),
-          need: role.need,
-          rewardCoins: role.reward.coins,
-          rewardItem: role.reward.item ? ITEMS[role.reward.item].name : null,
-          rewardN: role.reward.n || 0,
-        };
-      }),
-      book: w.visitors.book.map(b => ({
-        id: b.id,
-        name: b.name,
-        title: VISITOR_ROLES[b.role].title,
-        traits: b.traits,
-        tempers: b.tempers,
-        rel: b.rel,
-        visits: b.visits,
-        // 人物页和乡邻名册照原来的衣装画，不因回访重新拼装。
-        role: b.role,
-        look: b.look,
-      })),
-    }));
+    queries.define('visitors', w => {
+      const active = w.visitors.active;
+      return {
+        active: visitorPositions(w).map(({ id, map, x, y, dir }) => {
+          const v = active.find(person => person.id === id);
+          const role = VISITOR_ROLES[v.role];
+          return {
+            id: v.id,
+            name: v.name,
+            role: v.role,
+            look: v.look,
+            map,
+            x,
+            y,
+            dir,
+            title: role.title,
+            spot: role.spot,
+            spotName: role.spotName,
+            talkLine: role.talkLine,
+            greeting: v.done ? words.visitorDone : words.visitorNeed(role.need.text),
+            traits: v.traits,
+            tempers: v.tempers,
+            about: v.about,
+            aboutAi: v.aboutAi,
+            rel: v.rel,
+            left: Math.max(1, v.until - w.clock.day + 1),
+            talkedToday: v.talkedDay === w.clock.day,
+            done: v.done,
+            returning: w.visitors.book.some(b => b.id === v.id),
+            need: role.need,
+            rewardCoins: role.reward.coins,
+            rewardItem: role.reward.item ? ITEMS[role.reward.item].name : null,
+            rewardN: role.reward.n || 0,
+          };
+        }),
+        book: w.visitors.book.map(b => ({
+          id: b.id,
+          name: b.name,
+          title: VISITOR_ROLES[b.role].title,
+          traits: b.traits,
+          tempers: b.tempers,
+          rel: b.rel,
+          visits: b.visits,
+          // 人物页和乡邻名册照原来的衣装画，不因回访重新拼装。
+          role: b.role,
+          look: b.look,
+        })),
+      };
+    });
 
     const vex = ctx.own((w, id, delta) => {
       const v = w.visitors.active.find(x => x.id === id);

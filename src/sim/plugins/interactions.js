@@ -209,9 +209,7 @@ export const interactions = {
       // 路过的外乡过客（sim/plugins/passers.js）
       const passer = ask('passers').find(p => p.id === id && p.map === me.map && near(here, p));
       if (passer) return ask('passer.options', id);
-      const visitor = ask('visitors').active.find(
-        v => v.id === id && v.map === me.map && near(here, v),
-      );
+      const visitor = ask('visitors').active.find(v => v.id === id && v.map === me.map);
       return visitor ? forVisitor(visitor, ask, here) : [];
     });
   },
