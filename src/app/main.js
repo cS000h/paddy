@@ -130,9 +130,6 @@ function start() {
   };
   const stopSaving = () => {
     saving = false;
-    // 拿着的那格吃完、卖光、送掉了：手里就空了
-    const held = shell.get().held;
-    if (held && !game.ask('pack').slots.some(s => s.key === held)) shell.set({ held: null });
     clearTimeout(saveTimer);
   };
 
@@ -253,6 +250,9 @@ function start() {
       facts.some(f => f.type === 'person.travelled' && f.data.who === hero)
     )
       shell.set({ manualTool: false });
+    // 拿着的那格吃完、卖光、送掉了：手里就空了
+    const held = shell.get().held;
+    if (held && !game.ask('pack').slots.some(s => s.key === held)) shell.set({ held: null });
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 400);
     // 刚醒来：另存一份“今天清早”，玩坏了能退回来
