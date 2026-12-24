@@ -161,6 +161,28 @@ test('左上角地里一行显隐、全目标完成后保留及三端布局与�
 
     await checkViewport(844, 390, '68-phone-landscape.png');
     await checkViewport(740, 340, '68-phone-tight.png');
+
+    // 4. 640×300：点开纸签，做法说明看得见，不出屏幕、不压右上角
+    const low = await open(browser, port, {
+      viewport: { width: 640, height: 300 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const next = low.page.locator('[data-id="next"]');
+    // 说明可能正自动展开着：先收成一行，再自己点开
+    await next.evaluate(el => el.classList.remove('open'));
+    assert.equal(await next.locator('small').isVisible(), false);
+    const shut = await next.boundingBox();
+    await next.tap();
+    assert.equal(await next.locator('small').isVisible(), true, '矮屏点开要看得到做法');
+    assert.match(await next.locator('small').innerText(), /菜地[\s\S]*点右下的\s*做/);
+    const box = await next.boundingBox();
+    const right = await low.page.locator('#ui .vitals').boundingBox();
+    assert.ok(box.height > shut.height);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.y + box.height <= 300, JSON.stringify(box));
+    assert.ok(box.x + box.width <= right.x, '纸签不压右上角那排');
+    await shot(low.page, 'hang-tag-640x300.png');
+    assert.deepEqual(low.errors, []);
     assert.deepEqual(held.errors, []);
   } finally {
     await server.close();

@@ -1,0 +1,217 @@
+/* 左上角“下一步”：一片纸签，用两根细绳吊在日期牌下面。平时一行，展开时底下说怎么做。
+   边是两像素一级的台阶角，影子不虚化，和像素世界里的物件一个画法。
+   纸和深色边画在 ::before、::after 上：台阶角靠 clip-path 切，切在按钮本身会把绳子也切掉。 */
+#ui .left .next {
+  --cord: 10px; /* 绳子露出来多长 */
+  --rope: #7a5a36;
+  --edge: #6d5133;
+  --step: polygon(
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  max-width: 300px;
+  margin-top: -6px; /* 绳子要够到日期牌的下沿，把两块之间的空当抵掉 */
+  padding: calc(var(--cord) + 6px) 13px 6px 8px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--rope) 0 0) 18px 0 / 2px calc(var(--cord) + 4px) no-repeat,
+    linear-gradient(var(--rope) 0 0) calc(100% - 18px) 0 / 2px calc(var(--cord) + 4px) no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(52, 38, 20, 0.28));
+  color: var(--ink);
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#ui .left .next::before,
+#ui .left .next::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--step);
+}
+
+#ui .left .next::before {
+  inset: var(--cord) 0 0;
+  background: var(--edge);
+}
+
+/* 纸：上沿一道亮、下沿一道暗，绳子穿进来的两小截，和淡淡的纸纹 */
+#ui .left .next::after {
+  inset: calc(var(--cord) + 2px) 2px 2px;
+  background:
+    linear-gradient(var(--rope) 0 0) 16px 0 / 2px 3px no-repeat,
+    linear-gradient(var(--rope) 0 0) calc(100% - 16px) 0 / 2px 3px no-repeat,
+    linear-gradient(#fff9ea 0 0) 0 0 / 100% 2px no-repeat,
+    linear-gradient(#dccaa0 0 0) 0 100% / 100% 2px no-repeat,
+    radial-gradient(#cdb98c55 1px, transparent 1.2px) 3px 5px / 17px 13px,
+    #f5ebd3;
+}
+
+/* 图标嵌在凹下去的小格里。原图 16 像素，24、32 在两倍屏上都是整数倍，像素不会一粗一细 */
+.next .goal-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 1px 0 1px 2px;
+  background: #e4d5af;
+  box-shadow:
+    inset 0 2px 0 #c6b184,
+    0 0 0 2px #a98d5f;
+}
+
+.next .goal-icon img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.next .goal {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.next .goal b,
+.next .field-line b {
+  flex: none;
+  font: 600 11px/1.3 var(--font-title);
+  letter-spacing: 0.1em;
+  color: var(--cinnabar);
+}
+
+.next .goal > span {
+  min-width: 0;
+  overflow: hidden;
+  font: 700 14px/1.35 var(--font-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 展开：长的目标折行写全；图标大一号，“下一步”挪到目标上头，针脚线底下说怎么做 */
+.next.open .goal {
+  display: block;
+}
+
+.next.open .goal > span {
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+.next.open .goal b {
+  display: block;
+  letter-spacing: 0.16em;
+}
+
+.next.open .goal-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.next.open .goal-icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.next small,
+.next .field-line {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  padding-top: 6px;
+  background: repeating-linear-gradient(90deg, #b99f74 0 4px, transparent 4px 8px) 0 0 / 100% 2px
+    no-repeat;
+  color: #4e4637;
+  font-size: 12px;
+}
+
+.next small {
+  display: none;
+  line-height: 1.6;
+}
+
+.next.open small {
+  display: block;
+}
+
+.next .field-line b {
+  margin-right: 7px;
+  color: #5d7a3e;
+}
+
+/* 说明里的按键：触屏是缩小的「做」印，键盘是一枚键帽。动词和它不拆成两行 */
+.next .press {
+  white-space: nowrap;
+}
+
+.next .press i {
+  display: inline-block;
+  font-style: normal;
+}
+
+.next .press .stamp {
+  width: 17px;
+  margin: 0 2px;
+  background: var(--cinnabar);
+  box-shadow:
+    inset 0 0 0 1px var(--cinnabar),
+    inset 0 0 0 2px #f4ead6b0;
+  color: #f8ecd6;
+  font: 600 11px/17px var(--font-title);
+  text-align: center;
+  transform: rotate(-4deg);
+}
+
+.next .press .cap {
+  margin: 0 4px;
+  padding: 0 6px;
+  background: #fffaf0;
+  box-shadow:
+    0 0 0 1px #8b7350,
+    0 2px 0 1px #8b7350;
+  color: #3b3226;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.compact #ui .left .next {
+  --cord: 8px;
+  max-width: 282px;
+}
+
+/* 很矮的屏上日期牌和纸签挨得更近，绳子短一截 */
+.tight #ui .left .next {
+  --cord: 6px;
+  margin-top: -4px;
+}
+
+.tight .next small {
+  line-height: 1.45;
+}

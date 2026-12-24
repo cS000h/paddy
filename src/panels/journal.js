@@ -5,6 +5,7 @@ import { CHRONICLE_TEXT } from '../content/chronicle.js';
 import { harvestStepFor } from '../shell/harvest-steps.js';
 import { doWord, FIELD_OVERVIEW, fieldOverviewText } from '../shell/words.js';
 import { esc } from './html.js';
+import { itemIconUrl, toolIconUrl } from './icons.js';
 
 /** 目标底下那行小字：按这台设备的说法讲怎么做（按空格，或点“做”）。 */
 const hintOf = (goal, touch) => fill(goal.hint, { do: doWord(touch) });
@@ -48,16 +49,57 @@ export function journalView(game, touch, tab, chronicle = '') {
     <nav aria-label="手记分页">${tabs}</nav><section>${pages[tab]}</section>`;
 }
 
+// 每个目标在纸签上配的小图：tool 是工具图标，item 是物品图标。没列的用一只手。
+const GOAL_ICONS = {
+  till: ['tool', 'hoe'],
+  sow: ['tool', 'seed'],
+  cook: ['item', 'rice'],
+  furnish: ['item', 'log'],
+  meet: ['tool', 'hand'],
+  water: ['tool', 'can'],
+  forage: ['item', 'shepherd'],
+  drink: ['item', 'flask'],
+  eat: ['item', 'cake'],
+  harvest: ['item', 'veg.qingcai'],
+  manure: ['item', 'compost'],
+  drain: ['tool', 'hoe'],
+  gift: ['item', 'parcel'],
+  sell: ['tool', 'coin'],
+  'harvest.reap': ['item', 'straw'],
+  'harvest.thresh': ['item', 'grain'],
+  'harvest.mill': ['item', 'newRice'],
+  'harvest.cook': ['item', 'rice'],
+  'harvest.carry': ['item', 'basket'],
+  'harvest.serve': ['item', 'basket'],
+};
+
+function iconBox([kind, id]) {
+  const src = kind === 'tool' ? toolIconUrl(id) : itemIconUrl(id);
+  return `<i class="goal-icon"><img class="pixel" src="${src}" alt=""></i>`;
+}
+
+/** 说明那行：和手记里同一句话，一句一行，把「怎么按」换成看得见的印或键帽。 */
+const stepHint = (goal, touch) =>
+  fill(esc(goal.hint).replace(/。(?=.)/g, '。<br>'), {
+    do: touch
+      ? '<span class="press">点右下的<i class="stamp">做</i></span>'
+      : '<span class="press">按<i class="cap">空格</i></span>',
+  });
+
+// 拼出来的字要和浏览器读回来的一样（属性次序、不写自闭合），面板靠它判断变没变，免得每一步都重画。
 const stepView = (next, touch, field = '') => {
-  const goal = next
-    ? `<b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span>` +
-      `<small>${esc(hintOf(next, touch))}</small>`
-    : '';
-  const overview = field
-    ? `<b class="field-label">${esc(FIELD_OVERVIEW.label)}</b>` +
-      `<span class="field-text" data-field>${esc(field)}</span>`
-    : '';
-  return goal + overview;
+  const label = esc(FIELD_OVERVIEW.label);
+  const text = `<span class="field-text" data-field="">${esc(field)}</span>`;
+  if (!next)
+    return field
+      ? `${iconBox(['item', 'veg.qingcai'])}<span class="goal"><b>${label}</b>${text}</span>`
+      : '';
+  return (
+    iconBox(GOAL_ICONS[next.id] || ['tool', 'hand']) +
+    `<span class="goal"><b>下一步</b><span data-step="${esc(next.id)}">${esc(next.text)}</span></span>` +
+    `<small>${stepHint(next, touch)}</small>` +
+    (field ? `<span class="field-line"><b class="field-label">${label}</b>${text}</span>` : '')
+  );
 };
 
 export function harvestStepView(game, touch) {

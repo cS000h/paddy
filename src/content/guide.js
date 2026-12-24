@@ -5,13 +5,13 @@ export const GOALS = Object.freeze([
     id: 'till',
     on: 'plot.tilled',
     text: '去南边菜地锄松一格地',
-    hint: '出院门往南过石板路就是菜地，对着地{do}',
+    hint: '出院门往南，过石板路就是菜地。对着地，{do}',
   },
   {
     id: 'sow',
     on: 'plot.sown',
     text: '润土，撒下一把菜种',
-    hint: '先给松好的土浇水，再面朝润过的地{do}；水壶空了去井边打水',
+    hint: '先给松好的土浇水，再面朝润过的地，{do}；水壶空了去井边打水',
   },
   {
     id: 'cook',
@@ -24,7 +24,7 @@ export const GOALS = Object.freeze([
     on: ['yard.fixed', 'home.worked'],
     where: { 'yard.fixed': { ok: true }, 'home.worked': { id: 'buildCoop' } },
     text: '给空院添上头一件家什',
-    hint: '捡些枯枝、砍根原木，到桃树下那块打了桩的空地{do}，立起木墩或长凳',
+    hint: '捡些枯枝、砍根原木，到桃树下那块打了桩的空地，{do}，立起木墩或长凳',
   },
   {
     id: 'meet',

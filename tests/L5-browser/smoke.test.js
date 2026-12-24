@@ -266,7 +266,7 @@ test('构建出来的游戏：桌面能种菜走路过夜；手机强制横屏�
     await shot(wide.page, 'a03b-hud-phone.png');
     await shot(wide.page, 'smoke-phone-landscape.png');
     // 新来的人：手记收着时左上角有“下一步”，用这台设备的说法讲怎么做
-    assert.match(await wide.page.locator('.next').textContent(), /锄松一格地.*菜地.*点右下印章/);
+    assert.match(await wide.page.locator('.next').textContent(), /锄松一格地.*菜地.*点右下的做/);
     assert.equal(await desk.page.locator('.journal').isVisible(), false);
     await desk.page.evaluate(() => window.__dao.shell.set({ modal: null }));
     assert.match(await desk.page.locator('.next').textContent(), /下一步.*按空格/);
