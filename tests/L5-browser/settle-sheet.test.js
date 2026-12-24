@@ -5,9 +5,9 @@ import path from 'node:path';
 import { ORIGINS, KEEPSAKES } from '../../src/content/settle.js';
 import { PAIRS, TEMPERS } from '../../src/content/traits.js';
 import { temperNotes } from '../../src/panels/traits-text.js';
-import { launch, root, serve, shot } from './browser.js';
+import { frames, launch, root, serve, shot } from './browser.js';
 
-test('落脚单：翻整页来历、挑两种性子，桌面与手机横竖持都能落脚', async t => {
+test('落脚单：翻整页来历、挑两种性子，桌面与手机横竖持都能落脚，能走动了才展开做法说明', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
@@ -100,6 +100,49 @@ test('落脚单：翻整页来历、挑两种性子，桌面与手机横竖持�
       assert.deepEqual(errors, []);
     } finally {
       await page.context().close();
+    }
+  }
+
+  // 「下一步」的做法说明：在落脚单上看再久也不算数，关掉迎接、能走动了才展开，九秒后收起。
+  for (const [id, viewport] of [
+    ['desktop', { width: 1280, height: 800 }],
+    ['landscape', { width: 844, height: 390 }],
+  ]) {
+    const touch = id !== 'desktop';
+    const context = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch });
+    try {
+      const page = await context.newPage();
+      const press = selector =>
+        touch ? page.locator(selector).tap() : page.locator(selector).click();
+      const opened = () =>
+        page.locator('[data-id="next"]').evaluate(el => el.classList.contains('open'));
+      const nextStep = text =>
+        page.waitForFunction(
+          t => document.querySelector('[data-id="next"] [data-step]')?.dataset.step === t,
+          text,
+        );
+      await page.goto('http://127.0.0.1:' + server.address().port + '/?debug');
+      await page.locator('.settle-body').waitFor();
+      await page.waitForTimeout(10000);
+      await press('[data-do="originSettle"]');
+      await page.locator('[data-kind="greet"]').waitFor();
+      await press('[data-do="close"]');
+      await page.waitForTimeout(300);
+      assert.equal(await opened(), true, `${id}：能走动时说明应当展开`);
+      await shot(page, `next-hint-${id}.png`);
+      await page.waitForTimeout(9500);
+      assert.equal(await opened(), false, `${id}：九秒后收起`);
+
+      // 做完头一个目标换下一个：桌面再展开一回，手机只亮一行
+      await page.evaluate(() => {
+        const at = { x: 6, y: 18, dir: 'down' };
+        window.__dao.game.dispatch('farm.till', { x: 6, y: 19, at });
+      });
+      await nextStep('sow');
+      await frames(page, 5);
+      assert.equal(await opened(), !touch, `${id}：换了目标以后`);
+    } finally {
+      await context.close();
     }
   }
 });

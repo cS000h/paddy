@@ -1,4 +1,4 @@
-// L5-17：掌火前校验、空动作面板提示、矮屏及竖屏旋转态下全村地图完整显示。
+// L5-17：掌火前校验、空动作面板提示、手里的东西没了就松手、矮屏及竖屏旋转态下全村地图完整显示。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { SEARCH_KINDS } from '../../src/content/search.js';
 
 const outDir = path.join(root, '.cache', 'test-small-fixes');
 
-test('掌火前校验体力、空棋桌提示、矮屏与旋转态全村地图不裁切', async t => {
+test('掌火前校验体力、空棋桌提示、东西没了就松手、矮屏与旋转态全村地图不裁切', async t => {
   const built = spawnSync(
     process.execPath,
     ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
@@ -111,7 +111,42 @@ test('掌火前校验体力、空棋桌提示、矮屏与旋转态全村地图�
     await p.locator('[data-do="close"]').click();
     assert.deepEqual(held.errors, []);
 
-    // 3. 700×300、640×300 横屏与 360×640 竖持旋转态下，全村地图每个地点都在 .sheet 内
+    // 3. 拿在手里的东西没了就松手：以后再得到同一样，不点它就不该又拿着
+    const grip = await open(browser, port, { viewport: { width: 1280, height: 800 } });
+    const g = grip.page;
+    const hand = () =>
+      g.evaluate(() => {
+        const { shell, game, world } = window.__dao;
+        const cake = game.ask('pack', world.heroAt()).slots.find(s => s.key === 'cake');
+        return { held: shell.get().held, hint: shell.get().hint?.text ?? '', cakes: cake?.n ?? 0 };
+      });
+    const act = (type, input = {}) =>
+      g.evaluate(
+        ([t, i]) => window.__dao.game.dispatch(t, { ...i, at: window.__dao.world.heroAt() }),
+        [type, input],
+      );
+    await g.evaluate(() => window.__dao.intents.emit('hold', { key: 'cake' }));
+    await frames(g, 5);
+    const start = await hand();
+    assert.equal(start.held, 'cake');
+    assert.ok(start.cakes >= 2, '开局至少两块米糕');
+    assert.equal((await act('eat', { item: 'cake' })).ok, true);
+    await frames(g, 5);
+    assert.equal((await hand()).held, 'cake', '还剩一块，手里接着拿');
+    assert.equal((await act('pack.take', { item: 'cake', n: 'all' })).ok, true);
+    await frames(g, 5);
+    const gone = await hand();
+    assert.equal(gone.cakes, 0);
+    assert.equal(gone.held, null, '全收进橱柜，手里就空了');
+    assert.equal((await act('pack.put', { item: 'cake', n: 1 })).ok, true);
+    await frames(g, 5);
+    const again = await hand();
+    assert.equal(again.cakes, 1);
+    assert.equal(again.held, null, '没点它，不该自己又拿着');
+    assert.doesNotMatch(again.hint, /吃米糕/);
+    assert.deepEqual(grip.errors, []);
+
+    // 4. 700×300、640×300 横屏与 360×640 竖持旋转态下，全村地图每个地点都在 .sheet 内
     const viewports = [
       { viewport: { width: 700, height: 300 } },
       { viewport: { width: 640, height: 300 } },
