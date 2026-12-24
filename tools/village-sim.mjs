@@ -28,7 +28,14 @@ import { mention } from '../src/content/favors.js';
 import { HOUSES } from '../src/content/purse.js';
 import { CALENDAR } from '../src/content/calendar.js';
 import { WEATHER_TYPES } from '../src/content/weather.js';
-import { FIELDS, tally, redLines, formatSummary, formatHopesCompare } from './village-stats.mjs';
+import {
+  FIELDS,
+  tally,
+  redLines,
+  staleBase,
+  formatSummary,
+  formatHopesCompare,
+} from './village-stats.mjs';
 import { expandFocus, compare, formatCompare } from './village-compare.mjs';
 import { narrationEvalRow } from '../src/sim/narration.js';
 import { createSim, PLUGINS } from '../src/sim/index.js';
@@ -212,7 +219,7 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
   const rows = [],
     seasons = [];
   for (let s = 0; s < count; s++) {
-    seasons.push({ season: s, wetDays: 0, chats: {}, opinions: [] });
+    seasons.push({ season: s, wetDays: 0, chats: {}, opinions: [], scenes: {} });
     for (const who of ON_MAP)
       rows.push({
         seed,
@@ -242,6 +249,20 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
     k[key]++;
     hopes[key]++;
   };
+  // 局面清早了结：事实里只写谁接的，当事的甲、乙要从昨晚的村子里找，对着谁做的看刚记下的见闻。
+  const settled = (day, { id, by }) => {
+    if (seasonOf(day) >= count) return;
+    const n = (seasons[seasonOf(day)].scenes[id] ||= [0, 0]);
+    n[by ? 0 : 1]++;
+    if (!by) return;
+    const e = w.scenes.live.find(x => x.id === id);
+    const seen = game
+      .save()
+      .state.world.witness.list.findLast(x => x.act === id && x.who === by && x.day === day);
+    bump(day, by, 'sceneTook');
+    for (const other of new Set([e?.a, e?.b, seen?.to]))
+      if (other && other !== by) bump(day, other, 'sceneWith');
+  };
   const hash = createHash('sha256');
   game.onCommit(facts => {
     const day = game.ask('clock').day;
@@ -260,6 +281,7 @@ export function runSeed(seed, days, { observe = () => {}, own } = {}) {
         if (d.gaveUp) bumpKind(d.kind, 'gaveUp');
       }
       if (f.type === 'debt.asked') watch.asks.push(day);
+      if (f.type === 'scene.settled') settled(day, d);
     }
   });
   const seen = new Map(); // 见闻编号 → 上回翻到时，哪些人知道
@@ -557,6 +579,12 @@ function main(argv) {
   if (base && (base.meta.days !== days || base.meta.seasonDays !== CALENDAR.seasonDays)) {
     console.error(
       `${against} 跑的是 ${base.meta.days} 天（一季 ${base.meta.seasonDays} 天），对不上`,
+    );
+    return 2;
+  }
+  if (base && staleBase(base)) {
+    console.error(
+      `${against} 是旧底，没记村民了结的局面，不能当成 0 来比。请在 main 上重量一份底数。`,
     );
     return 2;
   }

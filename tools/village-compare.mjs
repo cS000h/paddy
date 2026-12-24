@@ -154,7 +154,7 @@ function numberResult(xs, ys, measure, plan) {
   );
   function estimate(v, size) {
     if (!ratio) return v[0] / size;
-    const den = measure.top ? v[0] + v[1] + v[2] : v[1];
+    const den = measure.top ? totalOf(v) : v[1];
     return den ? (measure.top ? Math.max(...v) : v[0]) / den : null;
   }
   const before = estimate(
