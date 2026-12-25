@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { build } from '../tests/L5-browser/browser.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -69,6 +70,7 @@ function main(argv) {
   // 一帧要几十毫秒，按真实时间等的气泡、小窗就会超时，每回败在不同的地方。别的测试照常并行。
   const browser = selected.filter(r => r.tags.includes('browser')).map(r => r.file);
   const others = selected.filter(r => !r.tags.includes('browser')).map(r => r.file);
+  const env = argv.includes('--strict') ? { ...process.env, DAO_STRICT: '1' } : { ...process.env };
   let status = 0;
   for (const [files, more] of [
     // node --test 默认只开「核数减一」个进程：两核的机器（云端容器、Codex）上等于一个一个跑。
@@ -77,9 +79,11 @@ function main(argv) {
     [browser, ['--test-concurrency=1']],
   ]) {
     if (!files.length) continue;
+    // 浏览器测试共用一份构建：开跑前构建一回，路径从 DAO_BUILT 递进去。
+    if (files === browser) env.DAO_BUILT = build(path.join(root, '.cache', 'l5-built'));
     const run = spawnSync(process.execPath, ['--test', ...more, ...files], {
       cwd: root,
-      env: argv.includes('--strict') ? { ...process.env, DAO_STRICT: '1' } : process.env,
+      env,
       stdio: 'inherit',
     });
     status ||= run.status ?? 1;

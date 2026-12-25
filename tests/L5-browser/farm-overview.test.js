@@ -1,14 +1,10 @@
 // L5-21：左上角「地里」一行全零隐藏、有数按优先级显示、手记打开隐藏、目标全完仍保留，并留存三尺寸及次日清早便条截图。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
-import { root, launch, serve, open, until, frames, shot } from './browser.js';
+import { built, launch, serve, open, until, frames, shot } from './browser.js';
 import { KEY } from '../../src/platform/storage.js';
 import { GOALS } from '../../src/content/guide.js';
 import { SOIL } from '../../src/content/items.js';
-
-const outDir = path.join(root, '.cache', 'test-farm-overview');
 
 async function loadSave(page, url, save) {
   await page.goto(new URL('fixture', url).href);
@@ -21,15 +17,9 @@ async function loadSave(page, url, save) {
 }
 
 test('左上角地里一行显隐、全目标完成后保留及三端布局与清早便条截图', async t => {
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
-  const server = await serve(outDir);
+  const server = await serve(built());
   const port = server.address().port;
   const url = `http://127.0.0.1:${port}/?debug`;
   try {

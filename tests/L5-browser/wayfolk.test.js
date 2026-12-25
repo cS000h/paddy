@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { build } from 'vite';
 import { KEY } from '../../src/platform/storage.js';
 import { WAYFOLK, WAYFOLK_RULES as R, WAYFOLK_TALK } from '../../src/content/wayfolk.js';
 import { newGame, settle } from '../helpers.js';
-import { launch, serve, shot, until } from './browser.js';
+import { built, launch, serve, shot, until } from './browser.js';
 
 async function start(browser, port, map, minute, weather = 'sunny') {
   const g = newGame(1);
@@ -163,9 +162,7 @@ test('路人从入口进、顺路做事再走，手记禁话，雨天减员，�
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const out = '.cache/223-browser';
-  await build({ logLevel: 'silent', build: { outDir: out, emptyOutDir: true } });
-  const server = await serve(out);
+  const server = await serve(built());
   t.after(() => server.close());
   const port = server.address().port;
   for (const [map, hour] of [

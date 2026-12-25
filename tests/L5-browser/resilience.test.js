@@ -6,29 +6,20 @@
 //   - 每天清早另存一份，能从“进度与玩法”退回去；
 //   - 脚本还没下载完：竖着拿的手机上看得见“正在进村”那一层，下载失败时给出办法；
 //   - “正在打开”那一层在游戏起来后消失。
-// 自己构建一份到 .cache/ 里伺服：smoke 会重建 dist/，并行跑时不能共用。本机没有 Chrome 时跳过。
+// 本机没有 Chrome 时跳过。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
-import { root, launch, serve, frames, open } from './browser.js';
+import { built, launch, serve, frames, open } from './browser.js';
 
-const out = path.join(root, '.cache', 'resilience-dist');
 const kinds = page => page.evaluate(() => window.__dao.shell.get().modal?.kind || null);
 const savedRevision = page =>
   page.evaluate(() => JSON.parse(localStorage.getItem('dao.save.v1') || 'null')?.state.revision);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 test('画面出错不定住、一直出错会提醒、听众出错照样存档、两个页面不互相覆盖、能退回清早', async t => {
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out, '--emptyOutDir'],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
-  const server = await serve(out);
+  const server = await serve(built());
   const port = server.address().port;
   try {
     // —— 脚本还没到：启动层整屏可见（以前放在 #app 里，被裁成 0，只剩一片底色）——
