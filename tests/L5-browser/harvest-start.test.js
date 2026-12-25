@@ -127,6 +127,7 @@ test('秋社入口桌面与矮横屏可见，普通档不被覆盖；两端直�
       const morning = p.locator('[data-kind="notes"]');
       await morning.getByText('今天可以做的').waitFor();
       assert.match(await morning.textContent(), /第\s*38\s*日/);
+      assert.equal(await p.evaluate(() => window.__dao.game.ask('clock').minute), 360);
       assert.equal(await p.evaluate(() => location.hash), '#qiushe');
       const version = await p.evaluate(() => window.__dao.game.save().version);
       assert.equal(version, SAVE_VERSION);
