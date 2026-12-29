@@ -176,6 +176,14 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       if (finished) return false;
       waiting = null;
       marks.clear();
+      speakerId = null;
+      shell.set({ toast: null });
+      const openingEnd = film.segments[1]?.at ?? film.total;
+      if (elapsed < openingEnd) {
+        // 开席这一段只跳到开席结束，席间逐口放映仍留给玩家看或再按一次。
+        elapsed = openingEnd;
+        return true;
+      }
       elapsed = film.total;
       entered = film.segments.length - 1;
       for (const s of seats) {
@@ -186,7 +194,6 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
         }
       }
       onPortions(Infinity);
-      shell.set({ toast: null });
       return finish();
     },
     done: () => finished,

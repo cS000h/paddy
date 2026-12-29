@@ -170,7 +170,7 @@ test('秋社先挑菜再动筷；玩家一口等手势或六秒；饭后能闲�
         const b = await band.boundingBox();
         const k = await skip.boundingBox();
         assert.ok(b && k && b.y > height / 2, '轮到你夹的字幕必须在底部');
-        assert.ok(b.y >= k.y + k.height, '底部字幕和右上略过按钮不重叠');
+        assert.ok(b.y >= k.y + k.height, '底部字幕和顶部跳过按钮不重叠');
         await capture('your-turn');
         if (mode === 'tight') {
           assert.deepEqual(errors, []);

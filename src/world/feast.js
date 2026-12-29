@@ -156,12 +156,21 @@ export function createFeast(scene) {
 
   function frame(delta) {
     if (!session?.open) return;
+    if (stage) {
+      const seat = TEA_FEAST_SEATS[session.result?.playerSeat];
+      // 起身走出座位就算离席：放映收住，席面按已上完的菜收尾，不弹小结卡。
+      if (seat && !same(seat, scene.player.tile)) {
+        heroAway = true;
+        finish(false);
+        return;
+      }
+    }
     breath += delta;
     scenery.frame(breath, delta);
     picker.frame(delta);
     if (stage) {
       stageCamera.frame();
-      stage.frame(delta);
+      if (!shell.paused()) stage.frame(delta);
     } else {
       warmup.frame({
         open: session.open,
@@ -207,7 +216,6 @@ export function createFeast(scene) {
     });
     stageCamera.open();
     scene.player.stop();
-    scene.busy = true;
     shell.set({ toast: null, feastStage: true });
     shell.toast(STAGE_TEXT.open, false, true);
     scene.updateHint();
@@ -245,6 +253,7 @@ export function createFeast(scene) {
   }
 
   function use(index = -1) {
+    if (stage) return false;
     const here = scene.player.tile;
     const seat = TEA_FEAST_SEATS[index] ?? TEA_FEAST_SEATS[TEA_FEAST_DEFAULT];
     const start = choose();

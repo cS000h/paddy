@@ -17,7 +17,7 @@ export const BANQUET_STAGE = Object.freeze({
 
 export const STAGE_TEXT = Object.freeze({
   open: '开席了。',
-  skip: '略过',
+  skip: '跳过本段',
   // 出处：《东京梦华录·秋社》记秋社以社糕、社酒相馈，切诸般熟味铺于饭上成“社饭”请客供养（只引习俗，不编原话）。
   toast: '“秋社吃社饭、社糕原是老例，今儿各家凑在一桌，先敬大伙儿一杯！”',
   firstEmpty: '{dish}最先见了底',

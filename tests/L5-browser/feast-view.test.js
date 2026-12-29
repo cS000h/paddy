@@ -99,6 +99,7 @@ async function startFilm(page, touch = false) {
 
 async function checkFilmInput(page, touch, viewport) {
   const active = () => page.evaluate(() => window.__dao.shell.get().feastStage);
+  const clock = () => page.evaluate(() => window.__dao.world.scene().feast.stageProgress());
   const hit = touch
     ? page.touchscreen.tap.bind(page.touchscreen)
     : page.mouse.click.bind(page.mouse);
@@ -119,17 +120,44 @@ async function checkFilmInput(page, touch, viewport) {
   const rect = await skip.boundingBox();
   const subtitle = await band.boundingBox();
   assert.ok(rect && subtitle && rect.y + rect.height <= subtitle.y);
-  assert.ok(rect.x > viewport.width / 2 && rect.y < viewport.height / 2);
+  assert.ok(rect.x >= 0 && rect.y >= 0 && rect.y < viewport.height / 2);
   assert.ok(rect.x + rect.width <= viewport.width);
-  await shot(page, touch ? '179-phone-stage.png' : '179-desktop-stage.png');
+  // 放映期间外围 HUD 仍露着：菜单能用，触屏还看得见摇杆圈
+  assert.equal(await page.locator('#ui .vitals').isVisible(), true);
+  if (touch) assert.equal(await page.locator('#ui .stick').isVisible(), true);
+
+  // 菜单开着时放映暂停；Esc 先关菜单，不跳过这一场
+  const menu = page.locator('[data-do="menu"]');
+  if (touch) await menu.tap();
+  else await menu.click();
+  await page.waitForFunction(() => window.__dao.shell.get().modal?.kind === 'menu');
+  assert.equal(await active(), true);
+  const pausedAt = await clock();
+  await page.waitForTimeout(180);
+  assert.deepEqual(await clock(), pausedAt);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !window.__dao.shell.get().modal);
+  assert.equal(await active(), true);
+
+  // 按一下只跳到当前这一段（开席段 / 席间段）的结尾
+  const before = await clock();
   if (touch) await skip.tap();
   else await skip.click();
+  if (before.elapsed < 2500) {
+    await page.waitForFunction(
+      () => window.__dao.world.scene().feast.stageProgress()?.elapsed >= 2500,
+    );
+    assert.equal(await active(), true, '开席按一下只跳到开席结尾');
+    await shot(page, touch ? '179-phone-stage.png' : '179-desktop-stage.png');
+    if (touch) await skip.tap();
+    else await skip.click();
+  } else assert.equal(await active(), false);
   await page.getByRole('dialog', { name: '席间小结' }).waitFor();
   assert.equal(await active(), false);
   await skip.waitFor({ state: 'hidden' });
 }
 
-test('五向走不进圆桌、八席可到、桌面和手机的放映只由专用入口略过', async t => {
+test('五向走不进圆桌、八席可到、放映不锁菜单和摇杆，按钮或 Esc 按段跳过、离席照常收尾', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
@@ -175,10 +203,36 @@ test('五向走不进圆桌、八席可到、桌面和手机的放映只由专�
         await ready(p);
         await sit(p, 1);
         await startFilm(p);
-        await p.keyboard.press('Escape');
-        await p.getByRole('dialog', { name: '席间小结' }).waitFor();
+        const result = p.getByRole('dialog', { name: '席间小结' });
+        for (let i = 0; i < 3 && !(await result.isVisible()); i++) {
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(120);
+        }
+        await result.waitFor();
         assert.equal(await p.evaluate(() => window.__dao.shell.get().feastStage), false);
       }
+
+      // 放映时按住方向走出座位：马上收尾，不弹出席间小结，桌边乡邻照常留在席上
+      await p.reload();
+      await ready(p);
+      await sit(p, 1);
+      await startFilm(p, touch);
+      await p.keyboard.down('ArrowDown');
+      await until(p, () => !window.__dao.shell.get().feastStage, 300);
+      await p.keyboard.up('ArrowDown');
+      const left = await p.evaluate(() => {
+        const s = window.__dao.world.scene();
+        return {
+          tile: s.player.tile,
+          modal: window.__dao.shell.get().modal?.kind ?? null,
+          skipHidden: document.querySelector('[data-do="feastSkip"]').hidden,
+          progress: s.feast.stageProgress(),
+        };
+      });
+      assert.notDeepEqual(left.tile, { x: TEA_FEAST_SEATS[1].x, y: TEA_FEAST_SEATS[1].y });
+      assert.notEqual(left.modal, 'feastResult');
+      assert.equal(left.skipHidden, true);
+      assert.equal(left.progress, null);
       assert.deepEqual(errors, []);
     } finally {
       await p.context().close();
