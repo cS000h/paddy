@@ -5,6 +5,12 @@ import { RECENT } from './migrations-recent.js';
 
 export const MIGRATIONS = {
   ...RECENT,
+  60(state) {
+    const w = state.world;
+    w.meta.version = 61;
+    for (const item of w.witness?.list || []) item.why = [];
+    return state;
+  },
   59(state) {
     const w = state.world;
     w.meta.version = 60;

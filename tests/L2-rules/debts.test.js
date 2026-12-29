@@ -350,6 +350,7 @@ test('传闲话：茶摊上小乔把别人不想让人知道的事说给你听�
       place: null,
       coping: null,
       secret: true,
+      why: [],
       knows: ['aman', 'gui', 'qiao'],
       until: w.clock.day + 20,
     });
@@ -527,6 +528,7 @@ test('四样做的时候你就在同一张图上，见闻里也查不到；deed.
       place: null,
       coping: null,
       secret: true,
+      why: [],
       knows: ['zhou', 'yun', 'gui', 'qiao'],
       until: w.clock.day + 60,
     });

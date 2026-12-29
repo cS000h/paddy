@@ -28,7 +28,7 @@ test('v59 只折算真鱼纪录，非鱼、图鉴、买来和收到的鱼不算�
     const before = structuredClone(saved);
     const g = load(saved),
       now = g.save().state.world;
-    assert.equal(g.save().version, 60);
+    assert.equal(g.save().version, 61);
     assert.deepEqual(saved, before);
     assert.equal(now.growth.hero.xp.forage, w.growth.hero.xp.forage);
     for (const key of ['households', 'ledger', 'packs', 'catalog'])

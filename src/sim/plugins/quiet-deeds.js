@@ -20,7 +20,7 @@ import {
   LISTEN,
   LEDGER_LABELS as LABEL,
 } from '../../content/debts.js';
-import { aiOf, DEED_RULES, deedProfile, weigh, choose, doneFact } from '../deeds.js';
+import { aiOf, DEED_RULES, deedProfile, weigh, choose, doneFact, whyOf } from '../deeds.js';
 import { deedRoll } from '../deed-rolls.js';
 import { fill } from '../debts.js';
 import { visitorName, visitorPositions } from '../visitor-profile.js';
@@ -86,7 +86,14 @@ export const quietDeeds = {
       opinion.note(w, b, a, 'relieved');
       stress.apply(w, a, DEEDS.relief.tags);
       const act = pick.who.ai.social < 0 ? 'reliefQuiet' : 'relief';
-      const seen = witness.record(w, { who: a, to: b, act, map: mapOf(w, b), seenBy: [] });
+      const seen = witness.record(w, {
+        who: a,
+        to: b,
+        act,
+        map: mapOf(w, b),
+        seenBy: [],
+        why: whyOf(pick.terms),
+      });
       const line = witness.line(w, seen);
       emit(
         'deed.done',
@@ -112,7 +119,14 @@ export const quietDeeds = {
       if (!got) return;
       purse.move(w, purse.houseOf(a), got, '顺手拿的');
       stress.apply(w, a, DEEDS.take.tags);
-      const seen = witness.record(w, { who: a, act: 'take', map, place: 'market', seenBy: [] });
+      const seen = witness.record(w, {
+        who: a,
+        act: 'take',
+        map,
+        place: 'market',
+        seenBy: [],
+        why: whyOf(pick.terms),
+      });
       postNote(w, 'shopShort', { n: got });
       const line = witness.line(w, seen);
       emit(

@@ -221,6 +221,7 @@ test('离村清掉临时好感、心烦和当天计数，已知或已记进村�
       day: w.clock.day,
       until: w.clock.day + 3,
       secret: false,
+      why: [],
     });
     return id;
   };
