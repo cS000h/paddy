@@ -76,8 +76,9 @@ function finish(e, def, people, top, closest) {
         .replaceAll('{a}', name(e.a))
         .replaceAll('{b}', name(e.b))
     : A.missed[def.kind];
+  const why = whyOf((top ?? closest).terms, Boolean(top));
   return {
-    fact: { id: e.id, by, pick, why: whyOf((top ?? closest).terms, Boolean(top)), line },
+    fact: { id: e.id, by, pick, why, line },
     terms: (top ?? closest).terms,
     ties: top ? receiving(e, people, top, out) : [],
     mood: top ? (out.mood ?? top.opt.mood ?? 0) : 0,
@@ -88,6 +89,7 @@ function finish(e, def, people, top, closest) {
       map: mapOfPlace(place),
       place,
       seenBy: [...new Set([e.a, ...people])],
+      why,
     },
   };
 }

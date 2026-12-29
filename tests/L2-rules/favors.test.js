@@ -117,6 +117,7 @@ test('只问玩家听过且本人参与的事，按情境名次排列，一级�
         map: 'yard',
         place: null,
         coping: null,
+        why: [],
         knows: [who, to, ...(known ? ['hero'] : [])],
       });
     }
@@ -160,6 +161,7 @@ test('受助者和第三人聊过才传话，首聊提起，已有了结见闻�
       map: 'yard',
       place: null,
       coping: null,
+      why: [],
       knows: ['shi', 'aman'],
     });
   });

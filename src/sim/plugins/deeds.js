@@ -14,7 +14,7 @@ import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
 import { DEEDS, DEED_ROLL } from '../../content/deeds.js';
 import { PLACE_TAGS, DAY_TAGS, STRESS } from '../../content/stress.js';
 import { isFairDay } from '../../content/calendar.js';
-import { DEED_RULES, deedProfile, weigh, choose, doneFact, rested } from '../deeds.js';
+import { DEED_RULES, deedProfile, weigh, choose, doneFact, rested, whyOf } from '../deeds.js';
 import { deedRoll } from '../deed-rolls.js';
 import { activeVisitor, visitorPositions } from '../visitor-profile.js';
 
@@ -121,6 +121,7 @@ export const deeds = {
           act: pick.id,
           map: p.map,
           place: p.place,
+          why: whyOf(pick.terms),
         });
         emit(
           'deed.done',

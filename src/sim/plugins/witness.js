@@ -5,7 +5,8 @@
 //        witness.tell(w, 谁说, 对谁, 秘密?) → 说出去的那一条（谁说知道、对谁不知道、不是秘密的，挑最新的；
 //        秘密为真时只挑不想让人知道的、不是自己做的）或 null
 //        witness.untold(w, 谁说, 对谁) → 这样的秘密（谁说知道、对方不知道、不是他们俩做的）有几件
-//   查询 heard → 主角知道的事，新的在前：{id, day, act, who, to, line, secret, mine}
+//   查询 heard → 主角知道的事，新的在前：{id, day, act, who, to, line, secret, mine}；
+//        line 后头带上规则算出的缘由（主角知道的部分；瞒着的事只有当事人看得到缘由）
 //   反应 小事里昧下东西被人看见（pulse.resolved 带 seen）记一条
 import { is } from '../../kernel/schema.js';
 import {
@@ -20,6 +21,7 @@ import { COPING } from '../../content/traits.js';
 import { MAPS } from '../../content/maps/index.js';
 import { VILLAGER_SNAP } from '../../content/stress-lines.js';
 import { DEEDS, OTHER_DOINGS, PLACE_WORDS, COPE_WORDS, WITNESS_KEEP } from '../../content/deeds.js';
+import { reasonText, whyOk } from '../reason-text.js';
 
 const IDS = Object.keys(PEOPLE);
 const ACTS = { ...DEEDS, ...OTHER_DOINGS };
@@ -54,6 +56,7 @@ const itemOk = (w, x) =>
   (x.place === null || Object.hasOwn(PLACE_WORDS, x.place)) &&
   (x.coping === null || Object.hasOwn(COPING, x.coping)) &&
   typeof x.secret === 'boolean' &&
+  whyOk(x.why) &&
   is.arr(x.knows, IDS.length + MAX_ACTIVE) &&
   x.knows.every(id => known(w, id)) &&
   new Set(x.knows).size === x.knows.length &&
@@ -117,6 +120,7 @@ export const witness = {
         day = w.clock.day,
         feast = undefined,
         brief = undefined,
+        why = [],
       },
     ) {
       const def = ACTS[act];
@@ -134,6 +138,7 @@ export const witness = {
         place,
         coping,
         secret: def.secret,
+        why: [...why],
         knows,
         until: day + def.fade,
         ...(feast ? { feast } : {}),
@@ -212,7 +217,9 @@ export const witness = {
           act: x.act,
           who: x.who,
           to: x.to,
-          line: witnessLine(w, x),
+          line:
+            witnessLine(w, x) +
+            (x.secret && x.who !== me && x.to !== me ? '' : reasonText(x.act, x.why)),
           secret: x.secret,
           mine: x.who === me,
           ...(x.feast ? { feast: { ...x.feast } } : {}),

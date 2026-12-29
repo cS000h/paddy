@@ -110,7 +110,7 @@ function dawn(live) {
   return { g, settled: result.facts.filter(f => f.type === 'scene.settled').map(f => f.data) };
 }
 
-test('真实过夜排掉旧局面，记见闻但不记缘由、不发玩家奖惩', () => {
+test('真实过夜排掉旧局面，见闻记下缘由但不记原话、不发玩家奖惩', () => {
   const before = dawn([]);
   const live = [scene('year.flood', 'shi')];
   const after = dawn([...live, scene('hope.gui', 'gui')]);
@@ -123,7 +123,8 @@ test('真实过夜排掉旧局面，记见闻但不记缘由、不发玩家奖�
   const ref = before.g.save().state.world;
   assert.equal(w.witness.seq, ref.witness.seq + 1);
   const item = w.witness.list.find(x => x.act === 'year.flood');
-  assert.ok(item && !Object.hasOwn(item, 'why') && !Object.hasOwn(item, 'line'));
+  assert.ok(item && !Object.hasOwn(item, 'line'));
+  assert.deepEqual(item.why, after.settled[0].why);
   assert.deepEqual(w.scenes.done, ref.scenes.done);
   assert.deepEqual(w.scenes.echo, ref.scenes.echo);
   assert.deepEqual(w.leaning, ref.leaning);
