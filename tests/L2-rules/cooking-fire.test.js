@@ -2,7 +2,7 @@
 // 这一锅的节拍由世界的种子和这户第几回烧火定；按的记录 log 交给规则判火候。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, refused, bestFire, STOVE } from '../helpers.js';
+import { newGame, refused, bestFire, nearLevel, withTrait, STOVE } from '../helpers.js';
 import { FIRE, FIRE_PERFECT, FIRE_QUALITY, FIRE_TWISTS } from '../../src/content/cook-fire.js';
 
 const at = STOVE;
@@ -131,7 +131,7 @@ test('稳稳做不掌火是家常；按的记录不对不收，世界不动', ()
     assert.match(refused(g, 'cook', { ...FRY, log, at }), /火候没看清/);
 });
 
-test('本事、切法让正当时宽一截：差一点出锅的那一下，切丝对路就正好', () => {
+test('火候好拿捏只靠备菜：切丝对路让正当时宽一截，厨艺本事和灶边人都加不宽', () => {
   const base = { items: ['potato'], method: 'fry' };
   const shred = { ...base, cut: 'shred' };
   const g = newGame();
@@ -142,6 +142,13 @@ test('本事、切法让正当时宽一截：差一点出锅的那一下，切�
   const late = serveAt(log, log[0][0] + p.color + p.colorLong + 10);
   assert.equal(quality(base, late), 'plain');
   assert.equal(quality(shred, late), 'great');
+  // 厨艺行家、灶边人做同一锅：节拍跟生手一模一样，正当时不再变宽
+  const master = nearLevel(newGame(), 'cook', 5, 0);
+  const hearth = withTrait(newGame(), 'hearth');
+  for (const meal of [FRY, STEW, ROAST]) {
+    assert.deepEqual(planOf(master, meal), planOf(newGame(), meal), meal.method);
+    assert.deepEqual(planOf(hearth, meal), planOf(newGame(), meal), meal.method);
+  }
 });
 
 test('cook.fire：画面每一帧问到的样子，炒到了哪一拍、炖的火和汤、烤到第几面', () => {

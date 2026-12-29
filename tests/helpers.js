@@ -198,6 +198,25 @@ export function nearLevel(game, skill, level, off = -1) {
   return createGame({ saved, debug: STRICT });
 }
 
+/** 存档里给主角添上一个历练特质（测试里不必真做满条件），读回来一局新的。只经过存档。 */
+export function withTrait(game, trait) {
+  const saved = JSON.parse(JSON.stringify(game.save()));
+  const hero = saved.state.world.player?.controls ?? 'hero';
+  const mine = saved.state.world.growth[hero];
+  if (!mine.traits.includes(trait)) mine.traits.push(trait);
+  return createGame({ saved, debug: STRICT });
+}
+
+/** 存档里给主角挂上一条当天的身边风物（测试里不必真碰上前因），读回来一局新的。只经过存档。 */
+export function withModifier(game, id, days = 1) {
+  const saved = JSON.parse(JSON.stringify(game.save()));
+  const hero = saved.state.world.player?.controls ?? 'hero';
+  const list = saved.state.world.modifiers[hero];
+  if (!list.some(m => m.id === id))
+    list.push({ id, until: saved.state.world.clock.day + days, from: '测试' });
+  return createGame({ saved, debug: STRICT });
+}
+
 /** 存档里往家里添些东西，读回来一局新的（测吃喝时不必先种、先买）。只经过存档。 */
 export function stocked(game, items) {
   const saved = JSON.parse(JSON.stringify(game.save()));

@@ -96,11 +96,7 @@ export function previewMeal(w, input, compute, who, fires = 0) {
   const fine = picked.filter(k => ITEMS[k].fine);
   if (fine.length) r.notes.push(`${fine.map(k => ITEMS[k].name).join('、')}：火候好拿捏些`);
   if (cut === 'shred') r.notes.push('切丝费些工夫：体力多用一点，厨艺经验多一点');
-  const bonus =
-    compute.run('cook.heat', { w, who }, { value: 0, parts: [] }).value +
-    cutBonus +
-    wineBonus +
-    fine.length * FINE_HEAT;
+  const bonus = cutBonus + wineBonus + fine.length * FINE_HEAT;
   const plan = method === 'mix' ? null : planFor(method, w.meta.seed, fires, bonus);
   const verdict = plan && log ? judge(plan, log) : null;
   const q = verdict ? verdict.quality : 'plain';

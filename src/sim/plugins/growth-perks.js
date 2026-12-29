@@ -3,7 +3,6 @@ import { LEVEL_NAMES, SKILLS } from '../../content/growth.js';
 import { CALENDAR } from '../../content/calendar.js';
 import { ATTRS } from '../../content/traits.js';
 import { SKILL_ODDS, ATTR_ODDS } from '../../content/quality.js';
-import { FLOAT } from '../../content/fishing.js';
 export const growthPerks = {
   id: 'sim.growthPerks',
   requires: ['growth', 'compute', 'people', 'body', 'persona'],
@@ -12,15 +11,6 @@ export const growthPerks = {
     const { growth: g, compute: K, people, body, persona } = ctx.services;
     const lv = (w, k, who) => g.level(w, k, who),
       has = (w, t, who) => g.has(w, t, who);
-    // 看漂：采集本事每一级，咬钩后留给你提竿的工夫宽一点
-    K.tap(
-      'fish.window',
-      (r, { w, who }) => {
-        const l = lv(w, 'forage', who);
-        if (l) K.part(r, 'skill.forage', SKILLS.forage.name + LEVEL_NAMES[l], l * FLOAT.skill);
-      },
-      { priority: 40 },
-    );
     // 出极品的机会：这样活认的本事每一级加一点，认的那一项比底子高多少加多少
     K.tap(
       'quality.chance',
@@ -102,21 +92,12 @@ export const growthPerks = {
     K.tap(
       'meal.preview',
       (r, { w, who }) => {
-        // 厨艺长的是手上的分寸（火候宽、滋味好），不是锅里多出来的分量
+        // 厨艺长的是调味的分寸（滋味好），不是火候宽窄，也不是锅里多出来的分量
         const l = lv(w, 'cook', who);
         if (l >= 2) {
           r.flavorBonus += 1;
           r.notes.push(`厨艺${LEVEL_NAMES[l]}：调味有分寸，滋味多一分`);
         }
-      },
-      { priority: 40 },
-    );
-    K.tap(
-      'cook.heat',
-      (r, { w, who }) => {
-        const l = lv(w, 'cook', who);
-        if (l) K.part(r, 'skill.cook', '厨艺', 2 * l);
-        if (has(w, 'hearth', who)) K.part(r, 'trait.hearth', '灶边人', 2);
       },
       { priority: 40 },
     );

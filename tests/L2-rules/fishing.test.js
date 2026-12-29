@@ -5,7 +5,16 @@ import { createGame } from '../../src/port/game.js';
 import { kindOf } from '../../src/content/items.js';
 import { lenText } from '../../src/sim/fishing-fight.js';
 import { FISH, FISH_THINGS } from '../../src/content/fishing.js';
-import { angler, must, refused, fishOnce, FISH_SPOT, HOME } from '../helpers.js';
+import {
+  angler,
+  nearLevel,
+  withModifier,
+  must,
+  refused,
+  fishOnce,
+  FISH_SPOT,
+  HOME,
+} from '../helpers.js';
 
 const at = FISH_SPOT;
 const fact = (out, type) => out.facts.find(f => f.type === type);
@@ -51,6 +60,15 @@ test('下竿：不限竿数，一竿 2 体力；这一竿怎么动存在档里�
   if (g.ask('fishing', at).bout) must(g, 'fish.quit', { at });
   for (let i = 0; i < 6; i++) assert.equal(fishOnce(g).ok, true);
   assert.equal(refused(g, 'fish.cast', { at: HOME }), '走到钓点旁边再下竿');
+});
+
+test('提竿的工夫只看当天的风物：采集本事再高也不加宽，看漂不慌仍宽 90 毫秒', () => {
+  const plain = angler(5);
+  const skilled = nearLevel(plain, 'forage', 5, 0);
+  const steady = withModifier(angler(5), 'fish_steady');
+  const [a, b, c] = [plain, skilled, steady].map(g => castWithBite(g));
+  assert.deepEqual(b, a, '采集行家这一竿跟生手一模一样');
+  assert.equal(c.dur, a.dur + 90, '看漂不慌只宽当天的 90 毫秒');
 });
 
 test('看漂：小啄时提竿鱼吓跑，提晚了饵没了，沉下去那一下提竿就钩上', () => {

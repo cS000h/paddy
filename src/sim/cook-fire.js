@@ -6,7 +6,7 @@
 import { FIRE, FIRE_KEYS, FIRE_TWISTS } from '../content/cook-fire.js';
 import { noise } from './noise.js';
 
-/** 这一锅的节拍。seed、fires 定随机；bonus 是厨艺、极品料这些让正当时宽几截（可以是负的）。 */
+/** 这一锅的节拍。seed、fires 定随机；bonus 是极品料、对路的刀工、黄酒这些让正当时宽几截（可以是负的）。 */
 export function planFor(method, seed, fires, bonus = 0) {
   let salt = 0;
   const r = () => noise(seed, fires, method.length, 77, salt++);
@@ -37,7 +37,7 @@ export function planFor(method, seed, fires, bonus = 0) {
     const dips = Array.from({ length: between(s.dips) }, () => between([3000, 12000])).sort(
       (a, b) => a - b,
     );
-    // 本事好，小火那一段宽一点（上下各宽半截）
+    // 备得对路，小火那一段宽一点（上下各宽半截）
     const pad = Math.round((bonus * FIRE.widen) / 25);
     return {
       method,

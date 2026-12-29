@@ -1,5 +1,5 @@
 // 下竿时把这一竿定好：钓上来的是哪种鱼（偶尔不是鱼）、多长、浮漂怎么动、遛的时候冲几回。
-// 纯函数：随机数、鱼口、本事加宽的提竿工夫由规则插件（plugins/fishing.js）传进来；测试也拿它算份数。
+// 纯函数：随机数、鱼口、当天的风物加宽的提竿工夫由规则插件（plugins/fishing.js）传进来；测试也拿它算份数。
 import {
   FISH,
   FISH_SPOTS,
@@ -47,7 +47,7 @@ export const junkTable = (spot, now) =>
  * 定一竿。
  *   rand()            [0, 1) 的随机数（存档里的那一串）
  *   pick(table)       按份数挑一样
- *   windowOf(id, ms)  本事加宽之后，咬钩留给你提竿的工夫
+ *   windowOf(id, ms)  算上当天风物之后，咬钩留给你提竿的工夫
  *   rate              这一竿有东西来咬的把握（天气、早晚、饵、惊没惊着）
  */
 export function makeBout({ rand, pick, windowOf }, spot, now, { bait, rate, skip, day }) {

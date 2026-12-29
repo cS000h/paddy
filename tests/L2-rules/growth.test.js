@@ -138,6 +138,14 @@ test('熟悉度与厨艺做出特质；获得后预览与出锅仍一致', () =>
   assert.ok(!traits(g).includes('hearth'), '灶边人数的是做了几回饭');
   for (let i = 0; i < 4; i++) must(g, 'cook', { items: ['veg.qingcai'], method: 'stew', at });
   assert.ok(traits(g).includes('hearth'));
+  assert.deepEqual(
+    nearLevel(newGame(), 'cook', 1, 0)
+      .ask('growth')
+      .skills.find(s => s.id === 'cook')
+      .perks.map(p => p.level),
+    [2, 4],
+    '厨艺一级不再拿火候宽窄当好处',
+  );
   // 厨艺长的是滋味，不是份数：三样还是两份
   const cook2 = nearLevel(g, 'cook', 2, 0);
   const p = cook2.ask('cook.preview', { items: ['rice', 'egg', 'herb'], method: 'stew' });
