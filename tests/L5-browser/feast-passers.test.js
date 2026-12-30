@@ -14,7 +14,7 @@ function eve() {
   while (game.ask('clock').day < 37) must(game, 'sleep');
   game = stocked(game, { newRice: 3, pork: 3, ginger: 3, wood: 3 });
   const saved = structuredClone(game.save());
-  // 固定秋社前夜的预报和种子，让清早抽到老食客和采药人。过客抽签规则改动后要重新找种子。
+  // 固定秋社前夜的预报和种子，让清早抽到老食客和采药人；tests/L2-rules/passers.test.js 也核对这份准备。过客抽签规则改动后要重新找种子。
   saved.state.world.weather.tomorrow = 'cloudy';
   saved.state.world.meta.seed = 1100098424;
   game = createGame({ saved, debug: true });
