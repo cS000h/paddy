@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { CALENDAR } from '../../src/content/calendar.js';
 import { MAPS, farmable, walkable } from '../../src/content/maps/index.js';
 import { KEY } from '../../src/platform/storage.js';
 import { TILE, facing } from '../../src/world/logic.js';
-import { frames, launch, root, serve } from './browser.js';
+import { built, frames, launch, root, serve } from './browser.js';
 import { must, newGame, settle } from '../helpers.js';
 
 const FIELD = { x: 6, y: 19, at: { x: 6, y: 18, dir: 'down' } };
@@ -16,14 +15,7 @@ test('田地小签和居中册页：四种尺寸可点开，照料和铲苗确�
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const output = '.cache/249-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', output],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, output));
+  const server = await serve(built());
   t.after(() => server.close());
   const dir = path.join(root, '.cache/249-shots');
   await mkdir(dir, { recursive: true });

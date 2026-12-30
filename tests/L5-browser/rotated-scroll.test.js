@@ -166,6 +166,13 @@ test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常',
     const scrollTop = () => sheet.evaluate(el => el.scrollTop);
     const start = await center(sheet);
     const before = await scrollTop();
+    // 惯性按松手前一百毫秒里的真实速度算：没有显卡的机器画世界一帧就超过它，翻动时先不画。
+    const drawing = on =>
+      page.evaluate(go => {
+        const { loop } = window.__dao.world.scene().game;
+        go ? loop.wake() : loop.sleep();
+      }, on);
+    await drawing(false);
     await move(cdp, { x: start.x - 60, y: start.y }, 120, 0, 8);
     const dragged = await scrollTop();
     await sendTouch(cdp, 'touchEnd');
@@ -185,6 +192,7 @@ test('竖持触控能翻灶台，划动收手不误按，点按和遛鱼照常',
     );
     assert.equal(await scrollTop(), stopped, '再次按下应打断惯性');
     await sendTouch(cdp, 'touchCancel');
+    await drawing(true);
 
     const recipes = sheet.locator('[data-do="recipes"]');
     // 起点和终点都在菜谱键内，验证 Chrome 送来的 click 被捕获并阻止。
