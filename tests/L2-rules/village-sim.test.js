@@ -105,31 +105,38 @@ test('村志把当天传开的闲话也记入听来的次数', () => {
 });
 
 test('乡邻自己了结的局面：接下的和当事的各记一格，按件只算一回，没人接的另列', () => {
-  const facts = [];
-  const one = runSeed(1, 42, {
-    observe(f, day) {
-      if (day <= 42 && f?.type === 'scene.settled') facts.push(f.data);
-    },
+  const runs = [1, 2, 3, 4, 5].map(seed => {
+    const facts = [];
+    const one = runSeed(seed, 42, {
+      observe(f, day) {
+        if (day <= 42 && f?.type === 'scene.settled') facts.push(f.data);
+      },
+    });
+    return { one, facts };
   });
-  const took = facts.filter(f => f.by);
-  const missed = facts.filter(f => !f.by);
-  assert.ok(took.length > 0 && missed.length > 0, '四十二天里有人接过，也有没人接的');
-  for (const id of ON_MAP)
+  const all = runs.flatMap(r => r.facts);
+  const took = all.filter(f => f.by);
+  const missed = all.filter(f => !f.by);
+  assert.ok(took.length > 0 && missed.length > 0, '几个种子四十二天里有人接过，也有没人接的');
+  for (const { one, facts } of runs) {
+    const runTook = facts.filter(f => f.by);
+    for (const id of ON_MAP)
+      assert.equal(
+        one.rows.filter(r => r.who === id).reduce((n, r) => n + r.sceneTook, 0),
+        runTook.filter(f => f.by === id).length,
+        id,
+      );
+    const table = [0, 1, 2].flatMap(s => sceneTable(one.seasons, s));
     assert.equal(
-      one.rows.filter(r => r.who === id).reduce((n, r) => n + r.sceneTook, 0),
-      took.filter(f => f.by === id).length,
-      id,
+      table.reduce((n, x) => n + x.took, 0),
+      runTook.length,
     );
-  const table = [0, 1, 2].flatMap(s => sceneTable(one.seasons, s));
-  assert.equal(
-    table.reduce((n, x) => n + x.took, 0),
-    took.length,
-  );
-  assert.equal(
-    table.reduce((n, x) => n + x.missed, 0),
-    missed.length,
-  );
-  assert.ok(one.rows.some(r => r.sceneWith > 0));
+    assert.equal(
+      table.reduce((n, x) => n + x.missed, 0),
+      facts.length - runTook.length,
+    );
+  }
+  assert.ok(runs.some(({ one }) => one.rows.some(r => r.sceneWith > 0)));
 
   const data = measure({ seeds: 1, days: 1 });
   for (const r of data.rows) for (const f of FIELDS) r[f] = 0;

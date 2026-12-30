@@ -73,7 +73,7 @@ export const ROUTINES = Object.freeze({
   qiao: [
     { when: ['wet'], go: ['market', 'market', 'market', 'tea'] },
     { when: ['fog'], go: ['market', 'market', 'market', 'tea'] },
-    { go: ['market', 'market', 'creek', 'tea'] },
+    { go: ['market', 'market', 'river', 'tea'] },
   ],
   zhou: [
     { when: ['heavy'], go: ['river', 'tea', 'tea', 'tea'] },
@@ -84,7 +84,7 @@ export const ROUTINES = Object.freeze({
     { when: ['fair', 'wet'], go: ['hill', 'hill', 'tea', 'hill'] }, // 集日午后去茶摊坐坐；抽到出摊那天由 market.js 改到摊子旁
     { when: ['fair'], go: ['hill', 'hill', 'tea', 'creek'] },
     { when: ['wet'], go: ['hill', 'hill', 'hill', 'hill'] },
-    { go: ['hill', 'hill', 'hill', 'creek'] },
+    { go: ['hill', 'river', 'river', 'creek'] },
   ],
 });
 
@@ -245,6 +245,7 @@ export const DOING = {
   },
   qiao: {
     market: WORK_LINES.shop,
+    river: '在渡口看人卸货',
     creek: '在溪边踩水',
     tea: '给茶摊送货',
   },
@@ -254,6 +255,7 @@ export const DOING = {
   },
   yun: {
     hill: WORK_LINES.tea,
+    river: '在渡口石阶上挑拣刚采的药草',
     tea: WORK_LINES.stall,
     creek: '在溪边洗茶篓',
   },

@@ -69,6 +69,8 @@ export const river = village(
     east: [22, 15, 'left'],
     'zhou.lesson': [15, 17, 'right'],
     'zhou.river': [15, 14, 'right'],
+    'qiao.river': [13, 14, 'right'],
+    'yun.river': [14, 14, 'right'],
     north: [12, 5, 'down'],
     // 集日比鱼时围过来看的人（sim/crowd.js），让开钓点和钓客跟前那几格
     'crowd.0': [19, 17, 'down'],

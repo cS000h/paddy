@@ -82,7 +82,8 @@ export function randomPlay(seed, steps) {
 // #270 落脚记录升 v59。固定乱玩和管水都未落脚，只有存档和世界的版本号变。
 // #272 升 v60，增加手艺、钓鱼经验和教学状态，第四天记老周来过。乱玩、管水的随机种子没变。
 // #236 过客按时换站，同图可搭话和交付，乱玩时能选的交互和最终存档随之改变。
-const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '933a03bf' };
+// #240 云姑、小乔的作息和村民自行了结的局面改了数，乱玩碰上的局面与存档随之改变。
+const GOLDEN = { seed: 20261113, steps: 600, fingerprint: '8e20506d' };
 
 test('乱玩 12 局、每局 400 步：每种命令都真的成功过，世界始终合法', () => {
   const seen = {};
@@ -134,7 +135,7 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
     assert.ok(game.dispatch('sleep').ok);
   }
   const actual = fingerprint(JSON.stringify(game.save()));
-  assert.equal(actual, '328a28d1', '水田管水回放指纹应保持固定：' + actual);
+  assert.equal(actual, 'd4871c2f', '水田管水回放指纹应保持固定：' + actual);
 });
 
 // #149 锁住秋社次日的存档，避免旧便条被后续清早覆盖后，长回放看不出差别。
@@ -142,7 +143,8 @@ test('水口回放：种子 42 的夏秋管水有固定指纹', () => {
 // 第 40 日再试落脚仍被拒；三项新表的抽签次数不同，此后乱玩次序跟着变。
 // #272 席间多了来历的看天手艺。第 16 条命令起，未学者在院边徒手捞，后面的乱玩顺序随之变化。
 // #236 换站改变了赴宴前的交谈和见证，差异随存档延续到入席、天亮和后续回放。
-const GOLDEN_FEAST = { atTable: '7cdf87b4', atDawn: '29c92494', after: '89b4b005' };
+// #240 秋社等落座和中秋猜谜的当事人、选项变了，长回放里席上席后的存档随之改变。
+const GOLDEN_FEAST = { atTable: '38fad26a', atDawn: 'c2785a32', after: 'adafb413' };
 
 test('秋社点菜长回放：乱玩到秋社挑菜让菜，跨日继续走，两次存档相同', () => {
   const run = () => {
