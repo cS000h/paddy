@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import path from 'node:path';
 import { createGame } from '../../src/port/game.js';
 import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, stocked, STOVE } from '../helpers.js';
-import { root, launch, serve, frames, shot, tap, until } from './browser.js';
+import { built, launch, serve, frames, shot, tap, until } from './browser.js';
 
 const GUEST = 'passer.gourmet';
 
@@ -15,7 +14,7 @@ function eve() {
   while (game.ask('clock').day < 37) must(game, 'sleep');
   game = stocked(game, { newRice: 3, pork: 3, ginger: 3, wood: 3 });
   const saved = structuredClone(game.save());
-  // 固定秋社前夜的预报和种子，让清早抽到老食客和采药人。过客抽签规则改动后要重新找种子。
+  // 固定秋社前夜的预报和种子，让清早抽到老食客和采药人；tests/L2-rules/passers.test.js 也核对这份准备。过客抽签规则改动后要重新找种子。
   saved.state.world.weather.tomorrow = 'cloudy';
   saved.state.world.meta.seed = 1100098424;
   game = createGame({ saved, debug: true });
@@ -261,14 +260,7 @@ test('秋社过客循香走来、接碗道谢、坐下吃完并离场，离场�
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const out = '.cache/159-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   for (const touch of [false, true]) await checkFeastPasser(browser, server.address().port, touch);
 });
