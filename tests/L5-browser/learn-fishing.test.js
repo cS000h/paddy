@@ -1,23 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { KEY } from '../../src/platform/storage.js';
-import { root, launch, serve, frames, until, shot, tap } from './browser.js';
+import { built, launch, serve, frames, until, shot, tap } from './browser.js';
 import { newGame, settle, must } from '../helpers.js';
 
 test('从院门和秋社直达入口找老周，桌面和横屏触控都在真钓点学会', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const dir = path.join(root, '.cache', '272-build');
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(dir);
+  const server = await serve(built());
   t.after(() => server.close());
   const g = newGame(1);
   settle(g);
