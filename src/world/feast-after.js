@@ -1,4 +1,5 @@
 import { BANQUET_AFTER as timing, BANQUET_LINES as words } from '../content/banquet.js';
+import { feastUi } from '../content/feast-flow.js';
 import { showEmote } from './emotes.js';
 
 const hash = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
@@ -8,8 +9,8 @@ export function createFeastAfter(scene, laid) {
   let beat = 0;
   let cue = null;
   return {
-    frame(breath, active) {
-      if (!active) {
+    frame(breath, phase) {
+      if (!feastUi(phase, 'chatter')) {
         next = null;
         cue = null;
         return;
@@ -28,8 +29,9 @@ export function createFeastAfter(scene, laid) {
       showEmote(scene, actor, 'dots');
     },
     pose: id => (cue?.id === id ? cue.pose : 'rest'),
-    open(view, reason) {
-      if (!view?.open || !view.result || reason !== words.done) return false;
+    open(view, reason, phase) {
+      if (!feastUi(phase, 'afterDialog') || !view?.open || !view.result || reason !== words.done)
+        return false;
       scene.deps.shell.set({ modal: { kind: 'feastAfter' } });
       return true;
     },
