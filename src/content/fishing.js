@@ -8,7 +8,7 @@ export { FISH_THINGS, FISH_JUNK, FOUND_OWNERS } from './fish-catch.js';
  * 十三种鱼。头六种是原有的，后七种出自 Gemini G-09（查了江南溪河里浮漂钓得上来的）。
  *   item    物品编号（见 content/pantry.js，各种鱼下锅、送人都算「鱼」）
  *   len     长短（寸）：[最短, 最长]，多半偏短
- *   window  咬钩后留给你提竿的工夫（毫秒），本事好的再宽一点
+ *   window  咬钩后留给你提竿的工夫（毫秒）
  *   nods    咬钩前浮漂轻点几下：[最少, 最多]；gap 点得多急（两下之间隔多久的倍数）
  *   first   浮漂落下后多久头一回有动静（倍数；翘嘴漂还没站稳就来抢）
  *   bite    咬钩时浮漂怎么动：sink 沉下去，drag 拖着走，lift 往上送（鳊鱼）
@@ -155,7 +155,6 @@ export const FLOAT = Object.freeze({
   gap: [500, 1300], // 两下之间隔多久
   bite: [600, 1400], // 最后一下之后多久咬钩
   idle: [3000, 5000], // 没有鱼来，等多久收竿
-  skill: 30, // 采集本事每一级，咬钩的工夫宽多少
   thing: 450, // 拉上来的不是鱼时，咬钩留给你提竿的工夫
   thingNods: [0, 2],
 });
