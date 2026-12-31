@@ -7,6 +7,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createGame } from '../../src/port/game.js';
 import { FIRST_SHEET } from '../../src/shell/settle.js';
+import { ITEMS } from '../../src/content/items.js';
 import { daylight } from '../../src/art/daylight.js';
 import { KEY } from '../../src/platform/storage.js';
 import { CHROME, until } from './browser.js';
@@ -261,7 +262,7 @@ test('离线小屋读档即呈雨夜，早雾散去时室内曝光逐步改变',
   }
 });
 
-test('点阿满预览不涨关系；他今天想要什么在「买卖」里说得出来', async () => {
+test('点阿满预览不涨关系；他今天想要什么在「还有」里说得出来', async () => {
   const game = createGame({ seed: 1 });
   game.dispatch('origin.settle', FIRST_SHEET);
   assert.ok(game.dispatch('sleep', {}).ok);
@@ -302,11 +303,14 @@ test('点阿满预览不涨关系；他今天想要什么在「买卖」里说�
         await page.evaluate(() => window.__dao.game.ask('bonds').find(b => b.id === 'aman').known),
         0,
       );
-      await click('[data-group="买卖"]');
+      await click('[data-group="还有"]');
       await click('[data-key^="wants."]');
       const wants = await page.evaluate(() => window.__dao.game.ask('neighbor.wants', 'aman'));
       assert.ok(wants.items.length > 0);
       await page.locator('.npc-bubble .unsaid').waitFor({ state: 'detached' });
+      const bubble = await page.locator('.npc-bubble').innerText();
+      for (const id of wants.items)
+        assert.ok(bubble.includes(ITEMS[id].name), `阿满应该说出今天要的${ITEMS[id].name}`);
       await page.screenshot({ path: path.join(root, '.cache', 'npc-wants-' + width + '.png') });
       assert.deepEqual(errors, []);
       await ctx.close();

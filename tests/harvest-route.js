@@ -15,7 +15,8 @@ export async function harvestRoute({ ask, dispatch, step, reap }) {
   }
   const day = await ask('clock');
   assert.equal(day.day, 38);
-  assert.equal(day.minute, 360);
+  // 浏览器里钟按真实时间走，机器慢时到这儿已过了几刻。
+  assert.ok(day.minute >= 360 && day.minute < 420, `第 38 日 ${day.minute} 分`);
   const paddy = await ask('paddy');
   assert.equal(paddy.stage, 'ripe');
   assert.deepEqual(

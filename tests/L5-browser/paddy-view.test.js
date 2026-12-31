@@ -1,27 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createGame } from '../../src/port/game.js';
 import { FIRST_SHEET } from '../../src/shell/settle.js';
 import { KEY } from '../../src/platform/storage.js';
 import { walkable, MAPS } from '../../src/content/maps/index.js';
-import { root, launch, serve, frames, until, onScreen, performed } from './browser.js';
+import { built, root, launch, serve, frames, until, onScreen, performed } from './browser.js';
 import { must } from '../helpers.js';
 
 test('水田阶段与割痕真实入画；桌面与手机横屏从割到舂，旧档站桶臼不会卡', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const outDir = '.cache/103-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, outDir));
+  const server = await serve(built());
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port + '/?debug';
   const dir = path.join(root, '.cache', '103-shots');
