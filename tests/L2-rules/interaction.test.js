@@ -3,6 +3,8 @@ import test from 'node:test';
 import { createGame } from '../../src/port/game.js';
 import { RESIDENT_MENU as MENU } from '../../src/content/encounters.js';
 import { LEDGER_GROUP } from '../../src/content/debts.js';
+import { ITEMS } from '../../src/content/items.js';
+import { FIRST_SHEET } from '../../src/shell/settle.js';
 import { SCENE_GROUP } from '../../src/content/scenes.js';
 import { FIELD, HOME, must, newGame, plant, settle, stocked } from '../helpers.js';
 
@@ -148,4 +150,23 @@ test('特殊看畦组保留原入口和地块坐标，不混进还有', () => {
   assert.equal(plot.group, '请他看一畦');
   assert.deepEqual(plot.plot, { x: FIELD.x, y: FIELD.y });
   assert.ok(top(rows).length <= MENU.limit);
+});
+
+test('阿满第二天点开接话：当天要的东西收在「还有」里，点开说得出来', () => {
+  const g = newGame(1);
+  must(g, 'origin.settle', FIRST_SHEET);
+  must(g, 'sleep');
+  const at = where(g, 'aman');
+  const before = g.save();
+  const rows = g.ask('interaction.options', 'aman', at);
+  assert.deepEqual(g.save(), before);
+  assert.ok(top(rows).includes(MENU.more));
+  const wantsRow = rows.find(row => row.key.startsWith('wants.'));
+  assert.ok(wantsRow, '阿满有问当天需求的入口');
+  assert.equal(wantsRow.group, MENU.more);
+  assert.match(wantsRow.label, /^买卖：/);
+  assert.equal(wantsRow.command, undefined);
+  const wants = g.ask('neighbor.wants', 'aman');
+  assert.ok(wants.items.length > 0);
+  for (const id of wants.items) assert.ok(wantsRow.line.includes(ITEMS[id].name));
 });
