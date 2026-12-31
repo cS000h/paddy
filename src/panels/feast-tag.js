@@ -1,12 +1,13 @@
 import { BANQUET_LINES as words } from '../content/banquet.js';
+import { feastUi } from '../content/feast-flow.js';
 import { PEOPLE } from '../content/people.js';
 import { feastDishImg } from './stove-picture.js';
 import { esc } from './html.js';
 
-export function renderFeastTag(node, root, state) {
+export function renderFeastTag(node, root, state, phase) {
   const dish = state?.dish;
   const anchor = state?.anchor;
-  node.hidden = !dish || !anchor;
+  node.hidden = !feastUi(phase, 'picker') || !dish || !anchor;
   if (node.hidden) return;
   const owner = state.hero === dish.by ? words.ownDish : PEOPLE[dish.by].name + words.homeDish;
   const portion =

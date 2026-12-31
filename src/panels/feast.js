@@ -1,4 +1,5 @@
 import { PEOPLE } from '../content/people.js';
+import { feastAllows } from '../content/feast-flow.js';
 import { RECIPES } from '../content/recipes.js';
 import { button, esc } from './html.js';
 import { heroPortraitUrl } from './icons.js';
@@ -24,7 +25,7 @@ function dishPicture(dish) {
   return servedImg({ ...dish, method, items, spices });
 }
 
-export function feastView({ result }, game) {
+export function feastView({ result }, game, _here, _voiceLine, _voiceAlias, phase) {
   const hero = game.ask('hero').id;
   const brought = game.ask('banquet').dishes.filter(d => d.by === hero);
   const tastedIds = new Set(
@@ -84,6 +85,6 @@ export function feastView({ result }, game) {
     </section>
     <footer class="feast-card-foot">
       <p>${eaten.length ? `同席尝了：${join(eaten)}` : '和乡亲们一同坐了坐。'}</p>
-      ${button('close', '起身', { cls: 'feast-card-close' })}
+      ${feastAllows(phase, 'close') ? button('close', '起身', { cls: 'feast-card-close' }) : ''}
     </footer>`;
 }
