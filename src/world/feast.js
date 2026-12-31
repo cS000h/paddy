@@ -1,5 +1,6 @@
 import { tea, TEA_FEAST_DEFAULT, TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { BANQUET_LINES } from '../content/banquet.js';
+import { feastAllows, feastOpen, feastPhase, feastUi } from '../content/feast-flow.js';
 import { STAGE_TEXT } from '../content/feast-stage.js';
 import { findPath, TILE } from './logic.js';
 import { frameOf } from './textures.js';
@@ -15,6 +16,7 @@ import { createFeastPicker, feastSurface, seatAtPixel, seatAtTile } from './feas
 const same = (a, b) => a?.x === b?.x && a?.y === b?.y;
 const quiet = {
   open: () => false,
+  phase: () => 'closed',
   sync() {},
   frame() {},
   onFacts() {},
@@ -47,14 +49,33 @@ export function createFeast(scene) {
   const picker = createFeastPicker(scene, scenery, laid, hero, sync);
   const stageCamera = feastStageCamera(scene);
   const warmup = createFeastWarmup(scene, scenery);
-  const offCancel = intents.on('cancel', () => !shell.paused() && picker.close());
-  let session,
-    playing,
-    stage,
-    heroChair,
-    wasOpen = false;
+  const offCancel = intents.on(
+    'cancel',
+    () => !shell.paused() && feastAllows(currentPhase(), 'cancel') && picker.close(),
+  );
+  let session, playing, stage;
   let breath = 0;
   let heroAway = false;
+
+  function currentPhase() {
+    return feastPhase({
+      open: session?.open === true,
+      picker: !!picker.active(),
+      staging: !!stage,
+      result: !!session?.result,
+      modal: shell.get().modal?.kind,
+      minute: session?.result ? game.ask('clock').minute : 0,
+    });
+  }
+
+  function publishPhase() {
+    const phase = currentPhase();
+    const stageUi = feastUi(phase, 'stage');
+    const state = shell.get();
+    if (state.feastPhase === phase && state.feastStage === stageUi) return phase;
+    shell.set({ feastPhase: phase, feastStage: stageUi });
+    return phase;
+  }
 
   function costume(actor, chair, pose) {
     actor.sprite.setPosition(chair.px, chair.py + 5);
@@ -71,7 +92,8 @@ export function createFeast(scene) {
   }
 
   function updateActors(view) {
-    const here = stage
+    const film = feastUi(currentPhase(), 'stage');
+    const here = film
       ? null
       : new Set(
           game
@@ -105,25 +127,26 @@ export function createFeast(scene) {
         actor.setVisible(true);
       }
       actor.dir = spot.dir;
-      costume(actor, spot, stage ? stage.pose(actor.id) : after.pose(actor.id));
+      costume(actor, spot, film ? stage.pose(actor.id) : after.pose(actor.id));
       laid.set(actor.id, spot);
     }
 
     const seat = picker.active()?.chair ?? TEA_FEAST_SEATS[view.result?.playerSeat];
-    heroChair = !heroAway && same(seat, scene.player.tile) ? seat : null;
-    if (heroChair) costume(scene.player, heroChair, stage ? stage.pose(hero) : 'rest');
-    else if (wasOpen) stand(scene.player);
+    if (!heroAway && same(seat, scene.player.tile))
+      costume(scene.player, seat, film ? stage.pose(hero) : 'rest');
+    else stand(scene.player);
   }
   function sync() {
     const active = picker.active();
     const view = active ? game.ask('banquet', active.at, { seat: active.seat }) : table();
     if (active && !view.open) return picker.close();
+    const wasOpen = session?.open === true;
     const changed = wasOpen !== view.open;
-    if (wasOpen && !view.open && playing) finish(false);
     session = view;
+    if (wasOpen && !view.open && playing) finish(false);
     if (view.open || changed) updateActors(view.open ? view : { ...view, seats: [] });
-    wasOpen = view.open;
     draw(playing ? playing.count : 0);
+    publishPhase();
   }
 
   function draw(count = 0) {
@@ -145,12 +168,14 @@ export function createFeast(scene) {
     scenery.clearBite();
     scene.busy = false;
     scene.hintKey = '';
-    shell.set({ toast: null, feastStage: false });
+    shell.set({ toast: null });
     scenery.render(!!session?.open, feastPortions(last.dishes, last.bites, last.bites.length));
     updateActors(session ?? { seats: [] });
     scene.updateHint();
-    if (card)
+    if (card) {
       shell.set({ modal: { kind: 'feastResult', result: last.result, brought: last.brought } });
+      publishPhase();
+    }
     return true;
   }
 
@@ -167,12 +192,13 @@ export function createFeast(scene) {
         open: session.open,
         seats: session.seats,
         dishes: session.dishes,
-        quiet: !!picker.active() || !!session.result,
+        quiet: feastUi(currentPhase(), 'picker') || !!session.result,
         breath,
       });
     }
-    after.frame(breath, !!session?.result && !stage && !picker.active());
+    after.frame(breath, currentPhase());
     if (session) updateActors(session);
+    publishPhase();
   }
 
   function onFacts(facts) {
@@ -202,17 +228,20 @@ export function createFeast(scene) {
       hero: r.who,
       dishes: session.dishes,
       seats: seated,
+      phase: currentPhase,
       onPortions: count => draw(count),
       onDone: () => finish(true),
     });
     stageCamera.open();
     scene.player.stop();
     scene.busy = true;
-    shell.set({ toast: null, feastStage: true });
+    shell.set({ toast: null });
+    publishPhase();
     shell.toast(STAGE_TEXT.open, false, true);
     scene.updateHint();
     stage.frame(0);
     updateActors(session);
+    publishPhase();
   }
 
   function choose() {
@@ -230,9 +259,15 @@ export function createFeast(scene) {
   }
 
   function hint() {
-    if (stage || playing) return null;
+    const phase = currentPhase();
+    if (feastUi(phase, 'stage')) return null;
     const h = choose();
-    if (h.open && session?.result && h.reason === BANQUET_LINES.done) {
+    if (
+      feastUi(phase, 'afterDialog') &&
+      h.open &&
+      session?.result &&
+      h.reason === BANQUET_LINES.done
+    ) {
       const text = BANQUET_LINES.afterTitle;
       return { text, verb: text, ok: true };
     }
@@ -247,8 +282,10 @@ export function createFeast(scene) {
   function use(index = -1) {
     const here = scene.player.tile;
     const seat = TEA_FEAST_SEATS[index] ?? TEA_FEAST_SEATS[TEA_FEAST_DEFAULT];
+    const phase = currentPhase();
+    if (!feastAllows(phase, 'use')) return false;
     const start = choose();
-    if (after.open(session, start.reason)) return true;
+    if (after.open(session, start.reason, phase)) return true;
     if (!start.open || (session.result && start.reason)) return scene.refuse(start.reason);
     const done = () => {
       scene.player.face(seat.dir);
@@ -271,7 +308,7 @@ export function createFeast(scene) {
 
   function linger(arrived) {
     const seat = TEA_FEAST_SEATS[session?.result?.playerSeat];
-    if (!session?.open || !seat || stage || picker.active()) return false;
+    if (!feastAllows(currentPhase(), 'linger') || !seat) return false;
     const player = scene.player;
     const here = player.tile;
     const path = findPath(
@@ -298,12 +335,18 @@ export function createFeast(scene) {
 
   function tap(wx, wy) {
     const seat = seatAtPixel(wx, wy);
-    if (!session?.open || (seat < 0 && !feastSurface(wx, wy))) return false;
+    if (
+      !feastAllows(currentPhase(), 'use') ||
+      !session?.open ||
+      (seat < 0 && !feastSurface(wx, wy))
+    )
+      return false;
     use(seat);
     return true;
   }
   return {
-    open: () => session?.open === true,
+    open: () => feastOpen(currentPhase()),
+    phase: currentPhase,
     target(x, y) {
       const seat = seatAtTile(x, y);
       return session?.open && (seat >= 0 || feastSurface((x + 0.5) * TILE, (y + 0.5) * TILE))
@@ -319,20 +362,17 @@ export function createFeast(scene) {
     tap,
     hint,
     use,
-    skip: () => (stage ? stage.skip() : finish()),
-    staging: () => !!stage,
-    nudge: () => stage?.nudge?.(),
+    skip: () => (feastAllows(currentPhase(), 'skip') ? (stage ? stage.skip() : finish()) : false),
+    staging: () => feastUi(currentPhase(), 'stage'),
+    nudge: () => (feastAllows(currentPhase(), 'nudge') ? stage?.nudge?.() : false),
     pick: picker.tap,
     confirm: picker.confirm,
     seated: v => laid.has(v.id),
-    quiet: () => !!picker.active() || !!stage,
+    quiet: () => feastUi(currentPhase(), 'hush'),
     speaker: () => stage?.speaker?.() ?? null,
     destroy() {
       offCancel();
-      if (stage || playing) {
-        stageCamera.close();
-        shell.set({ feastStage: false });
-      }
+      stageCamera.close();
       stage?.clear();
       stage = null;
       playing = null;
@@ -340,7 +380,7 @@ export function createFeast(scene) {
       picker.close();
       laid.clear();
       scenery.destroy();
-      heroChair = null;
+      shell.set({ feastPhase: 'closed', feastStage: false });
     },
   };
 }

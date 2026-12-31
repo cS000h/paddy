@@ -1,6 +1,7 @@
 import { feastTableSize } from '../art/feast-table.js';
 import { feastTeaCups } from '../art/feast-tea.js';
 import { BANQUET, BANQUET_LINES as words } from '../content/banquet.js';
+import { feastAllows } from '../content/feast-flow.js';
 import { BODY } from '../content/body.js';
 import { TEA_FEAST_CENTER, TEA_FEAST_SEATS } from '../content/maps/village.js';
 import { DEPTH } from './depth.js';
@@ -100,7 +101,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     return true;
   }
   function confirm() {
-    if (!current || shell.paused()) return false;
+    if (!current || shell.paused() || !feastAllows('pick', 'confirm')) return false;
     const { at, picks, give } = current;
     if (!picks.length && !give && !current.warned) {
       current.warned = true;
@@ -136,7 +137,7 @@ export function createFeastPicker(scene, scenery, laid, hero, onChange) {
     }
   }
   function tap(x, y) {
-    if (!current || shell.paused()) return false;
+    if (!current || shell.paused() || !feastAllows('pick', 'pick')) return false;
     const { dishes, seats } = view();
     const dish = dishes.find(d => d.id === current.focus);
     const seated = guests(seats);

@@ -1,4 +1,5 @@
 // 开席放映播放器：按 feastFilm 时间轴推进举杯、近夹远递、碰筷、见底与收尾。
+import { FEAST_PHASES, feastAllows, feastUi } from '../content/feast-flow.js';
 import { BANQUET_STAGE, STAGE_TEXT } from '../content/feast-stage.js';
 import { showEmote } from './emotes.js';
 import { feastPickMarks } from './feast-pick-marks.js';
@@ -11,12 +12,13 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
   const marks = feastPickMarks(scene);
   const onPortions = hooks.onPortions || (() => {});
   const onDone = hooks.onDone || (() => {});
+  const phase = hooks.phase || (() => 'film');
+  const heroWait = FEAST_PHASES.film.timeout.wait;
   const seatOf = new Map(seats.map(s => [s.id, s]));
 
   let elapsed = 0;
   let waiting = null;
   let waited = -1;
-  let finished = false;
   let entered = -1;
   let raiseToastFired = false;
   let biteReplyFired = -1;
@@ -83,8 +85,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
   }
 
   function finish() {
-    if (finished) return false;
-    finished = true;
+    if (!feastUi(phase(), 'stage')) return false;
     speakerId = null;
     scenery.clearBite();
     onDone();
@@ -92,7 +93,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
   }
 
   function nudge() {
-    if (!waiting) return false;
+    if (!waiting || !feastAllows(phase(), 'nudge')) return false;
     waiting = null;
     marks.clear();
     shell.set({ toast: null });
@@ -104,10 +105,10 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
     clear: marks.clear,
     progress: () => ({ elapsed, waiting: waiting && { ...waiting } }),
     frame(delta) {
-      if (finished) return;
+      if (!feastUi(phase(), 'stage')) return;
       if (waiting) {
         waiting.since += delta;
-        if (waiting.since >= BANQUET_STAGE.heroWait) nudge();
+        if (waiting.since >= heroWait) nudge();
         return;
       }
       const next = elapsed + delta;
@@ -153,7 +154,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       if (elapsed >= film.total) finish();
     },
     pose(id) {
-      if (finished || waiting || entered < activeIndex()) return 'rest';
+      if (!feastUi(phase(), 'stage') || waiting || entered < activeIndex()) return 'rest';
       const idx = activeIndex();
       if (idx < 0) return 'rest';
       const seg = film.segments[idx];
@@ -173,7 +174,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       return 'rest';
     },
     skip() {
-      if (finished) return false;
+      if (!feastAllows(phase(), 'skip')) return false;
       waiting = null;
       marks.clear();
       elapsed = film.total;
@@ -189,7 +190,7 @@ export function createFeastStage(scene, scenery, film, hooks = {}) {
       shell.set({ toast: null });
       return finish();
     },
-    done: () => finished,
+    done: () => !feastUi(phase(), 'stage'),
     speaker: () => actorOf(speakerId),
   };
 }

@@ -1,6 +1,7 @@
 // 茶摊过客的上桌外演出；点选、占格与绘制都以同一位小人的可见状态为准。
 import { FEASTS } from '../content/almanac.js';
 import { dateOf } from '../content/calendar.js';
+import { feastOpen, feastUi } from '../content/feast-flow.js';
 import { PASSER_STAGE } from '../content/feast-stage.js';
 import {
   tea,
@@ -82,6 +83,8 @@ export function createFeastVisitors(scene) {
     }
   }
 
+  const phase = () => scene.feast?.phase?.() ?? 'closed';
+
   function today() {
     const { season, dayOfSeason } = dateOf(scene.today ?? game.ask('clock').day);
     return (
@@ -94,7 +97,7 @@ export function createFeastVisitors(scene) {
   function attach(actor, spot) {
     updateDay();
     if (cast.has(actor)) return true;
-    if (!today() || !actor.visitor.pid || !scene.feast?.open()) return false;
+    if (!today() || !actor.visitor.pid || !feastOpen(phase())) return false;
     actor.feastAnchor = spot;
     const state = passerStage(null, {
       done: actor.visitor.done || memory.gone.has(actor.id),
@@ -254,13 +257,14 @@ export function createFeastVisitors(scene) {
     gone: id => today() && memory.gone.has(id),
     frame(delta) {
       updateDay();
-      const open = today() && scene.feast?.open();
+      const now = phase();
+      const open = today() && feastOpen(now);
       if (open && !stools.length) stools = TEA_PASSER_SEATS.map(s => passerStool(scene, s));
       if (!open && stools.length && ![...cast.values()].some(o => o.seat)) {
         stools.forEach(s => s.destroy());
         stools = [];
       }
-      const quiet = !!scene.feast?.quiet?.();
+      const quiet = feastUi(now, 'hush');
       // 接过饭的对话仍在时留着道谢，合上小窗后，气泡和爱心才能在景里看见。
       if (shell.paused()) return;
       const dt = Math.min(0.05, delta / 1000);
