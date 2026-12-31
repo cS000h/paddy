@@ -14,6 +14,7 @@ import { HUD_HTML, renderHud, syncToolbar, syncStamp } from './hud.js';
 import { feastBar, feastStamp } from './feast-bar.js';
 import { harvestStepView, journalView, nextStepView } from './journal.js';
 import { STAGE_TEXT } from '../content/feast-stage.js';
+import { feastAllows, feastUi } from '../content/feast-flow.js';
 import { PEOPLE } from '../content/people.js';
 import { CHRONICLE_PAGE, createChronicle } from './chronicle.js';
 import { offlineVoiceLine } from '../shell/voice.js';
@@ -95,6 +96,7 @@ export function createPanels({
   let seenLedger = game.ask('ledger').at(-1)?.seq || 0;
   let seed = shell.get().seed;
   let shownModal = null; // 画在纸上的是哪一个小窗（同一个就不重画，免得滚动位置跳回顶上）
+  let shownPhase = null; // 小窗内容也可能按阶段表变（比如席间小结的“起身”），阶段变了要重画
   let finishTyping = () => {};
   let nextTimer = 0;
 
@@ -178,13 +180,15 @@ export function createPanels({
     el.modal.hidden = !modal;
     if (!modal) {
       shownModal = null;
+      shownPhase = null;
       finishTyping();
       return void (el.modal.innerHTML = '');
     }
-    if (modal === shownModal && !force) return;
+    if (modal === shownModal && state.feastPhase === shownPhase && !force) return;
     const sameKind = shownModal?.kind === modal.kind;
     const sameLine = sameKind && shownModal?.line === modal.line;
     shownModal = modal;
+    shownPhase = state.feastPhase;
     // 落脚单只有上半张纸滚动，挑性子重绘时不能把玩家送回页首。
     const origin = modal.kind === 'origin';
     const scrollArea = origin ? '.settle-body' : '.sheet';
@@ -193,7 +197,7 @@ export function createPanels({
     const keep = force || (sameKind && origin) ? scroller?.scrollTop : 0;
     try {
       el.modal.className = 'modal ' + placementOf(modal);
-      el.modal.innerHTML = modalView(modal, game, here(), voiceLine, voiceAlias);
+      el.modal.innerHTML = modalView(modal, game, here(), voiceLine, voiceAlias, state.feastPhase);
       // 同一张纸上换衣、翻页或买东西时，保留纸的位置，只在打开时演入场。
       const sheet = /** @type {HTMLElement} */ (el.modal.firstElementChild);
       if (sameKind) sheet.style.animation = 'none';
@@ -213,10 +217,14 @@ export function createPanels({
 
   function renderShell(state) {
     veil.style.opacity = state.veil;
-    el.seedBar.hidden = !state.seedBar || !!state.modal || state.feastStage || !!state.feastPick;
+    const phase = state.feastPhase;
+    const showStage = feastUi(phase, 'stage');
+    const showSkip = feastAllows(phase, 'skip');
+    const showPick = feastUi(phase, 'picker') && !!state.feastPick;
+    el.seedBar.hidden = !state.seedBar || !!state.modal || showStage || showPick;
     if (!el.seedBar.hidden) fill(el.seedBar, seedBar(game, here()));
-    root.classList.toggle('feast-stage', state.feastStage);
-    el.feastSkip.hidden = !state.feastStage;
+    root.classList.toggle('feast-stage', showStage);
+    el.feastSkip.hidden = !showSkip;
     if (state.journal !== journalOpen) {
       journalOpen = state.journal;
       if (journalOpen) chronicleShown = CHRONICLE_PAGE;
@@ -231,16 +239,16 @@ export function createPanels({
     root.classList.toggle('drawer-open', drawer);
     el.toolbar.inert = !!state.modal || drawer;
     el.stick.hidden = el.do.hidden = !touch() || !!state.modal || drawer;
-    el.feastPick.hidden = !state.feastPick || !!state.modal || drawer;
-    if (!el.feastPick.hidden) fill(el.feastPick, feastBar(state.feastPick, touch()));
-    renderFeastTag(el.feastTag, root, el.feastPick.hidden ? null : state.feastPick);
-    el.hint.hidden = !!state.feastPick || !state.hint || !!state.modal || touch();
+    el.feastPick.hidden = !showPick || !!state.modal || drawer;
+    if (!el.feastPick.hidden) fill(el.feastPick, feastBar(state.feastPick, touch(), phase));
+    renderFeastTag(el.feastTag, root, el.feastPick.hidden ? null : state.feastPick, phase);
+    el.hint.hidden = showPick || !state.hint || !!state.modal || touch();
     if (state.hint) {
       el.hint.className = 'hint' + (state.hint.ok ? '' : ' no');
       const html = esc(state.hint.text) + (state.hint.ok ? '<kbd>空格</kbd>' : '');
       fill(el.hint, html);
     }
-    syncStamp(el.do, state.feastPick ? feastStamp : state.hint);
+    syncStamp(el.do, showPick ? feastStamp : state.hint);
     syncToolbar(el, state);
     renderModal(state);
     if (state.modal?.kind === 'notes' && !el.modal.contains(document.activeElement))
@@ -322,7 +330,7 @@ export function createPanels({
     },
     dismiss: () => shell.set({ modal: null }),
     close: () => shell.set({ modal: null }),
-    feastSkip: () => shell.get().feastStage && skipFeast(),
+    feastSkip: () => feastAllows(shell.get().feastPhase, 'skip') && skipFeast(),
     book: () => intents.emit('book'),
     feastCancel: () => intents.emit('cancel'),
     feastConfirm: () => intents.emit('act'),
@@ -391,7 +399,7 @@ export function createPanels({
     }
   });
   const offCancel = intents.on('cancel', () => {
-    if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');
+    if (feastAllows(shell.get().feastPhase, 'skip')) return run(LOCAL.feastSkip, 'feastSkip');
     const modal = shell.get().modal;
     if (modal && closesOnBackdrop(modal)) shell.set({ modal: null });
     else if (shell.get().seedBar) shell.set({ seedBar: false });
