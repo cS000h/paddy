@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/port/game.js';
-import { newGame, must, refused, carried } from '../helpers.js';
+import { newGame, must, refused, carried, settle, stocked } from '../helpers.js';
 import { ITEMS } from '../../src/content/items.js';
 import { MODIFIERS } from '../../src/content/modifiers.js';
 import { ON_MAP } from '../../src/content/people.js';
@@ -140,6 +140,29 @@ test('集日来四位，平常日子准来一位、六成再来一位；同一�
   }
   assert.ok(fair > 5);
   assert.ok(plain / plainDays > 1.4 && plain / plainDays < 1.8, String(plain / plainDays));
+});
+
+test('秋社过客浏览器测试的固定种子仍抽到老食客和采药人，并站在茶摊的固定位置', () => {
+  // tests/L5-browser/feast-passers.test.js 的 eve() 照同一份存档准备；抽签规则改动后在这里先挡住，不用等浏览器测试。
+  let game = newGame(42);
+  settle(game);
+  while (game.ask('clock').day < 37) must(game, 'sleep');
+  game = stocked(game, { newRice: 3, pork: 3, ginger: 3, wood: 3 });
+  const saved = structuredClone(game.save());
+  saved.state.world.weather.tomorrow = 'cloudy';
+  saved.state.world.meta.seed = 1100098424;
+  game = createGame({ saved, debug: true });
+  must(game, 'sleep');
+  assert.equal(game.ask('clock').day, 38);
+  const w = game.save().state.world;
+  assert.equal(w.weather.today, 'cloudy');
+  assert.deepEqual(
+    w.passers.today.map(p => [p.id, p.map, p.x, p.y, p.dir]),
+    [
+      ['gourmet', 'tea', 16, 14, 'down'],
+      ['herbseller', 'tea', 12, 15, 'right'],
+    ],
+  );
 });
 
 test('挑嘴老食客：接下点菜，端上一盘好菜，赏钱、称号，第二天村里提起、茶摊传开', () => {

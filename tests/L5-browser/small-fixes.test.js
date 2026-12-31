@@ -1,24 +1,14 @@
 // L5-17：掌火前校验、空动作面板提示、手里的东西没了就松手、矮屏及竖屏旋转态下全村地图完整显示。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
-import { root, launch, serve, open, until, tap, frames } from './browser.js';
+import { built, launch, serve, open, until, tap, frames } from './browser.js';
 import { MAPS, walkable } from '../../src/content/maps/index.js';
 import { SEARCH_KINDS } from '../../src/content/search.js';
 
-const outDir = path.join(root, '.cache', 'test-small-fixes');
-
 test('掌火前校验体力、空棋桌提示、东西没了就松手、矮屏与旋转态全村地图不裁切', async t => {
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', outDir],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
-  const server = await serve(outDir);
+  const server = await serve(built());
   const port = server.address().port;
   try {
     // 1 & 2：640×300 下测体力不足点掌火与空棋桌面板

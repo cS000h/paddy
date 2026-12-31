@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { KEY } from '../../src/platform/storage.js';
 import { newGame, settle, must } from '../helpers.js';
-import { root, launch, serve, frames, shot, until } from './browser.js';
+import { built, launch, serve, frames, shot, until } from './browser.js';
 
 const at = { x: 7, y: 21, dir: 'right' };
 
@@ -12,14 +10,7 @@ test('夏季自动播黄瓜，小条换种后播另一种', async t => {
   const browser = await launch();
   if (!browser) return t.skip('本机没有可用的 Chrome');
   t.after(() => browser.close());
-  const out = '.cache/67-browser';
-  const built = spawnSync(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'build', '--outDir', out],
-    { cwd: root, encoding: 'utf8' },
-  );
-  assert.equal(built.status, 0, built.stdout + built.stderr);
-  const server = await serve(path.join(root, out));
+  const server = await serve(built());
   t.after(() => server.close());
   const game = newGame();
   settle(game);

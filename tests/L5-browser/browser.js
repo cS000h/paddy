@@ -1,11 +1,11 @@
-// L5 浏览器测试共用的几样：本机 Chrome、伺服 dist/ 的小服务器、让引擎走几帧、用意图点一格。
+// L5 浏览器测试共用的几样：本机 Chrome、构建一份来伺服、让引擎走几帧、用意图点一格。
+import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const dist = path.join(root, 'dist');
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -25,13 +25,35 @@ export async function launch() {
   try {
     const { chromium } = await import('playwright-core');
     return await chromium.launch(CHROME);
-  } catch {
+  } catch (error) {
+    // 本机没装 Chrome 就跳过；自动检查里必须有，不能一条没跑也显示通过
+    if (process.env.CI) throw error;
     return null;
   }
 }
 
-/** 伺服一个构建目录（默认 dist/；并行的测试各自构建到别处，免得互相覆盖）。 */
-export function serve(dir = dist) {
+/** 把游戏构建到 dir。tools/test.mjs 在浏览器测试开跑前调一回，各文件共用那一份。 */
+export function build(dir) {
+  const made = spawnSync(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', 'build', '--outDir', dir, '--emptyOutDir'],
+    { cwd: root, encoding: 'utf8' },
+  );
+  if (made.status !== 0) throw new Error('构建失败：\n' + made.stdout + made.stderr);
+  return dir;
+}
+
+let own = null;
+/**
+ * 构建好的目录。用 npm run test:browser 跑，就是大家共用的那一份（DAO_BUILT）；
+ * 单独跑一个文件，每回都重新构建一份自己的：不拿上回留下的来用，免得测的是改之前的代码。
+ */
+export const built = () =>
+  process.env.DAO_BUILT ||
+  (own ??= build(path.join(root, '.cache', 'built-' + path.basename(process.argv[1], '.js'))));
+
+/** 伺服一个目录，端口随便挑一个空的。 */
+export function serve(dir) {
   const server = createServer(async (req, res) => {
     const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = path.join(dir, name === '/' ? 'index.html' : name);
@@ -47,17 +69,34 @@ export function serve(dir = dist) {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-// 不等真实时间：直接让引擎走 n 帧（每帧 1/60 秒）。
+// 不等真实时间：直接让引擎走 n 帧（每帧 1/60 秒）。中间那些帧规则、走路、动画照算，只是不画：
+// 没有显卡的机器上画一帧要几十毫秒，走路多的测试时间全花在这上面。最后一帧照常画出来。
 export const frames = (page, n) =>
   page.evaluate(count => {
-    const game = window.__dao.world.scene().game;
+    const { world } = window.__dao;
+    const game = world.scene().game;
     let t = performance.now();
-    for (let i = 0; i < count; i++) game.step((t += 16.67), 16.67);
+    for (let i = 1; i < count; i++) {
+      game.headlessStep((t += 16.67), 16.67);
+      world.scene()?.cameras.main?.preRender(); // 镜头平时在画的时候才跟上人
+    }
+    if (count > 0) game.step(t + 16.67, 16.67);
   }, n);
+
+/** 路上碰到的小事会弹出小窗，把人拦在半道：关上接着走。返回真表示关过。 */
+export const skipEvent = page =>
+  page.evaluate(() => {
+    const { shell } = window.__dao;
+    if (shell.get().modal?.kind !== 'event') return false;
+    shell.set({ modal: null });
+    return true;
+  });
+
 /**
  * 一边让引擎走帧、一边等 check（在页面里跑）成立，最多走 most 帧。
  * 走到门口换地图、走到跟前冒出小窗这类事，不要先走死数再用 waitForFunction 等：机器慢的时候
  * 无界面 Chrome 自己的画面循环一秒只走几帧，提示、气泡这些按真实时间排队的东西会落在死数后面。
+ * 要等的不是小事、却被小事的小窗拦住时，替它关上。
  * 等不到就报出此刻的地图、站位和小窗，方便看是卡在哪儿。
  */
 export async function until(page, check, most = 3000) {
@@ -70,8 +109,24 @@ export async function until(page, check, most = 3000) {
       });
       throw new Error(`走了 ${most} 帧还没等到：${check}\n此刻：${JSON.stringify(now)}`);
     }
+    await skipEvent(page);
     await frames(page, 60);
-    await page.waitForTimeout(50);
+    await page.waitForTimeout(10); // 让按真实时间排队的气泡、提示有机会冒出来
+  }
+}
+
+/** 走到 (x, y) 站定。半道被小事拦下就再点一回。 */
+export async function walk(page, x, y, most = 3000) {
+  await tap(page, x, y);
+  for (let done = 0; ; done += 60) {
+    const at = await page.evaluate(() => {
+      const { player } = window.__dao.world.scene();
+      return { ...player.tile, still: !player.path.length };
+    });
+    if (at.still && at.x === x && at.y === y) return;
+    if (done >= most) throw new Error(`走了 ${most} 帧还没到 ${x},${y}：${JSON.stringify(at)}`);
+    if ((await skipEvent(page)) || at.still) await tap(page, x, y);
+    await frames(page, 60);
   }
 }
 
