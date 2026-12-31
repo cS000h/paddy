@@ -176,3 +176,15 @@ export const performed = page =>
   });
 
 export const shot = (page, name) => page.screenshot({ path: path.join(root, '.cache', name) });
+
+/** 按「跳过本段」直到宴席放映收尾：开席段和席间段各按一下。 */
+export async function skipFeastFilm(page, touch = false) {
+  const skip = page.locator('[data-do="feastSkip"]');
+  const result = page.getByRole('dialog', { name: '席间小结' });
+  for (let i = 0; i < 4; i++) {
+    if (await result.isVisible()) return;
+    if (await skip.isVisible()) await (touch ? skip.tap() : skip.click());
+    await page.waitForTimeout(80);
+  }
+  await result.waitFor({ timeout: 5000 });
+}

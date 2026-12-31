@@ -7,7 +7,7 @@ import { BANQUET_LINES } from '../../src/content/banquet.js';
 import { createGame } from '../../src/port/game.js';
 import { KEY } from '../../src/platform/storage.js';
 import { bestFire, must, newGame, settle, STOVE } from '../helpers.js';
-import { built, root, launch, serve, frames, onScreen, until } from './browser.js';
+import { built, root, launch, serve, frames, onScreen, until, skipFeastFilm } from './browser.js';
 import { afternoon, checkFeastService } from './feast-service.js';
 
 export async function checkFeastInteractions(t) {
@@ -339,7 +339,7 @@ export async function checkFeastInteractions(t) {
       [nearEmpty.id, lastDish.id],
     );
     assert.equal(chosen.meals[available.to][0].id, nearEmpty.id);
-    if (touch) await p.locator('[data-do="feastSkip"]').click();
+    if (touch) await skipFeastFilm(p, true);
     await result.waitFor({ timeout: 45000 });
     picksResults.push(await p.evaluate(() => window.__dao.game.ask('banquet').result));
     assert.deepEqual(picksResults.at(-1), chosen);

@@ -1,7 +1,5 @@
 #ui.feast-stage .next,
-#ui.feast-stage .vitals,
 #ui.feast-stage .toolbar,
-#ui.feast-stage .stick,
 #ui.feast-stage .do,
 #ui.feast-stage .hint,
 #ui.feast-stage .date .seal,
@@ -12,11 +10,18 @@
 #ui > .feast-skip {
   position: absolute;
   top: calc(8px + var(--safe-t));
-  right: calc(10px + var(--safe-r));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 4;
   min-height: 36px;
   padding: 4px 12px;
   background: var(--moon);
+}
+
+.narrow #ui > .feast-skip {
+  left: auto;
+  right: calc(10px + var(--safe-r));
+  transform: none;
 }
 
 .compact #ui.feast-stage .caption.band {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { TEA_FEAST_SEATS } from '../../src/content/maps/village.js';
 import { FIRE } from '../../src/content/cook-fire.js';
 import { bestFire, must, newGame, settle, stocked, STOVE } from '../helpers.js';
-import { frames, until } from './browser.js';
+import { frames, until, skipFeastFilm } from './browser.js';
 
 export function afternoon(burnt = false, empty = false) {
   let g = newGame(burnt ? 9 : 42);
@@ -146,7 +146,7 @@ export async function checkFeastService({
   );
   assert.ok(smaller, '同一口公锅按回放真实减量');
   await capture('3b-pot-depleted');
-  if (touch) await p.locator('[data-do="feastSkip"]').click();
+  if (touch) await skipFeastFilm(p, true);
   await result.waitFor({ timeout: 45000 });
   assert.match(await result.locator('.feast-card-name b').textContent(), /社饭/);
   assert.equal(await result.locator('.feast-chip.festive').textContent(), '应景');
@@ -188,7 +188,7 @@ export async function checkFeastService({
     );
     assert.match(await p.evaluate(() => window.__dao.shell.get().toast?.text), /火跑快了吧/);
     await capture('5-burnt');
-    await p.locator('[data-do="feastSkip"]').click();
+    await skipFeastFilm(p);
     await result.waitFor();
     assert.match(await result.locator('.feast-card-replies li').textContent(), /火跑快了吧/);
     assert.doesNotMatch(await result.locator('.feast-card-replies').textContent(), /还想吃/);
@@ -198,7 +198,7 @@ export async function checkFeastService({
     await tap();
     await confirm();
     await until(p, () => window.__dao.game.ask('banquet').sat);
-    await p.locator('[data-do="feastSkip"]').click();
+    await skipFeastFilm(p);
     await result.waitFor();
     assert.match(await result.locator('.feast-card-dish').textContent(), /空手来坐坐/);
     assert.equal(await result.locator('.feast-chip').count(), 0);

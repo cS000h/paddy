@@ -50,7 +50,7 @@ const worthSaying = e => {
  *   向试玩记录报告当前打开的面板；列表里的 undefined 表示没有面板。
  * @param {typeof offlineVoiceLine} [deps.voiceLine] 读取风闻、村志、品鉴等口吻文字。
  * @param {(name: string) => string | undefined} [deps.voiceAlias] 读取谱外菜已有的别名。
- * @param {() => void} [deps.skipFeast] 略过正在播放的宴席演出。
+ * @param {() => void} [deps.skipFeast] 跳过正在播放的宴席演出这一段。
  */
 export function createPanels({
   root,
@@ -391,11 +391,14 @@ export function createPanels({
     }
   });
   const offCancel = intents.on('cancel', () => {
-    if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');
     const modal = shell.get().modal;
-    if (modal && closesOnBackdrop(modal)) shell.set({ modal: null });
-    else if (shell.get().seedBar) shell.set({ seedBar: false });
-    else if (!modal && journalOpen) LOCAL.journal();
+    if (modal) {
+      if (closesOnBackdrop(modal)) shell.set({ modal: null });
+      return;
+    }
+    if (shell.get().feastStage) return run(LOCAL.feastSkip, 'feastSkip');
+    if (shell.get().seedBar) shell.set({ seedBar: false });
+    else if (journalOpen) LOCAL.journal();
   });
   let lastNext = '';
 

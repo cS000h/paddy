@@ -195,9 +195,13 @@ export async function checkFeastFilm(t) {
     const heads = scene.villagers
       .filter(v => scene.feast.seated(v))
       .map(v => (v.py - 30 - camera.worldView.y) * camera.zoom);
-    const hidden = ['.next', '.vitals', '.toolbar', '.stick', '.do'].every(
+    const hidden = ['.next', '.toolbar', '.do'].every(
       selector => getComputedStyle(document.querySelector(selector)).display === 'none',
     );
+    const shown = ['.vitals', '.stick'].every(selector => {
+      const node = document.querySelector(selector);
+      return node && !node.hidden && getComputedStyle(node).display !== 'none';
+    });
     const hud = document.querySelector('#ui > .left')?.getBoundingClientRect();
     const checks = [...document.querySelectorAll('.caption.head, .caption.band')].map(el => {
       const r = el.getBoundingClientRect();
@@ -227,6 +231,7 @@ export async function checkFeastFilm(t) {
       overlapHud: !!overlapHud,
       heads,
       hidden,
+      shown,
       zoom: camera.zoom,
       twoLines,
       belowTable: !!band && band.t >= (tableEdge - camera.worldView.y) * camera.zoom,
@@ -239,7 +244,10 @@ export async function checkFeastFilm(t) {
   assert.equal(bounds.overlapHeadBand, false, JSON.stringify(bounds));
   assert.equal(bounds.overlapHud, false, JSON.stringify(bounds));
   assert.ok(bounds.heads.length && bounds.heads.every(y => y >= 9), JSON.stringify(bounds));
-  assert.ok(bounds.hidden && bounds.twoLines && bounds.belowTable, JSON.stringify(bounds));
+  assert.ok(
+    bounds.hidden && bounds.shown && bounds.twoLines && bounds.belowTable,
+    JSON.stringify(bounds),
+  );
 
   assert.ok(Number.isInteger(bounds.zoom) && bounds.zoom >= 2);
 
