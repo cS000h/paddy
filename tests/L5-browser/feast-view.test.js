@@ -101,6 +101,18 @@ async function checkFilmInput(page, touch, viewport) {
   const hit = touch
     ? page.touchscreen.tap.bind(page.touchscreen)
     : page.mouse.click.bind(page.mouse);
+  const seated = await feet(page);
+  for (const x of [0.24, 0.74, 0.79]) {
+    const point = [Math.round(viewport.width * x), Math.round(viewport.height * 0.52)];
+    assert.equal(
+      await page.evaluate(([a, b]) => document.elementFromPoint(a, b)?.tagName, point),
+      'CANVAS',
+    );
+    await hit(...point);
+    await frames(page, 6);
+    assert.deepEqual(await feet(page), seated);
+    assert.equal(await active(), true);
+  }
   await hit(viewport.width / 2, viewport.height / 2);
   assert.equal(await active(), true);
   await page.keyboard.press('Space');
@@ -208,9 +220,23 @@ test('五向走不进圆桌、八席可到、放映不锁菜单和摇杆，按�
       await ready(p);
       await sit(p, 1);
       await startFilm(p, touch);
-      await p.keyboard.down('ArrowDown');
-      await until(p, () => !window.__dao.shell.get().feastStage, 300);
-      await p.keyboard.up('ArrowDown');
+      if (touch) {
+        const box = await p.locator('#ui .stick').boundingBox();
+        assert.ok(box);
+        const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const session = await p.context().newCDPSession(p);
+        const drag = (type, touchPoints) =>
+          session.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await drag('touchStart', [finger]);
+        await drag('touchMove', [{ ...finger, y: finger.y + box.height * 0.45 }]);
+        await until(p, () => !window.__dao.shell.get().feastStage, 300);
+        await drag('touchEnd', []);
+        await session.detach();
+      } else {
+        await p.keyboard.down('ArrowDown');
+        await until(p, () => !window.__dao.shell.get().feastStage, 300);
+        await p.keyboard.up('ArrowDown');
+      }
       const left = await p.evaluate(() => {
         const s = window.__dao.world.scene();
         return {
