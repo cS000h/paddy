@@ -79,6 +79,24 @@
   background: var(--sage);
   color: var(--ink);
 }
+/* 置顶的情境项换青边、绿底，左侧压一道黛蓝；会展开的入口在字后留个小尖角。 */
+.sheet.encounter .npc-actions button.situation {
+  border-color: var(--qing);
+  background: var(--sage);
+  box-shadow: inset 4px 0 0 var(--qing);
+  font-weight: 700;
+}
+.sheet.encounter .npc-actions button.expandable::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  vertical-align: 1px;
+}
 .npc-actions img {
   vertical-align: middle;
   width: 24px;
