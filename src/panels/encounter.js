@@ -15,22 +15,33 @@ function options(m, rows) {
         data: { key: selected.key, confirm: 'yes' },
       }) + back
     );
+  // 规则已把置顶的情境项排在最前；只在最前面那一项上做记号，不另外判断该谁置顶。
+  const first = rows[0];
+  const firstRows = first.group ? rows.filter(row => row.group === first.group) : [first];
+  const pinned = firstRows.some(row => row.category === 'situation') ? first : null;
   const groups = new Set();
   const buttons = [];
   for (const row of rows) {
     if (row.group && !m.group) {
-      if (!groups.has(row.group))
+      if (!groups.has(row.group)) {
+        const cls = ['expandable', pinned?.group === row.group && 'situation']
+          .filter(Boolean)
+          .join(' ');
         buttons.push(
           button('encounterMenu', row.group, {
             data: row.plot ? { group: row.group, picker: 'field' } : { group: row.group },
+            cls,
           }),
         );
+      }
       groups.add(row.group);
     } else if ((row.group || '') === (m.group || '')) {
+      const cls = !row.group && pinned?.key === row.key ? 'situation' : '';
       buttons.push(
         button('encounterPick', '', {
           data: { key: row.key },
           disabled: !!row.reason,
+          cls,
           html:
             (row.icon ? itemImg(row.icon) : '') +
             esc(row.label) +
