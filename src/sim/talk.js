@@ -3,6 +3,7 @@
 import { LIFE, NEWS, SKY, PLAN, HEARD, DEEDS, NIGHT_TALK } from '../content/talk-lines.js';
 import { GESTURE, SKY_SKILL } from '../content/talk.js';
 import { FAVORITE_HINT } from '../content/gift-lines.js';
+import { atFavoriteMeal } from '../content/favorite-lines.js';
 import { WEATHER_TYPES, WEATHER_FREQ } from '../content/weather.js';
 import { ENCOUNTERS, INTRO, TEA_DATE, ON_THE_WAY, SNOW } from '../content/encounters.js';
 const WORKPLACE = {
@@ -58,8 +59,8 @@ export function chatLine(id, c, key) {
   return '';
 }
 
-/** 熟一点以后会说起最爱吃什么：熟悉到第一层以上、还没说过，隔天说一回。 */
-export const favoriteDue = (id, c, day, told) => c.rel >= 1 && !told && (day + id.length) % 2 === 0;
+/** 饭点聊起最爱吃什么：熟悉到第一层以上、还没说过，赶上晌午或傍晚吃饭时才说。 */
+export const favoriteDue = (id, c, told) => c.rel >= 1 && !told && atFavoriteMeal(c.minute);
 export const favoriteLine = id => FAVORITE_HINT[id];
 
 /** 问近况：听说了你做的好事就先说这个，否则说说村里的小事。 */

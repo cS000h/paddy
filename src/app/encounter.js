@@ -46,7 +46,7 @@ export function encounterActions({ game, shell, run, here, world, voice, report 
       edit(m, {
         line: line || m.line,
         chat: item ? voice.line(item) : null,
-        favorite: result?.favorite === true ? result.dish : result?.favorite,
+        favorite: result?.favorite === true ? result.dish : result?.favorite || result?.learned,
         pending: null,
         group: '',
         open: true,

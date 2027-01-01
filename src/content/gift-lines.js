@@ -50,7 +50,7 @@ export const GIFT_SPOILED = Object.freeze({
   yun: '云姑小口小口地吃着，没说不好。吃完了才轻声说：“下回……火小一点就好了。”',
 });
 
-/** 熟一点以后，聊日常时会说起自己最爱吃什么（说过一次就记下了）。 */
+/** 熟一点以后，饭点聊日常时会说起自己最爱吃什么（说过一次就记下了）。 */
 // prettier-ignore
 export const FAVORITE_HINT = Object.freeze({
   aman: '“我啊，别的不挑，就馋一口蛋炒饭。旺火一颠，粒粒分开，鸡蛋得是金黄的。小时候我娘一做，我能吃三碗。”',

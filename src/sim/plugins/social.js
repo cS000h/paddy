@@ -24,6 +24,12 @@ import { GREETING_REPLY } from '../../content/encounters.js';
 import { TOPICS, tierOf, tierWord } from '../../content/talk.js';
 import { TIER_OPINION } from '../../content/opinion.js';
 import { GIFT_ITEM } from '../../content/gift-lines.js';
+import {
+  FAVORITE_MENTIONS,
+  FAVORITE_INGREDIENT,
+  FAVORITE_INGREDIENT_HOME,
+} from '../../content/favorite-lines.js';
+import { RECIPES } from '../../content/recipes.js';
 import { judgeDish } from '../gift-dish.js';
 import { FOUND_OWNERS } from '../../content/fish-catch.js';
 import { ITEMS, CROPS, SOIL, kindOf } from '../../content/items.js';
@@ -134,6 +140,7 @@ export const social = {
         cold: ['cold', 'freezing'].includes(feel.id),
         season: dateOf(w.clock.day).season,
         slot: ctx.services.residents.slotOf(w.clock.minute),
+        minute: w.clock.minute,
         night: w.clock.minute >= ROUTINE_DAY.home,
         rel: tierOf(w.bonds.known[to]),
         mood: v.mood,
@@ -155,12 +162,21 @@ export const social = {
       if (topic === 'sky')
         return { line: skyLine(to, day, w.weather.tomorrow, dateOf(day + 1).season) };
       if (topic === 'news') return { line: withGesture(to, band, newsLine(to, c, day), key) };
-      if (!c.night && !c.walking && !c.waiting && favoriteDue(to, c, day, w.bonds.favs[to])) {
-        w.bonds.favs[to] = true;
-        return {
-          line: withGesture(to, band, favoriteLine(to), key),
-          favorite: PEOPLE[to].favorite,
-        };
+      if (!c.night && !c.walking && !c.waiting) {
+        // 饭点聊起自己馋的那一口。
+        if (favoriteDue(to, c, w.bonds.favs[to])) {
+          w.bonds.favs[to] = true;
+          return {
+            line: withGesture(to, band, favoriteLine(to), key),
+            favorite: PEOPLE[to].favorite,
+          };
+        }
+        // 别的时候，一天只由寻常话头带出村里一个人的口味；说话的人不是本人。
+        const mention = core.stable(ON_MAP, day);
+        if (mention !== to && c.rel >= 1 && !w.bonds.favs[mention]) {
+          w.bonds.favs[mention] = true;
+          return { line: withGesture(to, band, FAVORITE_MENTIONS[mention], key) };
+        }
       }
       const line = lifeLine(to, c, key);
       return { line: c.night ? line : withGesture(to, band, line, key) };
@@ -281,6 +297,7 @@ export const social = {
       let liked,
         favorite = false,
         fine = false,
+        learned = null,
         value,
         line;
       if (dish) {
@@ -322,6 +339,22 @@ export const social = {
           const thanks = FOUND_OWNERS[plain].thanks;
           if (thanks) pack.deliver(w, people.who(w), thanks.item, thanks.n, `${person.name}回送的`);
         }
+        // 送来的正是做他最爱吃的那道菜的食材：还是这回收下的东西，只是话头自然转到那一口上。
+        const ingredients = RECIPES.find(r => r[0] === person.favorite)?.[2] || [];
+        if (
+          !ITEMS[input.item].prize &&
+          FOUND_OWNERS[plain]?.owner !== to &&
+          !b.favs[to] &&
+          ingredients.includes(plain)
+        ) {
+          b.favs[to] = true;
+          learned = person.favorite;
+          const extra = FAVORITE_INGREDIENT_HOME[to];
+          line =
+            homeGrown(plain) && extra
+              ? `${line}${extra}`
+              : withGesture(to, band, FAVORITE_INGREDIENT[to](name), key);
+        }
       }
       b.gifted[to] = w.clock.day;
       const gain = relate(w, to, value, 'gift');
@@ -334,6 +367,7 @@ export const social = {
         liked,
         favorite,
         fine,
+        learned,
         gain,
         line,
       });
@@ -396,6 +430,12 @@ export const social = {
       'social',
       Object.freeze({
         owe: ctx.own(owe),
+        /** 记下这个村民爱吃什么；头一回记下返回那道菜，早就知道就返回 null。 */
+        learnFavorite: ctx.own((w, id) => {
+          if (!ON_MAP.includes(id) || w.bonds.favs[id]) return null;
+          w.bonds.favs[id] = true;
+          return PEOPLE[id].favorite;
+        }),
         /** 跟这个村民熟到什么程度（熟悉的点数）；不是村民给 null。 */
         familiar: (w, id) => (ON_MAP.includes(id) ? w.bonds.known[id] : null),
         relate: ctx.own((w, to, n, source) => {
