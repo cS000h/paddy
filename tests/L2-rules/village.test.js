@@ -11,6 +11,7 @@ import {
   stocked,
   HOME,
   STOVE,
+  wait,
 } from '../helpers.js';
 import { lifeLine } from '../../src/sim/talk.js';
 import { createGame } from '../../src/port/game.js';
@@ -220,14 +221,13 @@ test('乡邻有心情：说话前的动作跟着心情，每天清早随天气�
   assert.ok(seen.size >= 2, '心情会起落');
 });
 
-test('熟一点以后说起最爱吃什么，记下来；送去那道菜，对方格外高兴', () => {
+test('熟一点以后，饭点聊起最爱吃什么才记下来', () => {
   const g = newGame();
-  let learned = null;
-  for (let day = 0; day < 6 && !learned; day++) {
-    learned = g.dispatch('talk', { to: 'shi' }).facts[0].data.favorite;
-    must(g, 'sleep');
-  }
-  assert.equal(learned, '土豆炖豆子');
+  must(g, 'talk', { to: 'shi' }); // 初见只报名字，不说口味
+  wait(g, 660); // 到傍晚饭点，石伯回了小院
+  const said = g.dispatch('talk', { to: 'shi' }).facts.find(f => f.type === 'person.talked');
+  assert.equal(said.data.favorite, '土豆炖豆子');
+  assert.match(said.data.line, /土豆炖豆子/);
   assert.equal(g.ask('bonds').find(b => b.id === 'shi').favorite, '土豆炖豆子');
 });
 

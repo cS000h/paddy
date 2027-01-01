@@ -5,7 +5,8 @@ import { refuse } from '../../kernel/dispatch.js';
 import { dateOf, isFairDay } from '../../content/calendar.js';
 import { BODY } from '../../content/body.js';
 import { TEAS, TEA_DEEDS } from '../../content/market.js';
-import { ROUTINE_DAY } from '../../content/people.js';
+import { ON_MAP, ROUTINE_DAY } from '../../content/people.js';
+import { FAVORITE_TEA } from '../../content/favorite-lines.js';
 import { CHESS_TEXT, TEA_GOSSIP, TEA_TEXT } from '../../content/life-text.js';
 import { atStation } from '../stations.js';
 
@@ -112,6 +113,15 @@ export const teahouse = {
             ? TEA_TEXT.fairTomorrow
             : core.stable(TEA_GOSSIP, w.clock.day);
           const g = compute.run('tea.gossip', { w }, { value: usual, parts: [] });
+          // 茶摊闲话里自然带出还没人跟你说过的一个人口味；有村志播报（voice）时不动它，免得盖住播报。
+          if (!g.voice) {
+            const unknown = ON_MAP.filter(id => !w.bonds.favs[id]);
+            if (unknown.length) {
+              const who = core.stable(unknown, w.clock.day);
+              if (social.learnFavorite(w, who))
+                g.value = g.value ? `${g.value}${FAVORITE_TEA[who]}` : FAVORITE_TEA[who];
+            }
+          }
           const forecast = weather.view(w).forecast.name;
           line = fill(TEA_TEXT.listen, { forecast, gossip: g.value });
           heard = { forecast, ...(g.voice ? { voice: g.voice } : {}) };
