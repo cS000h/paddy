@@ -1141,6 +1141,14 @@ export function createChaos(
         about: (steps + clock.day) % 3 === 0 ? '雨'.repeat(25) : '顺路来歇脚。',
       });
     }
+    // 明日盼头槽同样只试一回；太长的不合规，下个槽有机会写合法的一句。
+    const hopeSlot = game.save().state.world.hopeSlots?.find(s => !s.ai && s.day === clock.day + 1);
+    if (hopeSlot && lacks('hope.describe')) {
+      return attempt('hope.describe', {
+        slot: hopeSlot.id,
+        want: (steps + clock.day) % 3 === 0 ? '雨'.repeat(41) : '攒够盘缠去渡口看看。',
+      });
+    }
     if (tryPaddyGate && clock.season === 1 && !tally['paddy.gate']?.ok && hero().map === 'yard') {
       const at = { x: PADDY.gate.x - 1, y: PADDY.gate.y, dir: 'right' };
       const q = game.ask('paddy', at);

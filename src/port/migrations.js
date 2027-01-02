@@ -5,6 +5,13 @@ import { RECENT } from './migrations-recent.js';
 
 export const MIGRATIONS = {
   ...RECENT,
+  61(state) {
+    const w = state.world;
+    w.meta.version = 62;
+    for (const h of Object.values(w.hopes || {})) h.aiWant = null;
+    w.hopeSlots = [];
+    return state;
+  },
   60(state) {
     const w = state.world;
     w.meta.version = 61;

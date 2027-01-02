@@ -50,6 +50,7 @@ const COMMANDS = [
   'ground.pick',
   'favor.help',
   'gift',
+  'hope.describe',
   'homestead',
   'origin.settle',
   'origin.harvest',
