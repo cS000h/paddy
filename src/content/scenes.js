@@ -74,14 +74,14 @@ export const SCENES = Object.freeze({
     doing: '在渡口对着一筐沉货发愁',
     say: ['“这位乡邻！这筐沉货老头子一人抬不上船，快来搭把手！”', '“渡口人手不够，眼看起风了，能帮老头子拉一把纤绳不？”'],
     opts: [
-      { key: 'lift', label: '上前用力帮着抬', temper: 'diligent', tags: ['help'], energy: true,
+      { key: 'lift', label: '上前用力帮着抬', temper: 'diligent', tags: ['help', 'standout'], energy: true,
         alone: '{by}挪稳货筐，渡口这才腾出手来。',
         check: { attr: 'tige', near: '货筐太沉了——体格再壮实些，就能一把抬上船。',
           ok: { reply: '“好力气！多谢这位乡邻，这两条鲜鱼拿去熬汤！”', gain: ['fish.crucian', 2], like: [['a', 'pitched']] },
           bad: { reply: '“慢着点别闪着腰！歇口气，咱俩慢慢挪上去。”', like: [['a', 'helped']] } } },
-      { key: 'call', label: '喊附近街坊来帮', temper: 'sly',
-        alone: '{by}在渡口招呼一声，请附近的乡邻搭把手。',
-        reply: '“哈哈叫来阿满一起抬，一下就稳了，你倒机灵！”', like: [['a', 'helped']] },
+      { key: 'call', label: '用话激街坊来帮', temper: 'sly', tags: ['offend'],
+        alone: '{by}用话激了街坊几句，真有人挽袖子上前。',
+        reply: '“哈哈，几句话请来街坊搭手，一下就稳了，你倒机灵！”', like: [['a', 'helped']] },
       { key: 'away', label: '装没听见低头走', temper: 'lazy', tags: ['refuse'],
         alone: '{by}没再张罗，货筐只好慢慢挪。',
         story: '你加快脚步离开渡口，身后老周叹口气自己慢慢挪货筐。', like: [['a', 'shunned']] },
@@ -175,10 +175,12 @@ export const SCENES = Object.freeze({
     ],
   },
   'sheshu.toast': {
-    kind: 'feast', feast: 'sheshu', a: { tempers: ['gregarious'] },
+    kind: 'feast', feast: 'sheshu',
+    a: { tempers: ['gregarious', 'honest', 'calm'] },
+    b: { tempers: ['shy', 'honest', 'calm'] },
     say: ['“今年春社热闹，让这位乡邻起个头说两句吉利话！大伙儿都瞧着呢！”'],
     opts: [
-      { key: 'toast', label: '端碗祝风调雨顺', temper: 'brave', tags: ['standout'],
+      { key: 'toast', label: '端碗祝风调雨顺', temper: 'gregarious', tags: ['standout'],
         story: '满桌齐声附和叫好，石伯也跟着点了点头。', like: [['all', 'praised']] },
       { key: 'sit', label: '红着脸摆手坐下', temper: 'shy',
         alone: '{by}红着脸坐下，席上自有人接过话头。',
@@ -210,7 +212,9 @@ export const SCENES = Object.freeze({
     ],
   },
   'zhongqiu.riddle': {
-    kind: 'feast', feast: 'zhongqiu', a: { tempers: ['sly', 'ambitious'] }, b: { tempers: ['paranoid', 'hasty'] },
+    kind: 'feast', feast: 'zhongqiu',
+    a: { tempers: ['sly', 'ambitious', 'honest'] },
+    b: { tempers: ['paranoid', 'hasty', 'content'] },
     say: ['“冤枉！全村老老少少都能猜，你猜不出别赖我出偏题！”'],
     bsay: '“这谜面拐七八道弯，分明是不想舍出那两块糖！”',
     opts: [
@@ -236,7 +240,9 @@ export const SCENES = Object.freeze({
     ],
   },
   'qiushe.first': {
-    kind: 'feast', feast: 'qiushe', a: { tempers: ['hasty'] }, b: { tempers: ['diligent'] },
+    kind: 'feast', feast: 'qiushe',
+    a: { tempers: ['hasty'] },
+    b: { tempers: ['diligent', 'calm', 'sly'] },
     say: ['“饭都揭锅了，还等什么？先扒一口再说！”'],
     bsay: '“稻子是一天天伺候出来的，种稻的人还没坐下哩。”',
     opts: [
