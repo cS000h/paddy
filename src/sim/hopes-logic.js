@@ -20,13 +20,14 @@ import {
 import { judge, profileOf, choose } from './deeds.js';
 import { STREAM, roll } from './streams.js';
 import { feastOn } from './plugins/almanac.js';
+import { wantOk } from './hope-want.js';
 
 export const IDS = Object.keys(HOPES);
 export const STATES = Object.freeze(['idle', 'saving', 'done', 'failed']);
 export const STAGE_WORDS = Object.freeze(['刚起念头', '攒到一半', '差最后一点']);
-const KIND_IDS = Object.freeze(['custom', ...Object.keys(HOPE_KINDS)]);
+export const KIND_IDS = Object.freeze(['custom', ...Object.keys(HOPE_KINDS)]);
 const CAP_KEYS = Object.freeze(['env', 'deed', 'pair', 'settled']);
-const DEBT_WHYS = new Set(['welshed', 'overdue', 'refused', 'dunned']);
+export const DEBT_WHYS = new Set(['welshed', 'overdue', 'refused', 'dunned']);
 
 const FEAST_FALLBACK_PLACE = Object.freeze({
   qixi: 'market',
@@ -52,9 +53,10 @@ export const freshHope = () => ({
   capDay: 0,
   caps: {},
   mark: 0,
+  aiWant: null,
 });
 
-function paramsOk(kind, p, id) {
+export function paramsOk(kind, p, id) {
   if (!is.obj(p)) return false;
   const keys = Object.keys(p);
   if (kind === 'custom') return keys.length === 0;
@@ -121,7 +123,8 @@ export const hopeOk = (h, id) =>
   is.int(h.capDay, 0) &&
   is.obj(h.caps) &&
   Object.entries(h.caps).every(([k, v]) => CAP_KEYS.includes(k) && is.int(v, 1, 99)) &&
-  is.int(h.mark, 0, 100);
+  is.int(h.mark, 0, 100) &&
+  (h.aiWant === null || wantOk(h.aiWant));
 
 export const needOf = (id, h) => (h.kind === 'custom' ? HOPES[id].need : HOPE_KINDS[h.kind].need);
 export const sourcesOf = (id, h) =>

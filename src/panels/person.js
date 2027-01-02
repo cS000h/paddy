@@ -4,6 +4,7 @@ import { PEOPLE } from '../content/people.js';
 import { ORIGINS, REASONS, originTies } from '../content/settle.js';
 import { ATTR_USES, OLD_TRAITS, LINE_UP_AT, LINES_OF_ORIGIN } from '../content/traits.js';
 import { tierWord } from '../content/talk.js';
+import { CHRONICLE_TEXT } from '../content/chronicle.js';
 import { lineNotes, temperNotes } from './traits-text.js';
 import { esc } from './html.js';
 import { standingUrl, uiIconImg } from './icons.js';
@@ -199,7 +200,12 @@ export function ledgerBody(m, game) {
   const h = game.ask('hopes').find(x => x.who === person.id);
   const hope =
     h && h.state !== 'idle'
-      ? h.want + '　' + (h.state === 'done' ? '办成了' : h.state === 'failed' ? '没办成' : h.stage)
+      ? esc(h.want) +
+        (h.wantAi
+          ? ` <span class="voice-label" title="由 AI 生成">${esc(CHRONICLE_TEXT.ai)}</span>`
+          : '') +
+        '　' +
+        (h.state === 'done' ? '办成了' : h.state === 'failed' ? '没办成' : h.stage)
       : '';
   // 钱上的来往：你欠他、他欠你（到期、拖着、赖着）
   const dues = game.ask('debts');
@@ -235,7 +241,7 @@ export function ledgerBody(m, game) {
   return `<div class="folio folio-ledger"><section><header>${stamp('乡邻')}</header><nav>${roster}</nav></section>
     <section><header>${stamp('人情账')}</header><div class="folio-identity">${portrait(person.look)}
     <div><h2>${esc(person.name)}</h2>${esc(person.title || person.role)}</div><b class="folio-score">好感 ${signed(opinion.value)}</b></div>
-    ${hope ? group('盼头', [esc(hope)]) : ''}${money.length ? group('欠账', money.map(esc)) : ''}${group('相投相冲', affinity.map(part))}${person.title ? '' : group('好感来由', lines)}
+    ${hope ? group('盼头', [hope]) : ''}${money.length ? group('欠账', money.map(esc)) : ''}${group('相投相冲', affinity.map(part))}${person.title ? '' : group('好感来由', lines)}
     ${person.title ? '' : group('熟悉', opinion.parts.filter(p => p.id === 'known').map(part))}
     <button data-do="bookWho" data-who="${esc(person.id)}">看人</button></section></div>`;
 }

@@ -2,7 +2,8 @@
 // 全村同时进行中维持 2–4 桩。进度只从种类表列出的真事里来；玩家帮忙合计至多占 need 一半，送礼每桩只认一次。
 //   fame / feastPrep 设揭晓日：前一天便条预告，当天睡下判成败，成败进见闻。
 //   事实 hope.started {who, kind, round, want, brief, why, line}、hope.stage、hope.done、hope.failed
-//   查询 hopes → 六位村民各盼什么、到哪一段、办成没有
+//   查询 hopes → 六位村民各盼什么、到哪一段、办成没有；wantAi 表示这句是否模型补写
+//   #254：下一桩盼头最晚头一天挂进 hopeSlots，模型经 hope.describe 只补写显示用的 want
 import { is } from '../../kernel/schema.js';
 import { STREAM, roll } from '../streams.js';
 import { ON_MAP, PEOPLE, mapOfPlace } from '../../content/people.js';
@@ -11,6 +12,7 @@ import { FEASTS } from '../../content/almanac.js';
 import { isFairDay } from '../../content/calendar.js';
 import { whyOf } from '../deeds.js';
 import { showSlots } from '../hope-scenes.js';
+import { hopeSlotsOk, planHopeSlots, startSlots, describeHope } from '../hope-slots.js';
 import {
   IDS,
   STAGE_WORDS,
@@ -31,6 +33,7 @@ export const hopes = {
   provides: ['hopes'],
   requires: [
     'schema',
+    'commands',
     'queries',
     'reactions',
     'compute',
@@ -42,10 +45,11 @@ export const hopes = {
     'residents',
     'witness',
   ],
-  writes: ['hopes'],
+  writes: ['hopes', 'hopeSlots'],
   install(ctx) {
     const {
       schema,
+      commands,
       queries,
       reactions,
       compute,
@@ -63,6 +67,7 @@ export const hopes = {
       validate: x =>
         (is.keyedBy(x, IDS) && Object.entries(x).every(([id, h]) => hopeOk(h, id))) || 'hopes',
     });
+    schema.slice('hopeSlots', { initial: () => [], validate: hopeSlotsOk });
 
     const name = id => PEOPLE[id].name;
     const said = ([by, line]) => `${name(by)}：${line}`;
@@ -194,7 +199,7 @@ export const hopes = {
       }
     }
 
-    function startHope(w, id, kind, params, why, day, emit) {
+    function startHope(w, id, kind, params, why, day, emit, aiWant = null) {
       const h = w.hopes[id];
       Object.assign(h, {
         state: 'saving',
@@ -212,6 +217,7 @@ export const hopes = {
         capDay: day,
         caps: {},
         mark: persona.get(w, id)?.stress || 0,
+        aiWant,
       });
       const text = textOf(w, id, h);
       core.post(w, { title: name(id) + '的盼头', text: text.stages[0][0] });
@@ -219,7 +225,7 @@ export const hopes = {
         who: id,
         kind,
         round: h.round,
-        want: text.want,
+        want: aiWant ?? text.want,
         brief: text.brief,
         why,
         line: text.stages[0][0],
@@ -335,6 +341,9 @@ export const hopes = {
         closed = true;
       }
       if (closed) replenish(w, day, emit);
+      // 钟已拨到次日；清掉旧槽，缺的次日槽补挂上（旧档也一样）。
+      w.hopeSlots = w.hopeSlots.filter(s => s.day > day);
+      planHopeSlots(w, e.data.day + 1, api);
     });
 
     reactions.on(
@@ -366,7 +375,8 @@ export const hopes = {
           }
         }
 
-        const started = replenish(w, day, emit);
+        const started = startSlots(w, day, emit, startHope);
+        for (const id of replenish(w, day, emit)) started.add(id);
 
         // 3. 当日清早真事加分、揭晓日前一天便条预告、阶段推进
         for (const id of IDS) {
@@ -392,6 +402,7 @@ export const hopes = {
             });
           }
         }
+        planHopeSlots(w, day + 1, api);
       },
       { priority: 75 },
     );
@@ -500,6 +511,8 @@ export const hopes = {
       else w.hopes[n.side].side = true;
     });
 
+    commands.register('hope.describe', ({ draft, input }) => describeHope(draft.world, input));
+
     queries.define('hopes', w =>
       IDS.map(id => {
         const h = w.hopes[id];
@@ -509,7 +522,8 @@ export const hopes = {
           name: name(id),
           kind: h.kind,
           round: h.round,
-          want: text.want,
+          want: h.aiWant ?? text.want,
+          wantAi: h.aiWant !== null,
           state: h.state,
           stage: h.state === 'saving' ? STAGE_WORDS[h.stage] : null,
           after: h.state === 'done' ? text.done.after : null,
